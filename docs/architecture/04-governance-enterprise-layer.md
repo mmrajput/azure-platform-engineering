@@ -1,0 +1,72 @@
+# Enterprise Azure Layer
+
+This layer adds what Azure interviewers check first: governance, privileged access, Azure-native delivery, hybrid networking and day-two AKS operations. Most of it costs almost nothing to run, and it lives in the persistent `_global` layer (see [Infrastructure as Code](05-iac-terragrunt.md)), so it is built once and survives every teardown.
+
+## Management group hierarchy
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "16px", "lineColor": "#64748b", "primaryTextColor": "#ffffff"}}}%%
+flowchart TD
+    ROOT[Tenant Root Group]
+    PLAT[mg-platform]
+    LZ[mg-landingzones]
+    PRODMG[mg-prod]
+    NONPROD[mg-nonprod]
+    SAND[mg-sandbox]
+    DECOM[mg-decommissioned]
+    HUB([sub-hub])
+    PROD([sub-prod])
+    DATA([sub-data])
+    DEV([sub-dev])
+    QA([sub-qa])
+
+    ROOT --> PLAT --> HUB
+    ROOT --> LZ
+    LZ --> PRODMG --> PROD
+    PRODMG --> DATA
+    LZ --> NONPROD --> DEV
+    NONPROD --> QA
+    ROOT --> SAND
+    ROOT --> DECOM
+
+    classDef mg fill:#1d4ed8,stroke:#1e3a8a,stroke-width:2px,color:#ffffff,font-weight:bold
+    classDef sub fill:#15803d,stroke:#14532d,stroke-width:2px,color:#ffffff,font-weight:bold
+    linkStyle default stroke:#64748b,stroke-width:2.5px
+    class ROOT,PLAT,LZ,PRODMG,NONPROD,SAND,DECOM mg
+    class HUB,PROD,DATA,DEV,QA sub
+```
+
+Policies are assigned at the highest level where they apply and inherited below it. Built-in definitions are used wherever one exists.
+
+| Scope | Policy assignments |
+| --- | --- |
+| Tenant root | Allowed regions; required tags `env`, `owner`, `cost-center`, `profile`; inherit `env` and `cost-center` from the resource group when missing (this tags the resources AKS creates in its node resource group); audit missing diagnostic settings |
+| mg-landingzones | Deny public IPs on NICs; deny public network access on Storage, Key Vault and PostgreSQL, with one recorded exemption for the Terraform state account; AKS must be private; no privileged containers; images from ACR only (system namespaces excluded) |
+| mg-prod | For resources tagged `profile = enterprise`: require zone-redundant SKUs, geo-redundant PostgreSQL backup and 35-day retention; delete locks on data resources always |
+| mg-sandbox | Budget alerts only |
+
+The `profile` condition lets the Enterprise rules be built and assigned, with effect Deny, while the Demo prod stays compliant: it runs on Burstable PostgreSQL, which cannot be zone-redundant, and is a promotion target rather than a production copy. The rules are real, tested code that would enforce the Enterprise design the day it is built. Conftest applies the same condition on the plan (see [Testing](07-testing.md)).
+
+**Single-subscription demo:** the hierarchy is created as shown, but only one subscription exists and it sits under mg-landingzones. Policies written for mg-prod are assigned at the scope of the prod resource groups instead. The assignment scope is a Terraform variable, so the same code applies at management-group scope in an enterprise.
+
+**State account exemption:** GitHub-hosted runners and the engineer's machine reach the Terraform state account over its public endpoint, with shared keys disabled and Entra ID as the only authentication. That breaks the "deny public network access" rule on purpose, so the account gets a policy exemption with a reason and an expiry date, recorded in an ADR.
+
+## Must-have components
+
+| Component | What gets built | Interview question it answers |
+| --- | --- | --- |
+| Management groups and Azure Policy | The hierarchy above, policy initiatives per level, exemptions with expiry, compliance view in the portal; all in `_global/governance` | "How do you stop teams from creating public resources?" |
+| Governance as Terraform | The same toolchain, tests and Conftest checks as the rest of the platform; CI plans it with a read-only identity, the engineer applies it. An ADR records why Terraform and not Bicep here, and when Bicep or Azure Verified Modules for Bicep would be the better choice (an Azure-only team, day-zero support for new resource types) | "Terraform or Bicep: when do you use which?" |
+| Access model with PIM | Entra groups per role; PIM-eligible Owner and Contributor with approval and time limits, approved by a second admin identity, because a requester can never approve their own activation; Azure RBAC for Kubernetes; AKS local accounts disabled; two break-glass accounts with permanent roles. PIM and Conditional Access need Entra ID P2; the licence plan and safe fallback are in [Security](11-security.md) | "Who can get admin rights on prod, and how?" |
+| GitHub Actions with OIDC | PR checks on every pull request (`terragrunt hcl fmt --check`, `fmt`, `validate`, `tflint`, `checkov`, `terraform test` for changed modules, `terragrunt plan` on the changed stacks against Azure, and Conftest on those plans); integration tests on module version tags; smoke tests after every apply; a separate apply workflow gated by a GitHub environment with required reviewers; federated credentials, no stored secrets; jobs that need a private network on the hub runner (see [Deployment Workflow](08-deployment-workflow.md)) | "How do you deploy infrastructure safely to prod?" |
+| Hybrid DNS and egress | Demo: privatelink zones, including the AKS API zone, linked to every VNet; a NAT Gateway per VNet. Enterprise (documented): DNS Private Resolver in the hub with conditional forwarders both ways; route tables sending `0.0.0.0/0` to Azure Firewall with AKS `outboundType: userDefinedRouting` | "How does on-prem resolve a private endpoint?" |
+
+## Should-have components
+
+- **AKS operations:** auto-upgrade channel plus planned maintenance windows, node OS upgrade channel, separate system and user node pools, the cluster autoscaler, KEDA add-on, VPA in recommendation mode. Node Auto Provisioning is not used: it does not support stopping a cluster and adds little to clusters that live a few hours. Blue/green node pool upgrades are documented for long-lived customer clusters only.
+- **Paired-region disaster recovery (Enterprise):** geo-redundant PostgreSQL backups, ACR geo-replication, a second Front Door origin, and a written recovery target and runbook for losing the region. Strategy, region choice and phases are in [Storage, Backup and DR](13-storage-backup-dr.md); in this project regional DR is documented, not built or drilled.
+- **Defender for Containers:** switched on by the `defender` flag; security score and AKS findings reviewed in the weekly operations check.
+- **Azure-native monitoring for Azure resources:** diagnostic settings to the persistent Log Analytics workspace with cheap log plans and a daily cap, Azure Monitor alerts on PaaS metrics, Service Health and Resource Health, and a readiness alert on the management cluster. VNet flow logs with Traffic Analytics are Enterprise. Kubernetes stays on the self-hosted stack; Azure Managed Grafana is the target for one view of both. See [Observability](12-observability.md).
+- **Cost governance:** tags enforced and inherited by policy, budgets per environment, cost exports to persistent Blob Storage, Kubernetes cost allocation, Azure Advisor reviews; reservations and savings plans only for resources that run all year, which in this project means none (see FinOps in [Cost Estimate](14-cost-estimate.md)).
+
+**Build first:** management groups and policy, then PIM and Azure RBAC for AKS. They are cheap to run and asked about most.

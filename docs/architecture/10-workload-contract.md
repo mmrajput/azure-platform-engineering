@@ -1,0 +1,58 @@
+# Workload Contract
+
+The platform is application-agnostic. It does not know or care what language a workload is written in. Anything that ships as a container image and a Helm chart runs on it unchanged, whether that is Java, Python, Go, C#, Node or anything else.
+
+Saleor is the reference workload, not the point of the design. It was chosen because it exercises the platform properly: an HTTP service, background workers, scheduled jobs, PostgreSQL, Redis and object storage. Replacing it with a client application changes the Helm release and nothing else.
+
+## What an application must provide
+
+| Requirement | Why the platform needs it |
+| --- | --- |
+| OCI container image, pushed to ACR, referenced by digest and signed | Kyverno admits signed images from ACR only |
+| Helm chart, with values per environment | ArgoCD deploys Helm releases; promotion is an image digest change |
+| Liveness and readiness probes | Rolling updates, PodDisruptionBudgets and autoscaling depend on them |
+| Configuration from environment variables or mounted files | Secrets arrive from Key Vault through the Secrets Store CSI driver; nothing is baked into the image. A workload that reads secrets from environment variables gets them through the driver's sync to a Kubernetes Secret (`secretObjects`) |
+| Resource requests and limits | Scheduling, the cluster autoscaler and KEDA need them |
+| Runs as non-root with no privileged capabilities | Azure Policy and Kyverno reject anything else |
+| Prometheus metrics endpoint, logs to stdout | kube-prometheus-stack scrapes metrics; Alloy ships stdout to Loki |
+| A Gateway API HTTPRoute for anything served publicly | Ingress is Application Gateway for Containers via Gateway API |
+| Database migrations as a separate step | Run as an ArgoCD PreSync hook Job, never at container start, so several replicas never migrate at once |
+
+The platform requires no particular language, framework, build tool, ORM or application server. Image builds normally live in the application's own repository and workflow; the platform's only interface is the resulting image and chart.
+
+**Saleor specifically:** Saleor publishes images but no maintained Helm chart, and there is no application repository in this project. So the platform carries two things for it: the `release-images` workflow, which imports an upstream Saleor tag, scans, signs and attests it like an in-house build, and its own chart in `gitops/workloads/saleor/chart/` (API, Celery worker, Celery beat, dashboard, and the migration Job). Writing that chart is its own epic in phase 4.
+
+## Data services
+
+PostgreSQL Flexible Server is the default and the only engine built now. It is not a platform assumption. Every managed data service is one Terraform module behind the same contract:
+
+- a private endpoint in the consuming spoke, with its privatelink zone linked to the hub
+- Entra ID authentication with the workload's managed identity by default; a password in Key Vault only where the workload's driver cannot use Entra ID tokens, recorded in an ADR (see [Security](11-security.md)); never credentials in Git or a Helm value
+- public network access denied, enforced by policy at mg-landingzones
+- a backup policy and a stated recovery target
+- an output the Helm release consumes as a secret reference
+
+Creating the database roles for workload identities is a data-plane call, so the `postgres` stack runs on the hub runner (see [Deployment Workflow](08-deployment-workflow.md)).
+
+In the Enterprise design Redis follows the same contract as Azure Managed Redis. Its default clustering policy needs a cluster-aware client. Celery, which Saleor uses as its task queue, does not support Redis Cluster, so Saleor's instance uses a clustering policy that presents a single endpoint (the non-clustered policy on small SKUs, or Enterprise clustering); check the client and SKU for every new workload. In the Demo build Redis runs in-cluster, deployed by ArgoCD as part of the workload's Helm values, so no Terraform stack is involved.
+
+### Which engine for which data
+
+| Data | Engine | Tag |
+| --- | --- | --- |
+| Relational data: orders, prices, stock, customers | PostgreSQL tables with columns, constraints and foreign keys | Demo |
+| Documents and data whose shape varies: product attributes, metadata, settings | PostgreSQL `jsonb` columns with GIN indexes. Saleor already stores attributes and metadata this way | Demo |
+| Key-value data | PostgreSQL `jsonb` or the `hstore` extension | Demo |
+| Vector search for AI features | PostgreSQL with the `pgvector` extension, allow-listed on the server | Enterprise; added with the first AI feature |
+| Geodata: store locations, delivery zones | PostgreSQL with PostGIS | Enterprise; added when a workload needs it |
+| Cache and task queue | Redis only; PostgreSQL is too slow for this | Demo |
+| Logs, metrics, events | Loki, Prometheus, or OneLake in the [Data Platform](15-data-platform.md); never the shop database | Demo |
+| Writes in several regions at once, very high write volumes one server cannot take, or guaranteed single-digit-millisecond reads at any scale | Azure Cosmos DB, behind its own module | Enterprise; only when one of these three needs is shown |
+
+**Why PostgreSQL first:** one engine covers relational, document, key-value, vector and geodata, so there is one backup design, one private endpoint, one identity model and one set of skills. Document and table data can also be joined in one transaction, which a separate NoSQL store cannot do.
+
+**Rules for `jsonb`:** relational data stays in columns, never hidden in JSON, because JSON gives up constraints and foreign keys. Keep documents small: an update rewrites the whole document, so large documents that change often cost write throughput and storage. Index only the paths that queries filter on.
+
+A workload needing MySQL, Azure SQL or Cosmos DB gets a new module following that contract. Clusters, networking, ingress, GitOps, policy, observability and the delivery pipeline do not change. Supporting a second engine is a module, not a platform migration.
+
+This is the interview question the section exists to answer: a team arrives with a Java service backed by MySQL, so what has to change? One Helm release and one Terraform module.

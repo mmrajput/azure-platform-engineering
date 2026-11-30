@@ -1,0 +1,140 @@
+# Azure Platform Cost Estimate (EUR)
+
+Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it and running 10 to 20 interview demos costs roughly **€215–440 in Azure charges**, inside a hard limit of €500, though the top of that range leaves little margin. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,220–7,450 per month running 24/7.
+
+## Assumptions
+
+- Demo prices come from the Azure Pricing Calculator on 26 November 2026: West Europe, pay-as-you-go, EUR (the calculator used 1 USD = €0.90). The one exception is spot, which the calculator cannot price; its rate is from Microsoft's Retail Prices API (Linux D2as v5 Spot, €0.0190 per hour, which can change). Prices are list prices, not quotes. The calculator suggested Sweden Central as cheaper than West Europe; that was not checked here (region choice is in [Storage, Backup and DR](13-storage-backup-dr.md)).
+- All environments run in one subscription. Which stacks are deployed per environment is defined in [Deployment Control](06-deployment-control.md).
+- A **session** is 10 billed hours: about 1 to apply, 8 of work, 1 to destroy. Most meters bill per hour, and a partial hour counts as a full hour.
+- Azure DevOps (Boards only) and GitHub (free Actions allowance) cost €0. Claude model usage is billed outside Azure and capped on the Claude account.
+
+## Billing rules for on-demand use
+
+- Billing starts when a resource is created, not when traffic flows. An idle NAT Gateway or Bastion costs the same as a busy one.
+- Destroy instead of stopping. Stopped databases and clusters still bill for storage and disks. `down.sh` removes everything except `terraform/bootstrap` and the `_global` layer.
+- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three and fails loudly if anything is left.
+
+## Cost per hour and per session (Demo)
+
+The rates below are for a session with hub, dev and prod all deployed, one month of 730 hours divided by the calculator's monthly price.
+
+| Item | Per hour |
+| --- | --- |
+| Outbound internet: a NAT Gateway in each VNet (hub, dev, prod), 100 GB processed a month | €0.13 |
+| Bastion Standard, only in sessions started with `PLATFORM_BASTION=true` | €0 (€0.26 when on) |
+| Edge: Application Gateway for Containers in dev and prod | €0.36 |
+| Kubernetes: three system nodes, two spot nodes, five P10 OS disks | €0.45 |
+| PostgreSQL: two Burstable B1ms servers, 64 GiB | €0.05 |
+| Redis | in-cluster, €0 |
+| Private endpoints (8), private DNS zones (12) | €0.08 |
+| Log Analytics at 1 GB a day | €0.09 |
+| Azure Backup for AKS, prod, 3 namespaces | €0.04 |
+| Defender for Containers, only in phase 6 sessions that demonstrate it | €0 (€0.08 when on) |
+| ACR Premium, Blob storage, Key Vault | €0.07 |
+| **Per hour** | **€1.27** (€1.62 with Bastion and Defender on) |
+| **Per session (10 hours)** | **€13** (€16 with both on) |
+| Session with hub and dev only, no prod (phases 3–4) | €0.79 per hour, about €8 |
+| One day left running (24 hours) | €31 (€39 with both on) |
+| One month left running by mistake | €930 (€1,180 with both on) |
+
+Log Analytics is billed per GB, not per hour, and the first 5 GB a month are free, so the hourly figure is conservative for on-demand use. ACR is billed per day. Backup for AKS only exists once prod does.
+
+The last rows are why the platform has budget alerts, a `down` workflow that fails when resources are left, and an evening leftover-resources check (see [Deployment Control](06-deployment-control.md)). Budget alerts only notify; they do not stop spending.
+
+### Demo running 24/7, line by line
+
+This is the reference for the figures above and for the "left running" rows. Each line was entered in the Azure Pricing Calculator, except where noted.
+
+| Line | Per month | What was entered |
+| --- | --- | --- |
+| AKS: 3 system nodes, D2as v5 | €204.46 | 3 clusters, Standard tier with the "No SLA" option, so no management fee |
+| AKS: 5 OS disks, Premium SSD P10 | €97.31 | 3 system and 2 spot nodes |
+| AKS: 2 spot nodes, D2as v5 | €27.74 | €0.0190 per hour each, from the Retail Prices API |
+| NAT Gateway ×3 | €92.51 | €29.49 each, plus 100 GB processed (€4.04); the calculator caps one row at 744 hours, so one gateway was priced and multiplied |
+| Application Gateway for Containers ×2 | €263.97 | 2 gateways, 2 frontends, 2 associations (€204.46 of the total) and 2 capacity units |
+| PostgreSQL Flexible Server ×2 | €33.95 | Burstable B1ms, 64 GiB Premium SSD in total |
+| ACR Premium | €44.88 | One registry; geo-replication is on by default in the calculator and was switched off |
+| Private endpoints ×8 | €54.22 | Includes the default 100 GB in and out |
+| Log Analytics | €67.10 | 1 GB a day of analytics logs |
+| Azure Backup for AKS | €32.32 | €10.77 per namespace, 3 namespaces in prod |
+| Private DNS | €5.75 | 12 zones, 1 million queries |
+| Blob storage, LRS | €2.77 | 100 GB |
+| Key Vault, Container Apps runner | about €0 | Calculator defaults; the runner stays inside the free grant |
+| **Subtotal** | **€926.98** | €1.27 per hour |
+| Defender for Containers | €61.67 | 10 vCores at €0.0084 per vCore-hour |
+| Bastion Standard | €190.04 | €0.26 per hour |
+| **Total, both always on** | **€1,178.69** | €1.62 per hour |
+
+The largest lines are the two Application Gateway for Containers instances (the association alone is €0.14 an hour each), Bastion and the OS disks. Switching OS disks to Standard SSD would lower the disk line; it was not priced. Outbound internet traffic and Key Vault operations are not included; both are small for a demo.
+
+**Identity licence:** PIM and Conditional Access need Microsoft Entra ID P2, about $9 per user per month (US list price, annual commitment). PIM approval needs a second admin identity, so keeping PIM after the free trial means two licences, about $18 a month. The plan is the free P2 trial during phase 2, then either the licences or the free fallback described in [Security](11-security.md). It is billed outside Azure and not included in the figures here.
+
+**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free.
+
+## Scenarios
+
+| Scenario | Approx. cost |
+| --- | --- |
+| Build, phases 1–2 (Foundation, Governance): only the persistent layer | €0–10 |
+| Build, phases 3–4: about 8 sessions with hub and dev, 7–10 hours each | €45–80 |
+| Build, phases 5–6: about 6 sessions with prod added, two with Defender on | €75–100 |
+| Recording: one session with Bastion on | €13–16 |
+| Persistent layer for about 3 months | €10–25 |
+| **Build and recording total** | **€145–230** |
+| Interview demos: 10 to 20 interviews, each 3–4 hours of demo plus about 2 hours to apply and destroy (5–6 billed hours at €1.27–1.62) | €65–195 |
+| Persistent layer for about 2 more months | €6–16 |
+| **Total** | **€215–440** |
+
+The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the range (20 interviews, Bastion and Defender on every time) the total is close to the hard limit of €500, so the plan keeps Bastion and Defender off unless a demo needs them, demonstrates dev only when prod is not the point (about €4–5 per interview instead of €6–10), and destroys straight after the demo. No Enterprise component is ever created, so no single 10-hour session costs more than about €16.
+
+| Over about 3 months | Approx. cost |
+| --- | --- |
+| Enterprise design, 24/7 (reference below) | €15,650–22,350 |
+| Demo build, 24/7 | €2,780–3,540 |
+| **Demo build on demand, as above** | **€215–440** |
+
+Recruiters see the architecture docs, the project page and a recording. A live environment is only needed during an interview demo.
+
+**Free account credit:** a new free account gives $200 for 30 days and cannot get quota increases. Phases 1–2 deploy almost nothing, so most of the credit will expire unused; that is accepted. Upgrade to Pay-As-You-Go before phase 3 (see [Security](11-security.md)).
+
+## FinOps practice
+
+The project shows the FinOps loop on a small scale: make cost visible, attribute it, act on it.
+
+| Practice | How |
+| --- | --- |
+| Visibility before spending | Infracost in every pull request; this page updated whenever a change moves cost by more than ~20% |
+| Attribution | `env`, `owner`, `cost-center` and `profile` tags enforced by policy and inherited by the resources AKS creates in its node resource groups; a budget per environment resource group |
+| Kubernetes cost allocation | OpenCost in every cluster (free, in-cluster), so cost splits by namespace and workload; the AKS cost analysis add-on is the Azure-native alternative on Standard-tier clusters (Enterprise) |
+| Cost per session | The evening leftover-resources workflow also queries Cost Management (with a Cost Management Reader identity) for the previous session and appends the result to `docs/cost/sessions.md`, so the real cost of the build is measured, not estimated |
+| Dashboards | A Grafana dashboard from OpenCost per environment and namespace; Azure Cost Analysis views saved per `env` tag; daily cost exports to persistent Blob Storage |
+| Right-sizing | VPA in recommendation mode and Azure Advisor recommendations reviewed in the weekly operations check; node sizes changed through the profile file |
+| Scope as a cost decision | Every Enterprise component is priced below with the need that would justify it, so leaving it out is a recorded trade-off, not an omission |
+| Commitments | Reservations and savings plans only for resources that run all year: none in the Demo; in the Enterprise reference they cut about 25–30% |
+
+## Reference: Enterprise design, 24/7
+
+This is what a customer pays running the complete design continuously, with every Enterprise component in the catalog. It is the basis for a customer proposal and an interview answer, not something this project deploys.
+
+| Area | Approx. per month |
+| --- | --- |
+| Hub networking: Azure Firewall Standard, VPN Gateway, Bastion | €1,150–1,300 |
+| DNS Private Resolver, two endpoints | €330–370 (from memory, not confirmed) |
+| Front Door Premium + Application Gateway for Containers in dev, QA and prod (about €132 each, priced in the calculator) | €700–900 plus traffic |
+| AKS hub and prod: three zones, on-demand nodes, disks, Standard tier | €1,250–1,800 |
+| AKS dev and QA: spot nodes plus one system node each | €180–320 |
+| PostgreSQL: zone-redundant HA in prod, Burstable in dev and QA, optional read replica | €600–950 |
+| Redis (Azure Managed Redis) | €180–400 (not confirmed) |
+| Container Registry, Key Vault, Blob, monitoring storage | €130–230 |
+| Private endpoints, private DNS zones, public IPs | €110–160 |
+| Defender for Containers and backup | €180–360 |
+| Network traffic: egress, peering, firewall processing | €50–270 |
+| Data platform: Fabric F2 with PostgreSQL mirroring, Purview Unified Catalog (Power BI Pro licences extra, outside Azure; see [Data Platform](15-data-platform.md)) | €340–410 |
+| **Total** | **€5,220–7,450** |
+
+With one-year reservations: about €3,750–5,550 per month. Reservations only suit resources that run all year.
+
+**Notes:** Azure Firewall is the largest single item: Standard is $1.25 per hour (about €900 per month), Basic is $0.395 per hour (about €290 per month, with a higher per-GB rate and lower throughput), Premium is $1.75 per hour. Defender for Containers is charged per vCore and grows with the clusters. Azure Managed Redis replaces Azure Cache for Redis, which has blocked new instances since 1 October 2026 and retires on 30 September 2028.
+
+**Price check:** every Demo line in the 24/7 table above was priced in the Azure Pricing Calculator on 26 November 2026 (spot from the Retail Prices API). In the Enterprise table, the Application Gateway for Containers part of the edge row now uses that price; the Front Door Premium part and the other Enterprise rows were not re-priced. Firewall, Front Door, VPN Gateway and the Redis retirement dates were checked against current sources earlier. The data platform row uses West Europe Fabric and Purview prices from the Retail Prices API (26 November 2026). The DNS Private Resolver, reservation discounts and Azure Managed Redis are from memory, and the AKS lines of the Enterprise table (three zones, Standard tier) were not re-priced. The measured cost per session in `docs/cost/sessions.md` replaces the Demo estimates as soon as it exists. Automated remediation is not costed; see [Automated Remediation](16-automated-remediation.md).

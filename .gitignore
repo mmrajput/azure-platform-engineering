@@ -1,0 +1,42 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfstate.lock.info
+.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+crash.log
+crash.*.log
+
+# Terragrunt
+.terragrunt-cache/
+
+# Secrets — never commit these
+*.pem
+*.key
+kubeconfig
+kubeconfig.*
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node (diagram dev, if ever needed)
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,151 @@
+# Security
+
+Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain). This file closes the gaps in detection and response, names the licences the identity controls depend on, and records what is accepted as risk in the demo.
+
+Related files: [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
+
+## Licences and subscriptions
+
+Two separate purchases, billed separately:
+
+| What | Pays for | Bought in |
+| --- | --- | --- |
+| Azure subscription (Free account, then Pay-As-You-Go) | Azure resources | Azure portal; billed by usage |
+| Microsoft Entra ID P2 licence | PIM, Conditional Access, risk-based policies, Entra sign-in logs in Log Analytics | Microsoft 365 admin center or Entra admin center → Billing → Licenses; billed per user |
+
+Pay-As-You-Go does not include Entra ID P2.
+
+| Licence | US list price per user per month | Unlocks |
+| --- | --- | --- |
+| Entra ID Free | $0 | Security defaults (MFA for everyone), RBAC |
+| Entra ID P1 | $6 | Conditional Access, sign-in and audit logs exported to Log Analytics |
+| Entra ID P2 | $9 | Everything in P1, plus PIM and risk-based Conditional Access |
+| Entra ID Governance | $7, requires P1 | PIM and access reviews; $13 with P1, so more than P2 here |
+
+Prices are list prices for an annual commitment, checked November 2026; check the euro price and monthly-commitment options when buying. Licences are per account, not per person. Break-glass accounts are excluded from Conditional Access and hold permanent roles, so they normally need no licence.
+
+### Plan for this project
+
+1. **Phase 1:** Azure Free account. Phases 1–2 deploy almost nothing that costs money. The account's credit lasts 30 days, so most of it will likely expire before phase 3; that is accepted.
+2. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase, not earlier: a tenant gets only one P2 trial. Build and record PIM, Conditional Access and the security alerts that need sign-in logs while it runs. PIM approval needs a second admin identity (`adm-approver`), because nobody can approve their own activation.
+3. **Before the trial ends,** decide: buy P2 for the admin and approver accounts (about $18 a month), or fall back to the free tier. To fall back safely:
+   - the two break-glass accounts hold permanent Global Administrator and permanent Owner on the root management group, never PIM-eligible roles, so the tenant can never be locked out
+   - PIM-eligible assignments are converted to permanent assignments scoped to resource groups, or removed, while the trial still runs
+   - Conditional Access policies are switched off by hand (they are not disabled automatically when the licence expires), then security defaults are switched on again
+   - an ADR records that PIM and Conditional Access are the enterprise design, demonstrated during the trial
+4. **Before phase 3:** upgrade the Azure account to Pay-As-You-Go. The Free account allows no quota increases, and its vCPU quota is too low for several clusters. Upgrading keeps every resource.
+
+## Security layers in Azure
+
+| Layer | Protects against | Controls in this design |
+| --- | --- | --- |
+| Identity | Stolen passwords, standing admin rights, secrets in code | Entra ID with MFA; Conditional Access and PIM (P2); managed identities and workload identity federation; GitHub OIDC with no stored secrets; a Reader-only identity for Claude Code; two break-glass accounts |
+| Governance | Insecure resources, mistakes spreading | Management groups; Azure Policy deny and audit per level, with exemptions recorded and expiring; RBAC scoped to resource groups; delete locks on prod data; all of it in the persistent layer |
+| Network | Internet exposure, lateral movement, exfiltration | Hub and spoke; NSGs; NAT Gateway for egress; private endpoints with public network access disabled; private AKS API. Enterprise: Azure Firewall for egress, Front Door with WAF |
+| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault with purge protection; PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
+| Workload | Vulnerable or misconfigured compute | Defender for Cloud: free foundational CSPM always, Defender for Containers in sessions that switch on the `defender` flag |
+| Detection and response | Attacks that get through | Activity Log and Entra logs in the persistent Log Analytics workspace; Defender alerts; security alert rules in Azure Monitor that work between sessions; a security incident runbook |
+
+## Security layers in Kubernetes
+
+The 4C model: Cloud, Cluster, Container, Code, each inside the one before.
+
+| Layer | Protects against | Controls in this design |
+| --- | --- | --- |
+| Cluster access | Anyone reaching or controlling the API server | Private API server; Entra ID with Azure RBAC for Kubernetes; local accounts disabled; SSH to nodes disabled; automatic upgrades |
+| Admission | Insecure or untrusted workloads being created | Azure Policy add-on (baseline from the moment the cluster exists); Kyverno with Pod Security Standards "restricted" plus extra rules, allowed registry, signature and attestation checks |
+| Network | A compromised pod reaching everything | Default-deny NetworkPolicy in every namespace, enforced by Cilium; egress only through the NAT Gateway (the firewall in the Enterprise design) |
+| Workload | A container taking over its node | Non-root, all capabilities dropped, seccomp `RuntimeDefault` (all part of "restricted"); plus a read-only root filesystem and resource limits |
+| Identity and secrets | Stolen credentials, over-privileged pods | Workload Identity per application; no automatically mounted ServiceAccount tokens; secrets from Key Vault through the Secrets Store CSI driver; Entra ID sign-in to PostgreSQL and Redis where the workload supports it |
+| Supply chain | Malicious or vulnerable images | Images only from ACR by digest; Trivy scan, keyless Cosign signature, SBOM and build provenance attestation, all verified by Kyverno at admission for workload namespaces |
+| Runtime detection | Shells, crypto miners, unexpected processes | Defender for Containers runtime sensor in demonstration sessions |
+| GitOps control plane | ArgoCD used to deploy anything anywhere | Entra ID SSO, local admin disabled, AppProjects restricting repositories and destinations, no ingress, management cluster as the most protected system |
+
+## Three attack paths
+
+```mermaid
+flowchart LR
+    subgraph TRAFFIC[Shopper traffic]
+        direction LR
+        T1[Front Door<br/>WAF, bot rules · Enterprise] --> T2[App Gateway for Containers<br/>TLS, Front Door ID only] --> T3[Workload pod<br/>default deny, non-root] --> T4[PostgreSQL, Key Vault<br/>private endpoints, Entra auth]
+    end
+    subgraph ADMIN[Admin access]
+        direction LR
+        A1[Entra ID<br/>MFA, Conditional Access] --> A2[PIM<br/>time-limited, approved] --> A3[Bastion tunnel or command invoke<br/>no public SSH] --> A4[Private AKS API<br/>Azure RBAC]
+    end
+    subgraph CODE[Code to cluster]
+        direction LR
+        C1[Pull request<br/>CODEOWNERS, review] --> C2[GitHub Actions<br/>scoped OIDC, scans] --> C3[ACR<br/>signed, SBOM, provenance] --> C4[Kyverno<br/>verifies at admission]
+    end
+
+    classDef az fill:#e6f1fb,stroke:#185fa5
+    classDef k8s fill:#e1f5ee,stroke:#0f6e56
+    classDef gh fill:#f0efec,stroke:#57534e
+    class T1,T2,T4,A1,A2,A3,C3 az
+    class T3,A4,C4 k8s
+    class C1,C2 gh
+```
+
+- **Shopper traffic** reaches Application Gateway for Containers directly in the Demo, an accepted risk below. In the Enterprise design it meets the Front Door WAF first, and the gateway accepts only requests carrying that Front Door profile's ID, so the WAF cannot be bypassed by calling the gateway directly. Inside the cluster, the workload pod may talk only to what its NetworkPolicy allows, and reaches its data through private endpoints with its own identity.
+- **Admin access** needs MFA, a time-limited role granted through PIM, and a private path. No public SSH and no public Kubernetes API exist.
+- **Code** reaches a cluster only as a reviewed merge, built by a workflow whose OIDC identity is valid for one repository and one environment, as an image that Kyverno verifies before it runs.
+
+## Posture
+
+| Layer | Rating | Main reason |
+| --- | --- | --- |
+| Identity | Strong, while licensed | PIM and Conditional Access need Entra ID P2; the fallback plan above keeps it safe without them |
+| Governance | Strong | Policy at every management group level, scope variable for the single subscription, built once in the persistent layer |
+| Network | Partial in the Demo, strong in the Enterprise design | The Demo uses NAT Gateways, so outbound traffic is not filtered, and has no WAF in front of the gateway |
+| Data | Strong | Hardened state, passwordless databases where possible |
+| Supply chain | Strong | Mirrored images by digest; keyless signing with SBOM and provenance |
+| Kubernetes workloads | Strong | Default deny and Pod Security Standards "restricted" made explicit |
+| Detection and response | Basic | Security alerts and a runbook; no SIEM, accepted for the demo |
+
+## Gaps closed, by phase
+
+| Phase | Item | Implemented in |
+| --- | --- | --- |
+| 1 | **Harden the Terraform state.** Shared key access disabled (Entra ID only), blob versioning and soft delete, delete lock, data access only for the CI identities and the engineer. GitHub-hosted runners and the engineer's machine reach it over a public endpoint with Entra-only authentication; the policy exemption for that is recorded in an ADR in phase 2 | `terraform/bootstrap/` |
+| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`); workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Renovate or Dependabot; no subscription IDs committed | `.github/`, repository settings |
+| 1 | **Limit Claude Code** to a Reader identity with no data-plane roles, a separate Azure CLI configuration and the permission rules and hooks in [Claude Code Setup](18-claude-code-setup.md) | `_global/foundation`, `.claude/` |
+| 2 | **Identity on the licence plan above:** Entra ID P2 trial, PIM with an approver identity, Conditional Access, break-glass accounts with permanent roles | `_global/governance`, Entra admin center |
+| 2 | **Defender for Cloud foundational CSPM** (free) with the Microsoft cloud security benchmark, reviewed in the weekly operations check | `_global/governance` |
+| 2 | **Security alerts** in Azure Monitor, working between sessions: role assignment created outside a CI identity (Activity Log, free); break-glass account sign-in and Conditional Access changes (Entra logs, needs P1 or P2) | `_global/monitoring` |
+| 3 | **Harden ArgoCD and the management cluster.** Entra ID SSO, local admin disabled, no ingress, AppProjects that separate platform add-ons from workloads and restrict each to its repositories, clusters and namespaces; no workloads on the management cluster; fewest users. The spoke cluster registration (see [Deployment Workflow](08-deployment-workflow.md)) assigns ArgoCD `Azure Kubernetes Service RBAC Cluster Admin` on each spoke cluster — the minimum required to create namespaces and CRDs; this is intentional, scoped to the cluster resource only (not the management group), and cannot currently be narrowed further | `gitops/root/` |
+| 3 | **Nodes:** SSH access disabled on every node pool | `terraform/modules/aks` |
+| 3 | **Images from ACR only,** mirrored by digest, so the registry policy holds from the first pod | `hub/02-shared`, `gitops/images.lock` |
+| 4 | **Default-deny network policies.** Every namespace gets a NetworkPolicy denying all ingress and egress, then explicit allows. A Kyverno rule refuses a namespace without one | `gitops/addons/kyverno/` |
+| 4 | **Pod Security Standards "restricted" plus extra rules** enforced by Kyverno: the restricted profile (non-root, all capabilities dropped, seccomp `RuntimeDefault`, no privilege escalation), plus a read-only root filesystem and `automountServiceAccountToken: false`. Exceptions in Git, each with a reason; the Alloy DaemonSet needs a hostPath exception to read node logs | `gitops/addons/kyverno/` |
+| 4 | **Passwordless data access by default.** PostgreSQL Flexible Server (and Azure Managed Redis in the Enterprise design) with Entra ID authentication, used by the workload's managed identity through Workload Identity. A password in Key Vault only where the workload's driver cannot use Entra ID tokens, recorded in an ADR. Saleor may need the password path unless its database settings are adapted; that is a workload decision, not a platform one | `terraform/modules/postgres` |
+| 4 | **SBOM and provenance.** The `release-images` workflow gives each image an SBOM (Syft) and a build provenance attestation, signed keyless with Cosign; Kyverno requires both for workload namespaces | `.github/workflows/`, Kyverno policies |
+| 6 | **Runtime detection.** Defender for Containers, including its runtime sensor, switched on for sessions that demonstrate it | `defender` flag |
+| 6 | **More security alerts:** Key Vault access denied, policy compliance dropping, Defender high-severity findings | `_global/monitoring`, `hub/04-observability` |
+| 6 | **Security incident runbook:** contain (revoke tokens, disable the identity, isolate the namespace), investigate (Activity Log, Entra logs, Loki), recover, postmortem | `docs/runbooks/` |
+| 7 | **Guard the remediation agent against prompt injection.** Logs contain attacker-controlled text, such as request paths and user agents. The agent's proposed actions are checked by a policy outside the model (OPA) against the allow-list in [Automated Remediation](16-automated-remediation.md), and never derived from log content alone | Agent configuration |
+
+## Enterprise controls not built (accepted risks)
+
+| Control not built | Why accepted | What a regulated customer would get |
+| --- | --- | --- |
+| Customer-managed keys (PostgreSQL, Storage, disks) and the KMS plugin for etcd | Platform-managed keys suffice for a demo | Keys in Key Vault, rotated, with access logged (BaFin, health data) |
+| Encryption at host for AKS nodes | Same | Enabled on every node pool |
+| mTLS between services | Default-deny network policy and private networking cover the demo | Cilium mutual authentication or a service mesh |
+| Microsoft Sentinel | Real SIEM cost; Defender plus targeted alerts is proportionate | Sentinel with Entra, Activity Log, Defender and firewall connectors |
+| DDoS Network Protection | Expensive; Front Door's built-in protection would cover the public entry point in the Enterprise design | Enabled on the hub VNet |
+| Egress filtering, WAF and origin lock | NAT Gateways allow all outbound traffic and the gateway is public without Front Door; the Enterprise design documents the firewall, Front Door WAF and the `X-Azure-FDID` origin lock | Firewall and WAF in every environment |
+| Public endpoint on the Terraform state account | Needed by GitHub-hosted runners and the engineer; Entra-only authentication, a policy exemption with expiry, and data access for named identities only | State account behind a private endpoint, reached only from self-hosted runners |
+| BSI IT-Grundschutz mapping | Not required for a portfolio | One page mapping controls to modules, with Defender's compliance view as evidence |
+
+## Rules
+
+- No standing admin rights for daily work; PIM while licensed, resource-group-scoped roles otherwise. Break-glass accounts always hold permanent roles and are monitored.
+- Every OIDC federated credential is scoped to one repository and one environment.
+- Every namespace has a default-deny NetworkPolicy; every pod meets Pod Security Standards "restricted" plus the extra rules, or has a documented exception in Git.
+- Workloads reach Azure data services with their managed identity; a password exists only with an ADR.
+- Images run only from ACR by digest; workload images only if Kyverno verifies their signature, SBOM and provenance.
+- The Terraform state account accepts Entra ID authentication only.
+- ArgoCD has no local admin and no ingress, and every application belongs to an AppProject that limits where it can deploy.
+- Nothing an automated agent reads decides what it does; actions pass a policy check outside the model.
+
+**Interview answer:** "What is the security posture of this platform?" Defence in depth in both Azure and Kubernetes. The AKS API, PaaS services, Grafana and ArgoCD have no public endpoint: admins need MFA, a time-limited PIM role and a Bastion tunnel, and CI holds no secrets because it authenticates with OIDC scoped to one environment. The one deliberate exception is the Terraform state account, which accepts Entra ID only and carries a recorded, expiring policy exemption. Policy is enforced twice, by Azure Policy on the Azure side and Kyverno at Kubernetes admission, and only images from our registry, signed with an SBOM and provenance, run. The weakest layer by design is detection: the demo uses Defender's free posture management, targeted security alerts and a runbook instead of a SIEM, and the accepted risks, from customer-managed keys to egress filtering in the demo, are written down with what a regulated customer would get instead.
