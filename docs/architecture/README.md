@@ -46,6 +46,7 @@ The platform is created from code at the start of each working session and destr
 | --- | --- | --- |
 | [09-delivery-workflow.md](09-delivery-workflow.md) | Azure DevOps Boards, MCP, the end-to-end change loop and its guardrails, six phases | Planning a phase, picking a ticket, opening a PR |
 | [10-workload-contract.md](10-workload-contract.md) | What an application must provide; the data services contract; what Saleor needs | Helm releases, workload onboarding, adding a database module |
+| [21-developer-experience.md](21-developer-experience.md) | Consumer-side view: golden path from empty repo to prod, workload contract summary, self-service surface, platform-owns vs team-owns boundary, worked examples | Onboarding a new team, writing the service template, scoping what belongs in the template vs the platform repo |
 
 **Security and operations**
 
