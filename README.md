@@ -33,7 +33,7 @@ gitops/           ArgoCD app of apps and per-cluster manifests
 ## Where to start
 
 - **Architecture overview:** [`docs/architecture/README.md`](docs/architecture/README.md) — file index, phase table, and what to read per task
-- **Interactive diagram:** [`diagram/index.html`](diagram/index.html) — Architecture, Infrastructure & GitOps, Delivery Workflow, Security, Observability and Resilience tabs; open in any browser, no build step
+- **Interactive portfolio page:** [mmrajput.github.io/project-portfolio/projects/azure-platform-engineering](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/) — Architecture map, Infrastructure & GitOps, Delivery Workflow, Developer Experience, Security, Observability and Resilience tabs; source at [`mmrajput/project-portfolio`](https://github.com/mmrajput/project-portfolio/tree/main/projects/azure-platform-engineering)
 - **Cost estimate:** [`docs/architecture/14-cost-estimate.md`](docs/architecture/14-cost-estimate.md)
 - **Delivery plan:** [`docs/architecture/19-portfolio-delivery-plan.md`](docs/architecture/19-portfolio-delivery-plan.md)
 

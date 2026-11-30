@@ -16,9 +16,9 @@ To understand the project in two minutes, read the [Overview](01-overview.md) fo
 
 The platform is created from code at the start of each working session and destroyed at the end. The Demo costs about €1.27 per hour (€1.62 with Bastion and Defender on), roughly €13 per 10-hour session. Left running 24/7 it would cost about €930–1,180 a month; built and demoed on demand, the whole project is estimated at €215–440 against a €500 limit (prices from the Azure Pricing Calculator, 26 November 2026; details in the [Cost Estimate](14-cost-estimate.md)). Only a small persistent layer stays: the Terraform state, resource groups, identities, policy, budgets and one capped Log Analytics workspace.
 
-## Interactive diagram
+## Interactive portfolio page
 
-[`diagram/index.html`](../../diagram/index.html) is a self-contained page with two tabs. **Architecture** shows the full Enterprise layout, with views for Demo only and essentials only; selecting a service shows why it was chosen, the alternatives rejected, whether it is essential, and its monthly cost with the price source. **Implementation** shows the one-change loop from Azure DevOps to ArgoCD, the six phases with their components, and the per-session cycle. It opens in any browser and needs no build step, so it can also be published on the portfolio site.
+The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/projects/azure-platform-engineering](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/) (source in the [`mmrajput/project-portfolio`](https://github.com/mmrajput/project-portfolio/tree/main/projects/azure-platform-engineering) repository). The page has seven tabs: **Architecture** (full landing-zone map with Demo and Enterprise views, phase filter, and a detail panel per component), **Infrastructure & GitOps**, **Delivery Workflow**, **Developer Experience**, **Security**, **Observability** and **Resilience**. The architecture map is interactive — click a component for rationale, rejected alternatives and the monthly cost with its price source.
 
 ## Files
 
@@ -98,5 +98,5 @@ Read this index first, then only the files listed for the current phase or task 
 - Keep each file under about 300 lines. When a file grows past that, split it, as was done for 05 and 06.
 - Link between files with relative links, e.g. `[Testing](07-testing.md)`, never by copying content. One fact lives in one place.
 - Decisions made during the build go into `docs/adr/`, not into these files. Update a file here only when the design itself changes, and only after the engineer has decided the change.
-- `diagram/index.html` carries its data in arrays at the bottom of the file (components, phases, steps). When 01, 10, 09, 19, 14, 08 or 15 changes a component, a phase or a price, update those arrays in the same PR.
+- The portfolio page (`mmrajput/project-portfolio/projects/azure-platform-engineering/index.html`) carries its data in arrays at the bottom of the file (components, phases, steps). When 01, 10, 09, 19, 14, 08 or 15 changes a component, a phase or a price, update those arrays in the portfolio repo in the same PR cycle.
 - Do not import these files into `CLAUDE.md` with `@`: imported files load into every session, which is the cost this split avoids.
