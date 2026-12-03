@@ -6,7 +6,7 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 
 - **Branch:** `docs/review-l1-l4`
 - **Current step:** L4 complete. Next: open PR 1 (`docs/review-l1-l4`), then start a fresh branch `docs/review-l5-l8` from `main` after PR 1 merges.
-- **Layers done:** Step 0 (commit `fa05230`); L1 (commit `df817a4`); L2 (commit `1179996`); L3 (commit `c9d9629`); L4 (commit TBD — add hash after this commit).
+- **Layers done:** Step 0 (commit `fa05230`); L1 (commit `df817a4`); L2 (commit `1179996`); L3 (commit `c9d9629`); L4 (commit `3a04397`).
 - **PR status:** PR 1 (`docs/review-l1-l4`) covers Step 0 plus L1–L4; ready to open after this commit.
 
 ## ADRs drafted
