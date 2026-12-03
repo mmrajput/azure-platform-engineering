@@ -104,7 +104,7 @@ The interaction with the prod-grade rules in [Governance](04-governance-enterpri
 | global | The engineer locally, with their own rights | One stack at a time | Never; `prevent_destroy` also blocks destroy |
 | hub | The `up` workflow; `01-network` and `02-shared` on a GitHub-hosted runner, the rest on the hub runner | The whole hub, in dependency order | Only through the `up` and `down` workflows |
 | dev | The `up` workflow, or the `apply` workflow for one stack | One stack, or the whole environment | Allowed |
-| prod | The `apply` workflow only, behind the `prod` GitHub environment with required reviewers | One stack per job; several changed stacks run as separate jobs in dependency order, each approved | Never |
+| prod | The `apply` workflow only, through the `prod` GitHub environment (**Enterprise:** required reviewers; **Demo:** none — see [ADR 0002](../adr/0002-prod-approval-gate.md)) | One stack per job; several changed stacks run as separate jobs in dependency order | Never |
 
 Prod is held to one stack per apply so that a change to the prod AKS stack can never carry prod PostgreSQL along with it. The `block-prod.sh` hook blocks prod commands from Claude Code, and `up.sh` refuses `prod`.
 

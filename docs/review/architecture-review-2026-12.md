@@ -45,7 +45,7 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L2-B1 | low | L2 | Multiple Demo network shortcuts (NAT per VNet, no Firewall/Front Door/DDoS/VPN/DNS Resolver, single region) — confirm each extends without redesign | prompt Blueprint | fixed in docs (Path-to-Enterprise table in L2 section) |
 | L3-01 | high | L3 | OIDC federated credentials: subject claim pattern unspecified; 20-per-identity limit and 5-environment GitHub soft-limit risk | 2026-11 #10 | fixed in docs (new table in doc 11 lists every credential; limits discussed; public-repo makes soft-limit moot) |
 | L3-02 | medium | L3 | Entra ID P2 trial lasts 30 days; free fallback must be testable before phase 2 | 2026-11 M.entra-p2 | fixed in docs (doc 11 "Plan for this project": phase 1 creates permanent RG-scoped assignments and a pre-trial test proves the fallback) |
-| L3-03 | medium | L3 | Branch protection + solo engineer: self-approval blocked; needs ADR | 2026-11 M.branch-protection | **Proposed ADR 0002** |
+| L3-03 | medium | L3 | Branch protection: self-approval blocked for an engineer working alone on the repository; needs ADR | 2026-11 M.branch-protection | **ADR 0002 — Accepted (option C)** (04, 06, 11 edited) |
 | L3-04 | medium | L3 | `sp-claude-reader` with Cost Management Reader scoped at subscription — exposes every other resource in the personal sub | 2026-11 M.sp-claude-reader | fixed in docs (doc 11 OIDC table + doc 18 scope row + doc 14 leftover-identity line all say RG-scope only) |
 | L4-01 | blocker | L4 | Key Vault naming contradicts itself: per-build suffix vs stable `keyvault_name` in cluster secrets; also KV lifecycle (ADR) | 2026-11 #2 | **Proposed ADR 0003** (06/11/13/14/20 edited) |
 | L4-02 | medium | L4 | `mock_outputs_allowed_terraform_commands` includes `destroy` — can destroy with fake IDs | 2026-11 M.mock-outputs | fixed in docs (05) |
@@ -245,13 +245,12 @@ Agree. Doc 11 already described the fallback — convert PIM-eligible to permane
 - **Fix:** [`11-security.md`](../architecture/11-security.md) *Plan for this project* now specifies: phase 1 creates **permanent** RG-scoped Owner assignments for the engineer and permanent-root Global Administrator for the two break-glass accounts; end of phase 1 runs a pre-trial fallback test (disposable `terragrunt apply` in `rg-ci-test` using the engineer's direct sign-in, no PIM) and records the result in `docs/dr/results.md` as "Entra P2 fallback verified on \<date\>". Phase 2 then starts the trial with PIM-eligible assignments *on top of* the permanent ones, so the eligible set is a strict superset. When the trial ends, removing the PIM-eligible layer leaves the already-tested fallback.
 - **Cost:** €0. The test apply creates a storage account for seconds inside `rg-ci-test`.
 
-**L3-03 — Prod approval gate for a solo engineer** (medium)
+**L3-03 — Prod approval gate for an engineer** (medium)
 
-Agree. GitHub strictly prevents the user who triggers a deployment from approving their own run. The design calls for required reviewers on the prod environment, so a solo engineer cannot pass the gate without another identity.
+Agree. GitHub strictly prevents the user who triggers a deployment from approving their own run. The design calls for required reviewers on the prod environment, so an engineer who is the only person on the repository cannot pass the gate without another identity.
 
-- **Fix:** [ADR 0002 — Prod approval gate for a solo engineer](../adr/0002-solo-engineer-prod-approval.md), **Proposed**. Three options: (A) second GitHub account the engineer also owns, declared as a concession, (B) 15-minute wait timer instead of required reviewers, (C) no gate, rely on PR review. Recommendation A, because only it makes the existing claim ("required reviewers") literally true, costs €0, and the Enterprise rollout is the one-line change of swapping the single account for a team.
-- **Cost:** €0 (option A: a second free GitHub account).
-- **Waiting on:** engineer's decision.
+- **Fix:** [ADR 0002 — Prod approval gate for an engineer](../adr/0002-prod-approval-gate.md), **Accepted on option C** (no gate; rely on PR review on `main`). Three options were drafted: (A) second GitHub account the engineer also owns, (B) 15-minute wait timer, (C) no gate. The engineer chose C with the note that in the Enterprise case, or even a small team, required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06 and 11 are updated to say so.
+- **Cost:** €0.
 
 **L3-04 — `sp-claude-reader` scope** (medium)
 
@@ -266,7 +265,7 @@ Agree. Doc 18 said Claude's identity had "Reader on the platform resource groups
 | --- | --- | --- |
 | OIDC federated credentials (#10) | Agree; the subject pattern, 20-cred limit and (non-applicable) 5-env limit all resolved in docs | `L3-01` |
 | Entra ID P2 trial fallback (`M.entra-p2`) | Agree; testable-before-trial added to the plan | `L3-02` |
-| Branch protection + solo engineer (`M.branch-protection`) | Agree; needs an ADR | `L3-03` → ADR 0002 Proposed |
+| Branch protection, engineer working alone on the repository (`M.branch-protection`) | Agree; needs an ADR | `L3-03` → ADR 0002 **Accepted on option C** |
 | `sp-claude-reader` scope (`M.sp-claude-reader`) | Agree; narrowed to RG scope | `L3-04` |
 
 ### Path to Enterprise (per Demo shortcut in this layer)
@@ -275,7 +274,7 @@ Agree. Doc 18 said Claude's identity had "Reader on the platform resource groups
 | --- | --- | --- | --- |
 | One OIDC identity per environment with RG-scoped roles | One identity per environment with MG-scoped roles under the proper subscription | Flip role-assignment scope from RG to MG; the role-assignment resource takes the scope as a variable | extension only |
 | Engineer's permanent Owner on RGs (fallback and daily use after trial) | PIM-eligible roles at MG scope with approval and time limits | Permanent assignments stay as a last-resort fallback; PIM eligibility is added on top at MG scope | extension only |
-| Approver is a second account the engineer owns (ADR 0002 option A) | Approver is a GitHub team of engineers; `require review from code owners` on `terraform/live/prod/**` | Swap the single account for a team in the environment protection rules; add the team to CODEOWNERS | extension only |
+| No required reviewers on the prod environment (ADR 0002 option C — one engineer owns the platform end to end) | Required reviewers are a GitHub team of engineers; `require review from code owners` on `terraform/live/prod/**` | Repository-settings change (flip required-reviewers on, add the team) plus a CODEOWNERS edit; no Terraform change | extension only |
 | `sp-claude-reader` with RG-scoped Reader + Cost Management Reader | Same identity with the same scope moved to each environment's subscription | The role-assignment scope is already a variable; the identity is created per environment in `_global/foundation` | extension only |
 | Permanent break-glass Global Administrator at tenant root | Same, with hardware MFA and a strict break-glass runbook | Policy and process change only | extension only |
 | Entra ID P2 trial (30 days) → free tier fallback | Permanent P2 licences for admin and approver accounts | Buy licences; no code change | extension only |
@@ -286,7 +285,7 @@ No redesign required. All identity extensions are variable flips or scope change
 
 - [x] Docs 02, 04, 08, 11, 14 (leftover row), 18, 20 (phase-1 identities line) read.
 - [x] Every 2026-11 L3 point has a verdict.
-- [x] All blocker / high findings resolved: `L3-01` fixed in docs; `L3-02`/`L3-04` fixed in docs; `L3-03` has Proposed ADR 0002.
+- [x] All blocker / high findings resolved: `L3-01` fixed in docs; `L3-02`/`L3-04` fixed in docs; `L3-03` decided by ADR 0002 (Accepted on option C) with docs 04, 06, 11 updated.
 - [x] One place per fact: OIDC credential list lives in doc 11, referenced from docs 04 and 18. Fallback plan lives in doc 11 §"Plan for this project".
 - [x] No new euro figures — all L3 changes are €0.
 - [x] Path-to-Enterprise rated for every L3 Demo shortcut; all **extension only**.
