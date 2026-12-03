@@ -5,8 +5,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l1-l4`
-- **Current step:** L2 complete. Next: Layer L3 (Identity & access: Entra ID, workload identity, RBAC, break-glass, PIM).
-- **Layers done:** Step 0 (commit `fa05230`); L1 (commit `df817a4`); L2 (commit TBD — add hash after this commit).
+- **Current step:** L3 complete. Next: Layer L4 (IaC & state: Terragrunt structure, state backends, module versioning, pipeline identities, drift detection). **Last layer before PR 1 opens.**
+- **Layers done:** Step 0 (commit `fa05230`); L1 (commit `df817a4`); L2 (commit `1179996`); L3 (commit TBD — add hash after this commit).
 - **PR status:** PR 1 (`docs/review-l1-l4`) covers Step 0 plus L1–L4; not yet opened.
 
 ## ADRs drafted
@@ -42,4 +42,6 @@ None from L1.
 
 ## ADRs waiting for a decision
 
-None yet. ADR 0001 is Accepted (per the engineer's 2026-12-03 decision in the prompt). Proposed ADRs will start arriving from L4 onward; the scope ADR drafted in L12 is the most important and must be decided before the delivery plan changes.
+1. **[ADR 0002 — Prod approval gate for a solo engineer](../adr/0002-solo-engineer-prod-approval.md)** (Proposed, from L3). Recommended option A: a second GitHub account the engineer also owns, declared as a concession. Options B (wait timer) and C (no gate) also described. Low blast radius — no code change, only repository-settings and the OIDC table row.
+
+ADR 0001 is Accepted (per the engineer's 2026-12-03 decision in the prompt). The scope ADR drafted in L12 is the most important and must be decided before the delivery plan changes.

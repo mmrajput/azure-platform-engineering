@@ -43,10 +43,10 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L2-02 | medium | L2 | NAT Gateway cost trap; verify ACR/KV/storage take the private endpoint path, not NAT | 2026-11 M.nat-gateway | already handled (docs already route PE traffic off NAT; no cheaper Demo alternative — see L2 verdict) |
 | L2-03 | high | L2 | AGC + Django (Saleor) public-ingress contract missing — tracked as `L7-02` because the fix lives in doc 10 (workload contract) | 2026-11 #14 | deferred to L7 |
 | L2-B1 | low | L2 | Multiple Demo network shortcuts (NAT per VNet, no Firewall/Front Door/DDoS/VPN/DNS Resolver, single region) — confirm each extends without redesign | prompt Blueprint | fixed in docs (Path-to-Enterprise table in L2 section) |
-| L3-01 | high | L3 | OIDC federated credentials: subject claim pattern unspecified; 20-per-identity limit and 5-environment GitHub soft-limit risk | 2026-11 #10 | open |
-| L3-02 | medium | L3 | Entra ID P2 trial lasts 30 days; free fallback must be testable before phase 2 | 2026-11 M.entra-p2 | open |
-| L3-03 | medium | L3 | Branch protection + solo engineer: self-approval blocked; needs ADR | 2026-11 M.branch-protection | open |
-| L3-04 | medium | L3 | `sp-claude-reader` with Cost Management Reader scoped at subscription — exposes every other resource in the personal sub | 2026-11 M.sp-claude-reader | open |
+| L3-01 | high | L3 | OIDC federated credentials: subject claim pattern unspecified; 20-per-identity limit and 5-environment GitHub soft-limit risk | 2026-11 #10 | fixed in docs (new table in doc 11 lists every credential; limits discussed; public-repo makes soft-limit moot) |
+| L3-02 | medium | L3 | Entra ID P2 trial lasts 30 days; free fallback must be testable before phase 2 | 2026-11 M.entra-p2 | fixed in docs (doc 11 "Plan for this project": phase 1 creates permanent RG-scoped assignments and a pre-trial test proves the fallback) |
+| L3-03 | medium | L3 | Branch protection + solo engineer: self-approval blocked; needs ADR | 2026-11 M.branch-protection | **Proposed ADR 0002** |
+| L3-04 | medium | L3 | `sp-claude-reader` with Cost Management Reader scoped at subscription — exposes every other resource in the personal sub | 2026-11 M.sp-claude-reader | fixed in docs (doc 11 OIDC table + doc 18 scope row + doc 14 leftover-identity line all say RG-scope only) |
 | L4-01 | blocker | L4 | Key Vault naming contradicts itself: per-build suffix vs stable `keyvault_name` in cluster secrets; also KV lifecycle (ADR) | 2026-11 #2 | open |
 | L4-02 | medium | L4 | `mock_outputs_allowed_terraform_commands` includes `destroy` — can destroy with fake IDs | 2026-11 M.mock-outputs | open |
 | L4-03 | medium | L4 | Phase 1 scope creep: split v0.1 → v0.1a (state + minimal CI + Claude) and v0.1b | 2026-11 M.phase-1-creep | open |
@@ -221,7 +221,75 @@ Not in the 2026-11 review. Found while applying the Blueprint check. Each Demo n
 
 ## L3 — Identity and access
 
-*Not started.*
+Docs read: [`02-subscription-model.md`](../architecture/02-subscription-model.md), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (GitHub Actions + management-group rows), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Where each job runs" and workload-identity paragraphs), [`11-security.md`](../architecture/11-security.md) (whole file, especially Licences and Gaps closed), [`18-claude-code-setup.md`](../architecture/18-claude-code-setup.md) (MCP table and permissions), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (persistent-layer and access rules).
+
+Session trace: a normal session needs the engineer signed in (direct, with P2 → PIM activation; fallback, with permanent RG-scoped roles) and CI running with OIDC-issued tokens on every workflow that touches Azure. Before phase 2 there is no PIM; before phase 3 the Free account's vCPU quotas bite. The weakest moment is the day the P2 trial ends, where a project with no tested fallback is one portal setting away from being locked out of its own prod subscription.
+
+### Findings
+
+**L3-01 — OIDC federated credential inventory** (high)
+
+Agree. Doc 11 stated the pattern (`repo:<owner>/<repo>:environment:<env>`) but did not list the actual credentials, which identities they belong to or what Azure role each gets. Without the list, two things were unknowable from the docs:
+
+1. Whether the design respects Microsoft's **20-federated-credentials-per-user-assigned-identity** limit at any environment-count.
+2. Whether every subject's workflow declares the matching `environment:` block, which GitHub requires or the token exchange fails with `AADSTS700016`.
+
+- **Fix:** new table in [`11-security.md`](../architecture/11-security.md) *GitHub OIDC federated credentials* listing seven identities: `mi-ci-hub`, `mi-ci-dev`, `mi-ci-prod`, `mi-ci-integration`, `mi-ci-release`, `mi-ci-leftover`, and `sp-claude-reader` (certificate auth, no OIDC subject). Each credential's subject, Azure role and scope spelled out. A *Limits and non-concerns* paragraph records: at most three subjects per CI identity (plan/apply/destroy), five at Enterprise (adding qa/data), well under 20; GitHub's private-repo environment soft-limit does not apply to a public repo; the `concurrency:` group naming convention makes a missing `environment:` block fail loudly.
+- **Cost:** €0. All identities are already in `_global/foundation` scope.
+
+**L3-02 — Entra ID P2 fallback must be testable before phase 2** (medium)
+
+Agree. Doc 11 already described the fallback — convert PIM-eligible to permanent RG-scoped assignments — but did not say *when or how it is verified*. One P2 trial per tenant means there is no "try the fallback, then roll back" option; testing must happen before the trial starts.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) *Plan for this project* now specifies: phase 1 creates **permanent** RG-scoped Owner assignments for the engineer and permanent-root Global Administrator for the two break-glass accounts; end of phase 1 runs a pre-trial fallback test (disposable `terragrunt apply` in `rg-ci-test` using the engineer's direct sign-in, no PIM) and records the result in `docs/dr/results.md` as "Entra P2 fallback verified on \<date\>". Phase 2 then starts the trial with PIM-eligible assignments *on top of* the permanent ones, so the eligible set is a strict superset. When the trial ends, removing the PIM-eligible layer leaves the already-tested fallback.
+- **Cost:** €0. The test apply creates a storage account for seconds inside `rg-ci-test`.
+
+**L3-03 — Prod approval gate for a solo engineer** (medium)
+
+Agree. GitHub strictly prevents the user who triggers a deployment from approving their own run. The design calls for required reviewers on the prod environment, so a solo engineer cannot pass the gate without another identity.
+
+- **Fix:** [ADR 0002 — Prod approval gate for a solo engineer](../adr/0002-solo-engineer-prod-approval.md), **Proposed**. Three options: (A) second GitHub account the engineer also owns, declared as a concession, (B) 15-minute wait timer instead of required reviewers, (C) no gate, rely on PR review. Recommendation A, because only it makes the existing claim ("required reviewers") literally true, costs €0, and the Enterprise rollout is the one-line change of swapping the single account for a team.
+- **Cost:** €0 (option A: a second free GitHub account).
+- **Waiting on:** engineer's decision.
+
+**L3-04 — `sp-claude-reader` scope** (medium)
+
+Agree. Doc 18 said Claude's identity had "Reader on the platform resource groups and Cost Management Reader" without specifying the scope of Cost Management Reader. The default assumption — subscription scope — would let `az consumption usage list` enumerate every resource in the engineer's personal subscription, which breaks the "read-only, minimal blast radius" posture.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) OIDC table makes it explicit: Reader *and* Cost Management Reader are both at individual resource-group scope (`rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global/*`); never at subscription scope. The same scope wording is added to [`18-claude-code-setup.md`](../architecture/18-claude-code-setup.md) and the Cost Management note in [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) now names `mi-ci-leftover` with the same RG-scope restriction.
+- **Cost:** €0. Cost Management API supports per-RG queries, so no functionality is lost.
+
+### Verdicts on the 2026-11 review points attributed to L3
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| OIDC federated credentials (#10) | Agree; the subject pattern, 20-cred limit and (non-applicable) 5-env limit all resolved in docs | `L3-01` |
+| Entra ID P2 trial fallback (`M.entra-p2`) | Agree; testable-before-trial added to the plan | `L3-02` |
+| Branch protection + solo engineer (`M.branch-protection`) | Agree; needs an ADR | `L3-03` → ADR 0002 Proposed |
+| `sp-claude-reader` scope (`M.sp-claude-reader`) | Agree; narrowed to RG scope | `L3-04` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| One OIDC identity per environment with RG-scoped roles | One identity per environment with MG-scoped roles under the proper subscription | Flip role-assignment scope from RG to MG; the role-assignment resource takes the scope as a variable | extension only |
+| Engineer's permanent Owner on RGs (fallback and daily use after trial) | PIM-eligible roles at MG scope with approval and time limits | Permanent assignments stay as a last-resort fallback; PIM eligibility is added on top at MG scope | extension only |
+| Approver is a second account the engineer owns (ADR 0002 option A) | Approver is a GitHub team of engineers; `require review from code owners` on `terraform/live/prod/**` | Swap the single account for a team in the environment protection rules; add the team to CODEOWNERS | extension only |
+| `sp-claude-reader` with RG-scoped Reader + Cost Management Reader | Same identity with the same scope moved to each environment's subscription | The role-assignment scope is already a variable; the identity is created per environment in `_global/foundation` | extension only |
+| Permanent break-glass Global Administrator at tenant root | Same, with hardware MFA and a strict break-glass runbook | Policy and process change only | extension only |
+| Entra ID P2 trial (30 days) → free tier fallback | Permanent P2 licences for admin and approver accounts | Buy licences; no code change | extension only |
+
+No redesign required. All identity extensions are variable flips or scope changes.
+
+### Definition of done
+
+- [x] Docs 02, 04, 08, 11, 14 (leftover row), 18, 20 (phase-1 identities line) read.
+- [x] Every 2026-11 L3 point has a verdict.
+- [x] All blocker / high findings resolved: `L3-01` fixed in docs; `L3-02`/`L3-04` fixed in docs; `L3-03` has Proposed ADR 0002.
+- [x] One place per fact: OIDC credential list lives in doc 11, referenced from docs 04 and 18. Fallback plan lives in doc 11 §"Plan for this project".
+- [x] No new euro figures — all L3 changes are €0.
+- [x] Path-to-Enterprise rated for every L3 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L4 — IaC and state
 

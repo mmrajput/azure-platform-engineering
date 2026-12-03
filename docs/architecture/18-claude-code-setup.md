@@ -94,7 +94,7 @@ A missing variable makes the MCP server fail to start; it does not leak into the
 | --- | --- | --- |
 | Azure DevOps MCP server | Create, pick and update work items, sprints and backlog | Token scoped to one project, work items read and write |
 | gh CLI | Branches, pull requests, CI status and plan output | Fine-grained token for one repo, no admin rights |
-| az CLI | Read resource state and costs | A dedicated service principal, `sp-claude-reader`, created in `_global/foundation` with Reader on the platform resource groups and Cost Management Reader; no data-plane roles, so it cannot read secrets, state or storage |
+| az CLI | Read resource state and costs | A dedicated service principal, `sp-claude-reader`, created in `_global/foundation`. **Reader and Cost Management Reader are assigned at individual resource-group scope** (`rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global/*`), never at subscription scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription. No data-plane roles, so it cannot read secrets, state or storage. See the full identity list in [Security](11-security.md) |
 | kubectl | Read cluster state in dev | The same principal with Azure Kubernetes Service RBAC Reader on the dev cluster, which excludes Secrets |
 | Terraform MCP server | Not used; add only if Claude keeps getting new azurerm provider versions wrong | No credentials |
 
