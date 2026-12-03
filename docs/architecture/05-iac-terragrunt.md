@@ -200,14 +200,17 @@ terraform {
 dependency "network" {
   config_path = "../01-network"
 
-  # Lets plan and validate run in CI before 01-network has been applied, and lets
-  # destroy run on a stack whose upstream was never applied.
-  # Never allowed for apply: a real apply must read real outputs.
+  # Lets plan and validate run in CI before 01-network has been applied.
+  # Never allowed for apply or destroy: apply must read real outputs, and a
+  # destroy against mocked IDs would ask Azure to delete fake resources — a no-op
+  # on a never-applied downstream, but a silent orphan risk if the downstream
+  # was applied against a previous real upstream. Upstream must be re-applied
+  # before downstream can be destroyed.
   mock_outputs = {
     private_endpoint_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-hub-network/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/snet-private-endpoints"
     private_dns_zone_ids       = {}
   }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan", "destroy"]
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }
 
 inputs = {

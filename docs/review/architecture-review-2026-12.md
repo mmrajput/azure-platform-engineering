@@ -47,10 +47,11 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L3-02 | medium | L3 | Entra ID P2 trial lasts 30 days; free fallback must be testable before phase 2 | 2026-11 M.entra-p2 | fixed in docs (doc 11 "Plan for this project": phase 1 creates permanent RG-scoped assignments and a pre-trial test proves the fallback) |
 | L3-03 | medium | L3 | Branch protection + solo engineer: self-approval blocked; needs ADR | 2026-11 M.branch-protection | **Proposed ADR 0002** |
 | L3-04 | medium | L3 | `sp-claude-reader` with Cost Management Reader scoped at subscription — exposes every other resource in the personal sub | 2026-11 M.sp-claude-reader | fixed in docs (doc 11 OIDC table + doc 18 scope row + doc 14 leftover-identity line all say RG-scope only) |
-| L4-01 | blocker | L4 | Key Vault naming contradicts itself: per-build suffix vs stable `keyvault_name` in cluster secrets; also KV lifecycle (ADR) | 2026-11 #2 | open |
-| L4-02 | medium | L4 | `mock_outputs_allowed_terraform_commands` includes `destroy` — can destroy with fake IDs | 2026-11 M.mock-outputs | open |
-| L4-03 | medium | L4 | Phase 1 scope creep: split v0.1 → v0.1a (state + minimal CI + Claude) and v0.1b | 2026-11 M.phase-1-creep | open |
-| L4-04 | low | L4 | Infracost needs API key: document free-tier and secret storage | 2026-11 M.infracost | open |
+| L4-01 | blocker | L4 | Key Vault naming contradicts itself: per-build suffix vs stable `keyvault_name` in cluster secrets; also KV lifecycle (ADR) | 2026-11 #2 | **Proposed ADR 0003** (06/11/13/14/20 edited) |
+| L4-02 | medium | L4 | `mock_outputs_allowed_terraform_commands` includes `destroy` — can destroy with fake IDs | 2026-11 M.mock-outputs | fixed in docs (05) |
+| L4-03 | medium | L4 | Phase 1 scope creep: split v0.1 → v0.1a (state + minimal CI + Claude) and v0.1b | 2026-11 M.phase-1-creep | fixed in docs (19) |
+| L4-04 | low | L4 | Infracost needs API key: document free-tier and secret storage | 2026-11 M.infracost | fixed in docs (14) |
+| L4-B1 | medium | L4 | Carry-forward from L1: doc 06 guards table (four rows per ADR 0001); `check-units.sh` must fail on a Demo list naming an Enterprise stack; `policy/profile.rego` must fail any Demo plan with `tags.profile == "enterprise"`; doc 07 must describe Enterprise module tests | L1 carry-forward | fixed in docs (06, 07) |
 | L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | open |
 | L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | open |
 | L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | open |
@@ -293,7 +294,86 @@ No redesign required. All identity extensions are variable flips or scope change
 
 ## L4 — IaC and state
 
-*Not started.*
+Docs read: [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (whole file), [`06-deployment-control.md`](../architecture/06-deployment-control.md) (whole file), [`07-testing.md`](../architecture/07-testing.md) (whole file; especially the module-tests and plan-policy-tests sections), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (KV annotation line 75), [`11-security.md`](../architecture/11-security.md) (threat table row on Data), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (Key Vault and Backup vault sections), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (teardown note, FinOps row), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) (phase table), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (teardown one-liner), [ADR 0001](../adr/0001-enterprise-modules-in-repo.md) (guards table).
+
+Session trace: on every session the hub runner authenticates with its environment OIDC identity, Terragrunt reads `root.hcl` and generates the backend + provider, the `enabled` value for each stack comes from `demo.hcl`, and `terragrunt run --all apply` traverses the dependency graph. The weakest part of the current L4 design is the Key Vault lifecycle: the per-build suffix pattern (docs 06 and 13) and the stable `keyvault_name` annotation (doc 08) cannot both be true, and purge protection on every vault (doc 11) accumulates soft-deleted vaults until the 250-per-region soft limit is reached.
+
+### Findings
+
+**L4-01 — Key Vault naming and lifecycle** (blocker)
+
+Agree with the 2026-11 review. Doc 06 and doc 13 said the Demo vault name "carries a per-build suffix", doc 08 wrote a stable `keyvault_name` annotation into the ArgoCD cluster secret, and doc 11 listed "Key Vault with purge protection" as a data control. The three statements cannot coexist: a session-changing vault name forces every ApplicationSet to re-sync on every session with a race window where ArgoCD can read a stale annotation; and purge protection with Demo's destroy-nightly cadence accumulates soft-deleted vaults at the 250-per-region limit.
+
+- **Fix:** [ADR 0003 — Demo Key Vault lifecycle](../adr/0003-demo-key-vault-lifecycle.md), **Proposed**. Stable name per environment, `purge_protection_enabled = false`, `soft_delete_retention_days = 7` for Demo; `down.sh` calls `az keyvault purge` after `terragrunt destroy`; `up.sh` runs an idempotent pre-apply purge for each expected vault name in case a previous destroy was cancelled. Purge protection stays on for Enterprise through the profile — the Azure Policy rule already carries the `profile = enterprise` condition. Docs 06, 11, 13, 14 and 20 updated in this commit.
+- **Cost:** €0. `az keyvault purge` is a single API call. No new identities needed — the environment's CI identity already holds Contributor at the resource-group scope.
+- **Waiting on:** engineer's decision on ADR 0003.
+
+**L4-02 — Mock outputs and destroy** (medium)
+
+Agree with the 2026-11 review. [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) had `mock_outputs_allowed_terraform_commands = ["validate", "plan", "destroy"]`. The `destroy` entry is the risky one: a Terragrunt destroy with mocked dependency outputs can proceed with fake IDs where a real destroy should have errored, and it hides broken dependency state from the engineer.
+
+The common objection — that fresh `run --all destroy` on a never-applied repo needs mocks to resolve the dependency graph — is not real in this design. `run --all destroy` runs in reverse-dependency order, so upstream outputs are always present when a downstream stack destroys. A fresh never-applied repo has empty state in every stack, and Terragrunt errors with "unable to read outputs" — which is the correct answer: the engineer should apply upstream first (or do nothing, since there is nothing to destroy).
+
+- **Fix:** [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) now reads `mock_outputs_allowed_terraform_commands = ["validate", "plan"]`, with a comment explaining why destroy is excluded.
+- **Cost:** €0.
+
+**L4-03 — Phase 1 scope creep** (medium)
+
+Agree. The original phase 1 in [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) carried seven deliverables — the state backend, the persistent layer, GitHub hardening, the Azure DevOps project, CI from day one, the Claude Code setup, and the first module frozen as the canonical pattern. On a one-engineer budget that is two phases, not one. If the state backend takes a week to get right (bootstrap order, policy exemption, Entra-only auth, the `prevent_destroy` guard), there is no `_global/foundation` to show at phase end, and the "every phase deployed end to end" rule fails.
+
+- **Fix:** [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) now splits phase 1 into **v0.1a (Repo and state)** — `CLAUDE.md`, `.claude/`, minimal CI, state backend with its policy exemption — and **v0.1b (Foundation)** — the persistent layer, GitHub hardening, the Azure DevOps project, the first-module freeze, and the Entra P2 fallback test from L3-02. The phase-2 row names the two new policy assignments introduced by L1-B2 (guard 4 on `profile = enterprise`) and ADR 0003 (Enterprise-only purge protection), and the carry-forward list drops two items that are now owned by phase 2 and phase 3.
+- **Cost:** €0. Splitting a phase changes the release cadence, not the resource count.
+
+**L4-04 — Infracost API key** (low)
+
+Agree. [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) listed Infracost under FinOps visibility but did not say the CLI needs an API key. The free Infracost Cloud tier covers the Demo cadence (verified at 2026-12-03; needs re-check before each release).
+
+- **Fix:** doc 14 now says the `INFRACOST_API_KEY` is a free Infracost Cloud key, stored as a GitHub Actions secret, scoped to the `infracost` workflow, and not committed.
+- **Cost:** €0. Free-tier Infracost plus GitHub Actions secrets are free.
+
+**L4-B1 — Carry-forward from L1** (medium, blueprint)
+
+Not in the 2026-11 review. ADR 0001 flagged three L4 and L4-adjacent items to pick up in this layer, plus a doc 07 item. All four now resolved in this commit.
+
+- **Doc 06 guards table.** New subsection "Guards against deploying an Enterprise stack" lists the four guards from ADR 0001 (demo.hcl, check-units.sh, Conftest profile.rego, Azure Policy Deny at the subscription scope) with their file paths and what each stops. Links to ADR 0001 for the interaction with the mg-prod rules.
+- **`check-units.sh` Enterprise check.** New row in doc 06's checks table: "A list names an Enterprise-tagged stack folder" (guard 2). Also a second new row asserting every `require-*` policy definition carries the `profile = enterprise` condition, so a malformed policy that would match Demo resources is caught in CI.
+- **`policy/profile.rego`.** Added as a Rego example in doc 07's plan-policy-tests section (guard 3). Fails any Demo plan whose resource changes include `tags.profile == "enterprise"`.
+- **Doc 07 Enterprise module tests.** New "Enterprise modules" subsection under module unit tests: same `tests/` shape as Demo (plan-only, mock provider), fixtures tagged `profile = enterprise` to exercise the Enterprise-only rules, no `tests-integration/` run because that would need a real apply. The "validated, never deployed" wording from ADR 0001 is used verbatim.
+- **Cost:** €0.
+
+### Verdicts on the 2026-11 review points attributed to L4
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Key Vault naming contradiction (#2) | Agree; the `keyvault_name` annotation forces a stable name, the Demo cadence forces purge protection off | `L4-01` → ADR 0003 Proposed |
+| Mock outputs for destroy (`M.mock-outputs`) | Agree; restricted to validate + plan | `L4-02` |
+| Phase 1 scope creep (`M.phase-1-creep`) | Agree; split into v0.1a and v0.1b | `L4-03` |
+| Infracost API key (`M.infracost`) | Agree; free tier and secret storage documented | `L4-04` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| One profile, `demo.hcl`, listing Demo stacks only | Two profiles side by side: `enterprise.hcl` listing both the Demo stacks and the Enterprise ones (hub/firewall, hub/vpn, hub/dns-resolver, hub/ddos, prod/frontdoor, prod/redis, hub-dr/*, prod-dr/*, data/*) | Switch `profile = "demo"` to `profile = "enterprise"` in `root.hcl`; unassign guard 4 (the Deny on `profile = enterprise`) at the Demo subscription scope; nothing else | extension only |
+| Modules in local paths during development, pinned to a Git tag once frozen | Same | — | already Enterprise-ready |
+| Terragrunt `dependency` with `mock_outputs` for plan only | Same | — | already Enterprise-ready |
+| Key Vault with stable name, purge protection off, purged at teardown (per ADR 0003) | Key Vault with stable name, purge protection on, 90-day soft delete, no teardown | Profile flips the two inputs on the `keyvault` module; no module change | extension only |
+| CI runs on free GitHub Actions minutes on a public repo | CI runs on GitHub-hosted runners under a paid plan for a private Enterprise repo | Plan change only; the workflows themselves are unchanged | extension only |
+| State in a single storage account in the single Demo subscription | State in a dedicated storage account in each environment's subscription; access through Entra ID only | Add one `terraform/bootstrap/<env>` per subscription; `root.hcl` already reads the state account name per environment (through `env.hcl`), so the lookup is by profile | extension only |
+| `scripts/check-units.sh` enforces "no Enterprise stack in Demo list" | The same script enforces "every Enterprise stack is listed in `enterprise.hcl`" | Add a mode flag; the check is a mirror of the existing one | extension only |
+
+No redesign required. All L4 extensions are profile flips, additional stacks or small check-script changes.
+
+### Definition of done
+
+- [x] Docs 05, 06, 07, 08 (KV annotation only), 11, 13 (KV section only), 14 (teardown + FinOps rows), 19, 20 (teardown one-liner), ADR 0001 read.
+- [x] Every 2026-11 L4 point has a verdict.
+- [x] All blocker / high findings resolved: `L4-01` by Proposed ADR 0003 plus doc edits; `L4-02` / `L4-03` / `L4-04` by direct doc edits.
+- [x] Carry-forward from L1 addressed: doc 06 guards table + check-units.sh rows for guards 2 and the policy-condition check; `policy/profile.rego` example in doc 07; Enterprise module testing paragraph in doc 07.
+- [x] One fact in one place: Key Vault lifecycle lives in ADR 0003; every other doc points at it. The guards table lives in doc 06, with ADR 0001 as the source of record for the interaction with mg-prod rules.
+- [x] No new euro figures — all L4 changes are €0.
+- [x] Path-to-Enterprise rated for every L4 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L5 — AKS cluster
 

@@ -8,13 +8,14 @@ Each phase is deployed end to end, documented and tagged as a release before the
 
 | Phase | Done when | Release |
 | --- | --- | --- |
-| 1. Foundation | Repo, CI with tests from day one, Terraform state backend, persistent layer (resource groups, OIDC identities, budgets, Log Analytics), GitHub hardening, Azure DevOps project created | v0.1 |
-| 2. Governance | Management groups and Azure Policy in Terraform, Entra groups, PIM-eligible roles with an approver, break-glass accounts, first security alerts | v0.2 |
+| 1a. Repo and state | Repo, `CLAUDE.md` and `.claude/` from doc 18, minimal CI (`hcl fmt`, `fmt`, `validate`, `tflint`, `checkov`, `terraform test`, `conftest verify`), Terraform state backend bootstrapped with its policy exemption (see [`bootstrap.md`](bootstrap.md)) | v0.1a |
+| 1b. Foundation | Persistent layer (`_global/foundation` and `_global/monitoring`: resource groups, OIDC identities with their federated credentials, budgets, Log Analytics), GitHub hardening, Azure DevOps project created; first module (`terraform/modules/network`) frozen as the canonical pattern; the pre-trial Entra P2 fallback test runs against a disposable resource group in `rg-ci-test` and the result is recorded (see L3-02 in [`docs/review/architecture-review-2026-12.md`](../review/architecture-review-2026-12.md)) | v0.1b |
+| 2. Governance | Management groups and Azure Policy in Terraform (including the Demo-subscription Deny on `profile = enterprise`, guard 4 of [ADR 0001](../adr/0001-enterprise-modules-in-repo.md), and the Enterprise-only purge-protection rule per [ADR 0003](../adr/0003-demo-key-vault-lifecycle.md)), Entra groups, PIM-eligible roles with an approver, break-glass accounts, first security alerts, `scripts/smoke/wait-for-policy.sh` written and run once | v0.2 |
 | 3. Hub and first cluster | Four hub stacks, hub runner, images mirrored into ACR, dev spoke, private AKS with Cilium, ArgoCD and the monitoring stack running | v0.3 |
 | 4. Workload live in dev | PostgreSQL and Blob behind private endpoints, Application Gateway for Containers, in-cluster Redis, platform add-ons, the reference workload signed and reachable over HTTPS, monitoring dashboards | v0.4 |
 | 5. Promotion | Prod spoke, image signing enforced by Kyverno, promotion dev → prod via GitOps | v0.5 |
 | 6. SRE and operations | SLOs, error budgets, burn-rate alerts, runbooks, a load test, one game-day with a postmortem, Azure Backup for AKS, DR runbook, FinOps dashboards | v0.6 |
-| — | Enterprise components stay documented; any of them moves into a later release only through an ADR | — |
+| — | Enterprise modules and stacks are authored alongside Demo in each phase (see [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)) but never deployed to this subscription; any Enterprise *deployment* moves into a later release only through an ADR | — |
 
 - The first module Claude writes (terraform/modules/network) is reviewed closely, together with its tests, and then frozen as the canonical pattern. Every later ticket is told to read it first. Agents work by pattern-matching against existing code, so the first module sets the quality of everything after it; time spent reviewing it returns more than time spent reviewing any later one.
 - Each phase is one Azure DevOps epic; nothing from the next phase starts until the current one is released.

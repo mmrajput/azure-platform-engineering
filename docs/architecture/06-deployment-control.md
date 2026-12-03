@@ -66,7 +66,7 @@ For a single run, `--filter` narrows the scope further without touching any file
 
 - **Destroy before you remove.** Removing a stack from the list stops Terragrunt from planning or applying it. It does **not** delete what is already running in Azure. To retire a stack, run `terragrunt destroy` in its folder first (through the workflow for prod), confirm its state is empty, then remove it from the list in the same PR.
 - **Dependencies must be listed too.** If `prod/aks` is listed, everything it depends on (`prod/network`, `hub/02-shared`) must be listed as well. An enabled stack that depends on an excluded one fails at apply, because mock outputs are never allowed for apply. A dependency block switched off with `enabled = false` does not count.
-- **Teardown must actually finish.** Resources bill until they are deleted, and a destroy that stops halfway leaves the rest running. What commonly stops it: delete locks on prod data resources, Key Vault purge protection (which keeps a soft-deleted vault's name reserved), and Backup vault soft delete. The prod destroy workflow removes the locks first, Key Vault and Backup vault names carry a per-build suffix, the Backup vault runs with soft delete off, and `down.sh` ends by listing every resource still left in the platform resource groups, failing if the list is not empty. Costs per hour are in [Cost Estimate](14-cost-estimate.md).
+- **Teardown must actually finish.** Resources bill until they are deleted, and a destroy that stops halfway leaves the rest running. What commonly stops it: delete locks on prod data resources, Key Vault purge protection (which keeps a soft-deleted vault's name reserved), and Backup vault soft delete. The prod destroy workflow removes the locks first; the Backup vault name carries a per-build suffix and runs with soft delete off; Key Vault uses a stable name per environment with purge protection off and `down.sh` calls `az keyvault purge` after the stack is destroyed (see [ADR 0003 — Demo Key Vault lifecycle](../adr/0003-demo-key-vault-lifecycle.md)). `down.sh` ends by listing every resource still left in the platform resource groups, failing if the list is not empty. Costs per hour are in [Cost Estimate](14-cost-estimate.md).
 - **Destroy is never excluded.** The `exclude` block blocks only `plan` and `apply`, so a `run --all destroy` reaches every stack, listed or not, and teardown leaves nothing behind. A stack that was never applied has empty state, and its destroy is a no-op. The `_global` stacks are the exception: `prevent_destroy` stops them.
 
 `scripts/check-units.sh` enforces these rules in CI on every PR that touches `terraform/live/`:
@@ -77,8 +77,23 @@ For a single run, `--filter` narrows the scope further without touching any file
 | Orphan folders | A stack folder is not listed for its environment in `demo.hcl` (folders for a phase still in progress are allowed if marked as planned) |
 | Broken dependencies | `terragrunt dag graph` shows an enabled stack depending, through an enabled dependency block, on an excluded stack |
 | Still running | An unlisted stack still has resources in its state, meaning it was removed from the list without being destroyed |
+| Enterprise stack in Demo list | Any stack whose folder header marks it `Enterprise` appears in `demo.hcl` (guard 2 of [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)) |
+| Policy carries the profile condition | Any policy definition whose name starts with `require-` (prod-grade or purge-protection rules in `_global/governance`) lacks a `tags.profile == "enterprise"` condition, which would make the rule match Demo resources |
 
 The same script prints the deployment list and sizing as an environment-by-stack table in the PR comment whenever the profile file changes, so the reviewer sees exactly what goes on and off.
+
+### Guards against deploying an Enterprise stack
+
+[ADR 0001](../adr/0001-enterprise-modules-in-repo.md) keeps every Enterprise module and stack in the repository but forbids deploying any of them to this subscription. Four independent guards enforce that; each works on its own, and together they are defence in depth.
+
+| # | Guard | Where it lives | What it stops |
+| --- | --- | --- | --- |
+| 1 | `demo.hcl` never lists an Enterprise stack | `terraform/live/_profiles/demo.hcl` | The stack's `exclude` block reads `include.root.locals.enabled`; an unlisted stack refuses `plan` and `apply` |
+| 2 | `check-units.sh` fails the PR | `scripts/check-units.sh` (table above) | A Demo deployment list that names an Enterprise-tagged stack, caught in CI before merge |
+| 3 | Conftest `policy/profile.rego` fails the plan | `policy/profile.rego`, run on every stack's plan JSON | A Demo plan whose resource changes include `tags.profile == "enterprise"` (see [Testing](07-testing.md)) |
+| 4 | Azure Policy, effect Deny, at the Demo subscription scope | `_global/governance`; assignment scope = Demo subscription | Any resource creation with tag `profile = enterprise`, even if every repository check is bypassed. Last line of defence |
+
+The interaction with the prod-grade rules in [Governance](04-governance-enterprise-layer.md) is written out in [ADR 0001](../adr/0001-enterprise-modules-in-repo.md): guard 4 fires first for the Demo, so the mg-prod rules never match; for an Enterprise customer, guard 4 is unassigned (or scoped only to non-prod) and the mg-prod rules then enforce the prod-grade SKUs.
 
 ## Apply rules per environment
 

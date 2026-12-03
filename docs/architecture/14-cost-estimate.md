@@ -13,7 +13,7 @@ Only Demo components are deployed (see the catalog in [Overview](01-overview.md)
 
 - Billing starts when a resource is created, not when traffic flows. An idle NAT Gateway or Bastion costs the same as a busy one.
 - Destroy instead of stopping. Stopped databases and clusters still bill for storage and disks. `down.sh` removes everything except `terraform/bootstrap` and the `_global` layer.
-- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three and fails loudly if anything is left.
+- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three — removing prod locks, calling `az keyvault purge` after each Demo vault is destroyed (Demo vaults run with purge protection off; see [ADR 0003](../adr/0003-demo-key-vault-lifecycle.md)), and running the Backup vault with soft delete off — and fails loudly if anything is left.
 
 ## Cost per hour and per session (Demo)
 
@@ -104,7 +104,7 @@ The project shows the FinOps loop on a small scale: make cost visible, attribute
 
 | Practice | How |
 | --- | --- |
-| Visibility before spending | Infracost in every pull request; this page updated whenever a change moves cost by more than ~20% |
+| Visibility before spending | Infracost CLI in every pull request. The CLI needs an `INFRACOST_API_KEY`: the free Infracost Cloud tier covers the Demo cadence (100 cost runs per month at the time of writing, 2026-12-03 — verify before relying on it). The key is stored as a GitHub Actions secret, scoped to the `infracost` workflow, and is **not** committed. Running cost: €0. This page is updated whenever a change moves cost by more than ~20% |
 | Attribution | `env`, `owner`, `cost-center` and `profile` tags enforced by policy and inherited by the resources AKS creates in its node resource groups; a budget per environment resource group |
 | Kubernetes cost allocation | OpenCost in every cluster (free, in-cluster), so cost splits by namespace and workload; the AKS cost analysis add-on is the Azure-native alternative on Standard-tier clusters (Enterprise) |
 | Cost per session | The evening leftover-resources workflow also queries Cost Management with the `mi-ci-leftover` identity (Cost Management Reader + Reader at platform resource-group scope, never at subscription scope — see [Security](11-security.md)) for the previous session and appends the result to `docs/cost/sessions.md`, so the real cost of the build is measured, not estimated |
