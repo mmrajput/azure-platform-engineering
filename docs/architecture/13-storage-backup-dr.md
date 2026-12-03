@@ -103,7 +103,7 @@ The data platform has no storage account of its own: its tables live in Fabric's
 
 ### Key Vault
 
-- Lifecycle depends on the profile (see [ADR 0003](../adr/0003-demo-key-vault-lifecycle.md)). Enterprise vaults run with 90-day soft delete and purge protection on, because the vault holds real secrets and the retention is a regulatory requirement. Demo vaults run with seven-day soft delete, purge protection **off**, and `down.sh` calls `az keyvault purge` after `terragrunt destroy` completes on the stack that owns the vault. The vault name is stable per environment in both profiles, so the `keyvault_name` annotation on the ArgoCD cluster secret stays stable session over session.
+- Lifecycle depends on the profile (see [ADR 0003](../adr/0003-persistent-key-vault.md)). Enterprise vaults run with 90-day soft delete and purge protection on, because the vault holds real secrets and the retention is a regulatory requirement. Demo vaults run with seven-day soft delete, purge protection **off**, and `down.sh` calls `az keyvault purge` after `terragrunt destroy` completes on the stack that owns the vault. The vault name is stable per environment in both profiles, so the `keyvault_name` annotation on the ArgoCD cluster secret stays stable session over session.
 - One vault per region and environment, never shared across regions. The DR region gets its own vault, filled by Terraform with generated secrets and by a documented procedure for the few external secrets.
 - External secrets (tier 1) are also kept, encrypted, in a second location outside the platform (for example a password manager), because Key Vault backups can only be restored within the same geography and subscription.
 

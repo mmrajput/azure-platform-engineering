@@ -13,7 +13,7 @@ Only Demo components are deployed (see the catalog in [Overview](01-overview.md)
 
 - Billing starts when a resource is created, not when traffic flows. An idle NAT Gateway or Bastion costs the same as a busy one.
 - Destroy instead of stopping. Stopped databases and clusters still bill for storage and disks. `down.sh` removes everything except `terraform/bootstrap` and the `_global` layer.
-- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three — removing prod locks, calling `az keyvault purge` after each Demo vault is destroyed (Demo vaults run with purge protection off; see [ADR 0003](../adr/0003-demo-key-vault-lifecycle.md)), and running the Backup vault with soft delete off — and fails loudly if anything is left.
+- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three — removing prod locks, calling `az keyvault purge` after each Demo vault is destroyed (Demo vaults run with purge protection off; see [ADR 0003](../adr/0003-persistent-key-vault.md)), and running the Backup vault with soft delete off — and fails loudly if anything is left.
 
 ## Cost per hour and per session (Demo)
 

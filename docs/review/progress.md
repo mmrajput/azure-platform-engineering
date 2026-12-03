@@ -13,14 +13,14 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 
 - **ADR 0001 — Enterprise modules in the repository.** Accepted 2026-12-03. Doc 06 guards table, doc 07 Enterprise module tests, doc 19 Enterprise-authored-alongside-Demo line all landed in L4.
 - **ADR 0002 — Prod approval gate for an engineer.** **Accepted** 2026-12-03: no approval gate on the prod environment; the PR review on `main` is the one real checkpoint. Rationale: in the portfolio / small-consultancy / small-company contexts this platform targets, one engineer owns the infrastructure end to end; a second GitHub account they also own is a speed bump without a second brain. Required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06, 11 updated.
-- **ADR 0003 — Demo Key Vault lifecycle.** Proposed; stable name, purge protection off, `az keyvault purge` at teardown for Demo; purge protection stays on for Enterprise through the profile.
+- **ADR 0003 — Key Vault in the persistent layer.** Proposed 2026-12-04 (superseding a 2026-12-03 draft of a session-scoped vault with `az keyvault purge` at teardown). Key Vault moves into `_global/foundation`, purge protection on everywhere, secrets seeded once and read by Terraform via a data source. Docs 06, 11, 13, 14 and 20 still describe the superseded state; they will be rewritten on acceptance.
 
 ## Carried forward to later layers
 
 - **`scripts/smoke/wait-for-policy.sh`:** write in phase 2 (not this session); referenced by doc 04 and `bootstrap.md`.
-- **`policy/keyvault.rego`:** write in phase 2 along with the other Conftest rules; asserts Demo ⇒ purge protection off, Enterprise ⇒ on, per ADR 0003.
+- **`policy/keyvault.rego`:** write in phase 2 along with the other Conftest rules; asserts purge protection on for every Key Vault, per ADR 0003.
 - **`policy/profile.rego` and the Azure Policy Deny on `profile = enterprise`:** write in phase 2 (both are called out in the delivery plan now).
-- **`up.sh` pre-apply `az keyvault purge` and `down.sh` post-destroy `az keyvault purge`:** write in phase 3 (when `02-shared` is first built), per ADR 0003.
+- **`scripts/bootstrap/seed-vault.sh`:** write in phase 1b (v0.1b), per ADR 0003; a create-if-missing seed for every platform-generated secret, idempotent on later runs.
 
 ## Plan
 
@@ -42,6 +42,6 @@ None from L1–L4 beyond the ADR decisions below.
 
 ## ADRs waiting for a decision
 
-1. **[ADR 0003 — Demo Key Vault lifecycle](../adr/0003-demo-key-vault-lifecycle.md)** (Proposed, from L4). Recommended option B: stable name per environment, `purge_protection_enabled = false`, seven-day soft delete for Demo; `az keyvault purge` at teardown; purge protection stays on for Enterprise through the profile. Option A (per-build suffix, the current docs) and option C (stable name + purge protection on, accept soft-deleted accumulation) also described. Low blast radius — docs-only in this layer; the module changes land in phase 2 (Conftest rule) and phase 3 (the module inputs and `up.sh`/`down.sh` purge calls).
+1. **[ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md)** (Proposed 2026-12-04, from L4). Key Vault moves into `_global/foundation` (persistent), one vault per environment, 90-day soft delete and purge protection on in both Demo and Enterprise. Secrets are the vault's responsibility, not Terraform's: externally-provided secrets are seeded by the engineer, platform-generated secrets by `scripts/bootstrap/seed-vault.sh` (create-if-missing). Terraform reads via `data "azurerm_key_vault_secret"`, never writes. Supersedes a 2026-12-03 draft of a session-scoped vault with `az keyvault purge` at teardown; docs 06, 11, 13, 14 and 20 still describe the superseded state and will be rewritten on acceptance. Module work lands in phase 1b (`_global/foundation` vault + `seed-vault.sh`), the PostgreSQL stack uses the data source from phase 4.
 
 ADRs 0001 and 0002 are Accepted. The scope ADR drafted in L12 is the most important and must be decided before the delivery plan changes.
