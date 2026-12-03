@@ -43,13 +43,21 @@ Policies are assigned at the highest level where they apply and inherited below 
 | Tenant root | Allowed regions; required tags `env`, `owner`, `cost-center`, `profile`; inherit `env` and `cost-center` from the resource group when missing (this tags the resources AKS creates in its node resource group); audit missing diagnostic settings |
 | mg-landingzones | Deny public IPs on NICs; deny public network access on Storage, Key Vault and PostgreSQL, with one recorded exemption for the Terraform state account; AKS must be private; no privileged containers; images from ACR only (system namespaces excluded) |
 | mg-prod | For resources tagged `profile = enterprise`: require zone-redundant SKUs, geo-redundant PostgreSQL backup and 35-day retention; delete locks on data resources always |
+| **This subscription (Demo)** | **Deny any resource with tag `profile = enterprise`.** Guard 4 from [ADR 0001](../adr/0001-enterprise-modules-in-repo.md): Enterprise components live in the repository but are never deployed here. The assignment is removed when the subscription is moved into the Enterprise five-subscription layout. |
 | mg-sandbox | Budget alerts only |
 
 The `profile` condition lets the Enterprise rules be built and assigned, with effect Deny, while the Demo prod stays compliant: it runs on Burstable PostgreSQL, which cannot be zone-redundant, and is a promotion target rather than a production copy. The rules are real, tested code that would enforce the Enterprise design the day it is built. Conftest applies the same condition on the plan (see [Testing](07-testing.md)).
 
 **Single-subscription demo:** the hierarchy is created as shown, but only one subscription exists and it sits under mg-landingzones. Policies written for mg-prod are assigned at the scope of the prod resource groups instead. The assignment scope is a Terraform variable, so the same code applies at management-group scope in an enterprise.
 
-**State account exemption:** GitHub-hosted runners and the engineer's machine reach the Terraform state account over its public endpoint, with shared keys disabled and Entra ID as the only authentication. That breaks the "deny public network access" rule on purpose, so the account gets a policy exemption with a reason and an expiry date, recorded in an ADR.
+**State account exemption:** GitHub-hosted runners and the engineer's machine reach the Terraform state account over its public endpoint, with shared keys disabled and Entra ID as the only authentication. That breaks the "deny public network access" rule on purpose, so the account gets a policy exemption with a reason and an expiry date, recorded in an ADR. The first-time ordering (exemption and rule created together, state account created before the rule exists) is described in [`bootstrap.md`](bootstrap.md).
+
+**Policy propagation delay:** Azure Policy takes **5–30 minutes** to take effect after an assignment is created. A session that applies a stack during that window would see "no deny" and misread it as "compliant". Two things handle this:
+
+- `_global/governance` is applied once in phase 2 and then survives every teardown, so the wait is paid once in the whole project, not every session.
+- Phase 2 ends with `scripts/smoke/wait-for-policy.sh`: it creates a deliberately non-compliant resource in `rg-ci-test` and polls for the Policy deny or an Activity Log `PolicyEvaluationDetails` event, with a 30-minute timeout. Phase 2 is not released until it passes. The same script is re-run after any later governance edit, before any dependent apply.
+
+Normal sessions after phase 2 do not pay this wait. See [`bootstrap.md`](bootstrap.md) for the full order on a fresh tenant.
 
 ## Must-have components
 

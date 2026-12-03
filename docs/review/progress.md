@@ -5,9 +5,22 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l1-l4`
-- **Current step:** Step 0 complete. Next: Layer L1 (Tenancy, management groups, subscriptions, landing zone, policy baseline).
-- **Layers done:** Step 0 — commit TBD (replace with hash after commit).
+- **Current step:** L1 complete. Next: Layer L2 (Networking: hub/spoke, CIDR, private endpoints, DNS, egress, ingress).
+- **Layers done:** Step 0 (commit `fa05230`); L1 (commit TBD — add hash after this commit).
 - **PR status:** PR 1 (`docs/review-l1-l4`) covers Step 0 plus L1–L4; not yet opened.
+
+## ADRs drafted
+
+- **ADR 0001 — Enterprise modules in the repository.** Accepted 2026-12-03. No action for the engineer; docs 01, 05, 20 already match. Docs 06 (guards table), 07 (how Enterprise modules are tested), 19 (where module authoring fits the delivery plan) are flagged for L4, L4 and L12.
+
+## Carried forward to later layers
+
+- **Doc 06 guards table:** write in L4 or L6, four rows per ADR 0001.
+- **`check-units.sh`:** note in L4 that it must fail on a Demo list naming an Enterprise stack (guard 2 from ADR 0001).
+- **Conftest `policy/profile.rego`:** note in L4 that this rule must fail any Demo plan with `tags.profile == "enterprise"` (guard 3).
+- **Doc 07:** update to describe Enterprise module tests (same shape as Demo, `command = plan`, mock provider).
+- **Doc 19:** add a line saying Enterprise modules are authored alongside Demo modules in each phase but never deployed.
+- **`scripts/smoke/wait-for-policy.sh`:** write in phase 2 (not this session); referenced by doc 04 and `bootstrap.md`.
 
 ## Plan
 
@@ -25,8 +38,8 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None yet (Step 0 was mechanical).
+None from L1.
 
 ## ADRs waiting for a decision
 
-None yet. The scope ADR drafted in L12 is the most important and must be decided before the delivery plan changes.
+None yet. ADR 0001 is Accepted (per the engineer's 2026-12-03 decision in the prompt). Proposed ADRs will start arriving from L4 onward; the scope ADR drafted in L12 is the most important and must be decided before the delivery plan changes.

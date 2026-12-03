@@ -85,7 +85,7 @@ terraform/
     └── prod/                       # same shape, plus backup/ (Backup vault for Azure Backup for AKS)
 ```
 
-Enterprise components (see the catalog in [Overview](01-overview.md)) have no folders. Their place in the tree is documented instead: `hub/firewall`, `hub/vpn` and `hub/dns-resolver` as separate hub stacks, `qa/` with the shape of dev, `prod/frontdoor` and `prod/redis`, `hub-dr/` and `prod-dr/` (see [Storage, Backup and DR](13-storage-backup-dr.md)), and `data/`. Each would arrive with its own module, tests and an `enterprise.hcl` profile, which is described but not created.
+Enterprise components (see the catalog in [Overview](01-overview.md)) have folders and modules in this repository but are **never deployed in this project** — see [ADR 0001 — Enterprise modules in the repository](../adr/0001-enterprise-modules-in-repo.md). Their place in the tree: `hub/firewall`, `hub/vpn`, `hub/dns-resolver` and `hub/ddos` as separate hub stacks; `qa/` with the shape of dev; `prod/frontdoor` and `prod/redis`; `hub-dr/` and `prod-dr/` (see [Storage, Backup and DR](13-storage-backup-dr.md)); and `data/`. Each has its own module in `terraform/modules/`, its `tests/` with mock-provider unit tests, and is listed in `terraform/live/_profiles/enterprise.hcl`. The Demo is kept from running `plan` or `apply` on any of them by four independent guards; see [Deployment Control](06-deployment-control.md).
 
 The numeric prefixes on the hub stacks are kept for people reading the tree. Terragrunt does not use them: it takes the order from the `dependency` blocks.
 
@@ -98,7 +98,8 @@ The numeric prefixes on the hub stacks are kept for people reading the tree. Ter
 
 locals {
   env         = read_terragrunt_config(find_in_parent_folders("env.hcl")).locals
-  # The only profile. An enterprise.hcl profile is documented, not created (see 01).
+  # Demo in this project. `_profiles/enterprise.hcl` exists in the tree (see ADR 0001)
+  # and is validated by CI; it is never selected here, and never runs an apply.
   profile     = "demo"
   profile_cfg = read_terragrunt_config("${get_parent_terragrunt_dir()}/_profiles/${local.profile}.hcl").locals
 

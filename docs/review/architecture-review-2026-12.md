@@ -35,8 +35,10 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | S0-04 | low | — | README claimed "20 topic files"; actual is 21; `diagram/index.html` referenced but missing | 2026-11 L.README | fixed in Step 0 |
 | S0-05 | low | — | `block-prod.sh` positioned as a security boundary though it is bypassable (`bash -c`, `sh <(...)`) | 2026-11 L.block-prod | fixed in Step 0 (documented as guard, not boundary) |
 | S0-06 | medium | — | Demo described as a throwaway demo in places, though it is a blueprint of the Enterprise design | prompt | fixed in Step 0 (01-overview re-worded; standing rule added to `CLAUDE.md`) |
-| L1-01 | medium | L1 | State account policy exemption must exist before the state account; bootstrap order on a fresh tenant undocumented | 2026-11 M.state-bootstrap | open |
-| L1-02 | medium | L1 | Azure Policy takes 5–30 min to take effect; sessions can apply before enforcement is live | 2026-11 M.policy-propagation | open |
+| L1-01 | medium | L1 | State account policy exemption must exist before the state account; bootstrap order on a fresh tenant undocumented | 2026-11 M.state-bootstrap | fixed in docs (`bootstrap.md` + doc 04 + doc 11) |
+| L1-02 | medium | L1 | Azure Policy takes 5–30 min to take effect; sessions can apply before enforcement is live | 2026-11 M.policy-propagation | fixed in docs (doc 04 + `bootstrap.md`) |
+| L1-B1 | high | L1 | Enterprise components had "no folders, no modules, no profile" — breaks the blueprint claim and leaves policy rules with nothing to grip on | prompt Blueprint | **ADR 0001 — Accepted** (docs 01, 05, 20 updated; 06, 07, 19 flagged for later layers) |
+| L1-B2 | medium | L1 | No Azure-Policy-level guard stopped an Enterprise resource (tagged `profile = enterprise`) from being created in the Demo subscription | prompt Blueprint | fixed in docs (new row in 04 policy table) |
 | L2-01 | blocker | L2 | AKS private DNS zone owner contradicted between `03-networking.md` and `08-deployment-workflow.md` | 2026-11 #3 | open |
 | L2-02 | medium | L2 | NAT Gateway cost trap; verify ACR/KV/storage take the private endpoint path, not NAT | 2026-11 M.nat-gateway | open |
 | L2-03 | high | L2 | AGC + Django (Saleor) public-ingress contract missing (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`) — also tracked in L7 | 2026-11 #14 | open |
@@ -86,7 +88,68 @@ Findings specific to the "Demo is a blueprint of the Enterprise design" check ap
 
 ## L1 — Tenancy, management groups, subscriptions, landing zone, policy baseline
 
-*Not started. See `progress.md` for the current step.*
+Docs read: [`01`](../architecture/01-overview.md), [`02`](../architecture/02-subscription-model.md), [`04`](../architecture/04-governance-enterprise-layer.md), [`05`](../architecture/05-iac-terragrunt.md), [`11`](../architecture/11-security.md), [`13`](../architecture/13-storage-backup-dr.md) (region + state), [`20`](../architecture/20-kickoff-prompt.md).
+
+Session trace: the first-ever session on a fresh tenant goes `az login` → `terraform/bootstrap/` → migrate bootstrap state → `_global/foundation` → `_global/monitoring` → `_global/governance`. Normal sessions after phase 2 skip all of this; `_global/*` carries `prevent_destroy` and survives every teardown.
+
+### Findings
+
+**L1-01 — State-account bootstrap order on a fresh tenant** (medium)
+
+Agree with the 2026-11 review. The bootstrap had no written order and the "deny public network access" rule in [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) looked circular ("state account breaks the rule → needs an exemption → but the exemption is in phase 2 governance, which needs state"). On a fresh tenant the circle resolves naturally — the state account is created before the rule exists, so the first apply has nothing to be denied by — but the order was nowhere written. A later recovery that recreates the state account under an active policy has to create the exemption first.
+
+- **Fix:** new file [`docs/architecture/bootstrap.md`](../architecture/bootstrap.md) covering the fresh-tenant order (B1–B9), the state-account exemption's atomic creation with its rule in B8, and the recovery scenario; added to the README index as "on a fresh tenant only"; doc 04 and doc 11 updated to point at it.
+- **Cost:** €0. Docs only.
+
+**L1-02 — Azure Policy propagation delay** (medium)
+
+Agree. Policy takes 5–30 minutes after an assignment to start evaluating; during that window a plan looks compliant because nothing denies. Because `_global/governance` lives in the persistent layer, normal sessions never hit the window, but phase 2 (first apply) and any later edit to `_global/governance` do.
+
+- **Fix:** doc 04 now carries a *Policy propagation delay* section; `scripts/smoke/wait-for-policy.sh` is named as the phase 2 release gate (creates a non-compliant resource in `rg-ci-test`, polls for the Deny or an Activity Log `PolicyEvaluationDetails` event, 30-minute timeout). The script itself is written in phase 2 (no code this session); the design is docs-only here.
+- **Cost:** €0 for the design. The script runs in a persistent `rg-ci-test` and creates a storage account for seconds; amortised cost is below €0.01 per run.
+
+**L1-B1 — Enterprise modules and profile missing** (high, blueprint)
+
+Not in the 2026-11 review. Found while applying the Blueprint check: doc 20 said "Enterprise components are never deployed: **no stack folders, no modules, no profile** for them", doc 05 said "Enterprise components have no folders", and doc 05's `root.hcl` comment said `enterprise.hcl` was "described but not created". That contradicts the Demo-is-a-blueprint claim added to doc 01 in Step 0: a Demo-to-Enterprise step without pre-existing modules is a rewrite, not an extension, and the Enterprise-targeting policy rules in doc 04 had no code to apply to.
+
+- **Fix:** [ADR 0001](../adr/0001-enterprise-modules-in-repo.md), **Accepted** per the engineer's decision 2026-12-03. Every Enterprise component gets a Terraform module and a stack folder in the tree, plus `_profiles/enterprise.hcl`. The modules ship with `tests/` using `mock_provider "azurerm"`, so they are validated by CI at €0 but never applied. Docs 01, 05 and 20 updated in this commit; docs 06 (guards table), 07 (how the Enterprise modules are tested), 19 (where the module and stack writing fits in the delivery plan) are flagged in the findings index for L4, L4 and L12 respectively.
+- **Cost:** €0 in Azure. CI runs on a public repo so GitHub Actions minutes are free. Module authoring time is not in this session.
+- **Path to Enterprise rating:** extension-only. The seam list in ADR 0001 is covered fully by the current module interfaces (`outbound_type`, `firewall_private_ip`, `zones`, `ddos_protection_plan_id`, redundancy inputs). Two seams require a rebuild from code rather than an in-place migration (AKS zones and `outboundType`, PostgreSQL zone-redundant HA); for this platform that is fine because clusters and servers are routinely rebuilt from code. Flagged in the ADR.
+
+**L1-B2 — No subscription-level Deny on `profile = enterprise`** (medium, blueprint)
+
+Not in the 2026-11 review. Found while listing the four guards in ADR 0001. Guards 1–3 (`demo.hcl`, `check-units.sh`, Conftest) all live in the repository and can be bypassed by editing the repository. Guard 4 — an Azure Policy with effect **Deny** on the Demo subscription for tag `profile = enterprise` — is the last line of defence, and only it works if every repository check is bypassed.
+
+- **Fix:** new row in doc 04's policy table at "This subscription (Demo)" scope; interaction with the mg-prod rules documented in ADR 0001; removal path for an Enterprise customer documented in both.
+- **Cost:** €0. Policy assignments cost nothing.
+
+### Verdicts on the 2026-11 review points attributed to L1
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| State bootstrap chicken-and-egg (`M.state-bootstrap`) | Agree | `L1-01` above |
+| Policy propagation delay 5–30 min (`M.policy-propagation`) | Agree | `L1-02` above |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| One subscription under `mg-landingzones` | Five subscriptions (hub, dev, qa, prod, data) under their management groups | Edit five `env.hcl` files to carry the right `subscription_id`; flip the `policy_scope` variable in `_global/governance` from "resource-group scope" to "management-group scope"; unassign guard 4 on the non-prod subscriptions and move it to a tag-based scope that only covers nonprod subs | extension only |
+| Prod-grade rules assigned at resource-group scope | Assigned at mg-prod | Same `policy_scope` variable flip | extension only |
+| Policy rules target `profile = enterprise` but never match (no enterprise resources exist) | Rules match real resources tagged `profile = enterprise` | Switch the profile to `enterprise.hcl`; guard 4 is unassigned on the prod subscription so the Enterprise resources can be created | extension only |
+| No access to an Entra ID P2 tenant between the trial expiring and the Enterprise rollout | Permanent P2 licences for the admin accounts, PIM and Conditional Access always on | Buy licences; convert resource-group-scoped permanent role assignments back to PIM-eligible at the management-group scope | extension only (ADR already recorded in doc 11) |
+
+No redesign is required to reach the Enterprise layout from this layer.
+
+### Definition of done
+
+- [x] Docs 01, 02, 04, 05, 11, 13 (region + state), 20 read.
+- [x] Every 2026-11 L1 point has a verdict.
+- [x] All blocker / high findings resolved: `L1-B1` by ADR 0001 (Accepted), `L1-01`/`L1-02`/`L1-B2` by direct doc edits.
+- [x] Contradictions removed between docs: the Enterprise-modules-exist-in-repo stance is now stated once in ADR 0001 and each of 01, 05, 20 links to it; `bootstrap.md` is the single home for the first-time order.
+- [x] Every euro figure added has a source and date: no new costs introduced in this layer.
+- [x] "Path to Enterprise" check done, all rated **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L2 — Networking
 

@@ -32,6 +32,7 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | [02-subscription-model.md](02-subscription-model.md) | Enterprise subscription-per-environment pattern, single-subscription compensating controls | Identities, RBAC scopes, resource group naming, policy scope, budgets |
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
 | [04-governance-enterprise-layer.md](04-governance-enterprise-layer.md) | Management groups, Azure Policy assignments, PIM, GitHub Actions with OIDC, AKS day-two operations | Governance, access, networking and egress, AKS day-two settings |
+| [bootstrap.md](bootstrap.md) | First-time manual order on a fresh tenant: tenant sign-up, break-glass, state account, `_global/*`, policy propagation wait | **On a fresh tenant only.** Never during a normal session |
 
 **IaC and deployment machinery**
 
@@ -81,7 +82,7 @@ Always read this index first. Files marked **core** are needed for the phase's m
 
 | Phase | Core files | Also, for specific tasks |
 | --- | --- | --- |
-| 1. Foundation (v0.1) | 05, 06, 07, 09, 08, 11, 13 | 02 for OIDC identities and resource group naming; 18 when setting up `.claude/`; 14 for budgets |
+| 1. Foundation (v0.1) | 05, 06, 07, 09, 08, 11, 13, bootstrap | 02 for OIDC identities and resource group naming; 18 when setting up `.claude/`; 14 for budgets |
 | 2. Governance (v0.2) | 04, 02, 05, 11, 13 | 07 for policy tests; 12 for security alerts |
 | 3. Hub and first cluster (v0.3) | 01, 03, 05, 06, 07, 08, 12, 11, 13 | 04 for hybrid DNS, forced egress and AKS operations; 02 for scoped identities |
 | 4. Workload live in dev (v0.4) | 10, 05, 07, 08, 12, 11, 13 | 01 for service choices; 06 when adding stacks to the dev list |
