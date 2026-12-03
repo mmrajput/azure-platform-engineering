@@ -39,9 +39,10 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L1-02 | medium | L1 | Azure Policy takes 5–30 min to take effect; sessions can apply before enforcement is live | 2026-11 M.policy-propagation | fixed in docs (doc 04 + `bootstrap.md`) |
 | L1-B1 | high | L1 | Enterprise components had "no folders, no modules, no profile" — breaks the blueprint claim and leaves policy rules with nothing to grip on | prompt Blueprint | **ADR 0001 — Accepted** (docs 01, 05, 20 updated; 06, 07, 19 flagged for later layers) |
 | L1-B2 | medium | L1 | No Azure-Policy-level guard stopped an Enterprise resource (tagged `profile = enterprise`) from being created in the Demo subscription | prompt Blueprint | fixed in docs (new row in 04 policy table) |
-| L2-01 | blocker | L2 | AKS private DNS zone owner contradicted between `03-networking.md` and `08-deployment-workflow.md` | 2026-11 #3 | open |
-| L2-02 | medium | L2 | NAT Gateway cost trap; verify ACR/KV/storage take the private endpoint path, not NAT | 2026-11 M.nat-gateway | open |
-| L2-03 | high | L2 | AGC + Django (Saleor) public-ingress contract missing (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`) — also tracked in L7 | 2026-11 #14 | open |
+| L2-01 | blocker | L2 | AKS private DNS zone owner contradicted between `03-networking.md` and `08-deployment-workflow.md` | 2026-11 #3 | fixed in docs (03 paragraph + decision-table row rewritten; 08 ordering section expanded) |
+| L2-02 | medium | L2 | NAT Gateway cost trap; verify ACR/KV/storage take the private endpoint path, not NAT | 2026-11 M.nat-gateway | already handled (docs already route PE traffic off NAT; no cheaper Demo alternative — see L2 verdict) |
+| L2-03 | high | L2 | AGC + Django (Saleor) public-ingress contract missing — tracked as `L7-02` because the fix lives in doc 10 (workload contract) | 2026-11 #14 | deferred to L7 |
+| L2-B1 | low | L2 | Multiple Demo network shortcuts (NAT per VNet, no Firewall/Front Door/DDoS/VPN/DNS Resolver, single region) — confirm each extends without redesign | prompt Blueprint | fixed in docs (Path-to-Enterprise table in L2 section) |
 | L3-01 | high | L3 | OIDC federated credentials: subject claim pattern unspecified; 20-per-identity limit and 5-environment GitHub soft-limit risk | 2026-11 #10 | open |
 | L3-02 | medium | L3 | Entra ID P2 trial lasts 30 days; free fallback must be testable before phase 2 | 2026-11 M.entra-p2 | open |
 | L3-03 | medium | L3 | Branch protection + solo engineer: self-approval blocked; needs ADR | 2026-11 M.branch-protection | open |
@@ -153,7 +154,70 @@ No redesign is required to reach the Enterprise layout from this layer.
 
 ## L2 — Networking
 
-*Not started.*
+Docs read: [`03-networking.md`](../architecture/03-networking.md) (whole file), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Private API names across VNets" and "Where each job runs"), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (NAT and private-endpoint lines), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (phase 3 subnet / DNS zone wording).
+
+Session trace: a normal session needs working DNS resolution from the hub to each spoke's private API before `03-mgmt-cluster` can bring ArgoCD up and talk to the dev cluster. If the AKS private DNS zone is per-cluster, as doc 03 implied, the hub cannot resolve dev's API name until an extra `azurerm_private_dns_zone_virtual_network_link` is added after the cluster exists — which introduces an apply-order cycle. Doc 08 already carried the correct design (hub-owned zone, linked to every VNet, cluster passes the zone's ID at creation); doc 03 simply contradicted it.
+
+### Findings
+
+**L2-01 — AKS private DNS zone ownership** (blocker)
+
+Agree with the 2026-11 review. The hub-owned-zone pattern in doc 08 is the right design: one zone in `hub/01-network`, linked to every VNet, with each cluster created with `private_dns_zone_id` pointing at it. Any session that currently followed doc 03 would hit a cross-VNet resolution gap: ArgoCD and the hub runner live in the hub VNet, but the cluster-managed zone links only to the cluster's own VNet by default.
+
+- **Fix:** doc 03's "Who creates the AKS zone" paragraph rewritten to match doc 08; the "AKS private API DNS" row in doc 03's decision table rewritten (hub-owned is **Chosen**, cluster-managed is **Rejected** with the reason). Doc 08's "Private API names across VNets" section expanded with the full ordering requirement (zone exists → zone is linked to the cluster's VNet → cluster's user-assigned identity holds Private DNS Zone Contributor on the zone and Network Contributor on its subnet → `az aks create`). Stale-A-record cleanup noted in the teardown paragraph.
+- **Cost:** €0. Design was already correct in 08; 03 was the drifted doc.
+
+**L2-02 — NAT Gateway cost trap** (medium — closed)
+
+Agree with the symptom (one NAT per VNet is a committed hourly cost), disagree with the proposed alternative. Checking each path:
+
+- **ACR, Key Vault, PostgreSQL, Blob:** reached through private endpoints inside each VNet. Private-endpoint traffic stays on the Azure backbone and does not traverse the NAT Gateway at all. Doc 03 line 128 already states this ("the private endpoint subnets do not attach to NAT; private endpoints have no outbound traffic"). No change needed.
+- **AGC delegated subnets:** not attached to NAT — AGC manages its own outbound (same doc 03 line). No change.
+- **Only AKS node pools and the hub runner subnet use NAT.** This is the Azure control-plane traffic, the kubelet, the image mirror pull (one-off per session), and image pulls from ACR (which for private endpoints stay on the backbone anyway; only the first metadata lookup on login goes outbound).
+- **A single hub NAT with routing is not viable.** Azure NAT Gateway serves only subnets in its own VNet; it has no concept of accepting traffic from a peered VNet. A single egress point for all spokes would require an Azure Firewall or an NVA in the hub, which is the Enterprise design (€0.76+/hour, >5× more than three NATs per hour at €0.13 total).
+
+The 2026-11 review suggested "a single hub NAT shared via UDR" — that is physically not possible with Azure NAT Gateway. No ADR; no doc change. **Verdict:** NAT per VNet stays; the design is already as cheap as the Demo can get without moving to Firewall (Enterprise). The three-NAT cost (€0.13/hour total) is the correct line in doc 14.
+
+**L2-03 — AGC + Django ingress contract missing** (high — deferred to L7)
+
+Agree. The AGC resource (ingress) is created by Terraform (doc 03) but the Django-side settings that Saleor needs behind AGC (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, trusted-proxy IPs) are nowhere in the docs; the dashboard login would 403 on CSRF. The fix touches doc 10 (workload contract) and the phase 4 smoke test, not the networking layer itself.
+
+- **Fix:** tracked as `L7-02`; resolved when L7 is written.
+
+**L2-B1 — Path to Enterprise for each network shortcut** (low, blueprint)
+
+Not in the 2026-11 review. Found while applying the Blueprint check. Each Demo network shortcut has an Enterprise counterpart; the question is whether any requires a redesign.
+
+| Demo shortcut | Enterprise counterpart | Seam already in the Demo | Change required | Rating |
+| --- | --- | --- | --- | --- |
+| NAT Gateway per VNet (hub, dev, prod) | Azure Firewall at the hub with UDR forcing spoke egress through it | `network` module takes `outbound_type` and `firewall_private_ip`; every spoke node subnet has a route table ready for a `0.0.0.0/0` next-hop; AKS `outbound_type` is a module input | Add `hub/firewall` stack (module per ADR 0001); flip `outbound_type = "userDefinedRouting"` in each spoke's profile value; rebuild AKS clusters (outboundType is fixed at cluster creation) | extension + cluster rebuild (fine for this platform — see ADR 0001) |
+| No DDoS Network Protection | DDoS Network Protection plan on the hub VNet | `network` module takes `ddos_protection_plan_id` (null in Demo); hub VNet module accepts it | Create `hub/ddos` stack and pass its plan ID into every VNet through Terragrunt dependencies | extension only |
+| AGC public, no Front Door | Front Door Premium → AGC via Private Link Service; AGC's public IP NSG-restricted to `AzureFrontDoor.Backend` service tag | AGC module exposes its internal LB ID as an output; spoke `network` module carries `front_door_only` flag that switches the AGC NSG rule from `Internet` to `AzureFrontDoor.Backend` | Add `prod/frontdoor` stack; flip `front_door_only = true` in prod profile | extension only |
+| No VPN Gateway | Site-to-site VPN Gateway in the hub | Hub VNet reserves `GatewaySubnet`; spoke peering carries `use_remote_gateways` behind a flag (false in Demo) | Add `hub/vpn` stack; flip the spoke flag through the profile | extension only |
+| No DNS Private Resolver | DNS Private Resolver inbound + outbound endpoints in the hub | Hub VNet reserves `snet-resolver-inbound` and `snet-resolver-outbound` with subnet delegations | Add `hub/dns-resolver` stack | extension only |
+| Hub-owned AKS private DNS zone, linked to Demo VNets only | Same zone, additionally linked to `vnet-qa` and `vnet-data` | Zone is created with a `for_each` over a list of VNet IDs passed in by the profile | Enterprise profile adds the extra VNet IDs to the list | extension only |
+| Single region | Paired-region DR: `hub-dr` and `prod-dr` in North Europe (see [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md)) | Address plan reserves `10.1.0.0/14` for the DR region; DR folders exist in the tree per ADR 0001 | Enterprise `dr` profile lists `hub-dr/*` and `prod-dr/*`; apply under the gated workflow | extension only |
+| CIDR `10.0.0.0/14` primary, `10.1.0.0/14` DR | Same | — | — | already Enterprise-ready |
+
+**No Demo network choice requires redesign to reach Enterprise.** The two shortcuts that need a rebuild from code rather than in-place migration are AKS `outbound_type` (same cluster-rebuild seam as the L1 zone-redundancy case) and nothing else at this layer.
+
+### Verdicts on the 2026-11 review points attributed to L2
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| AKS private DNS zone — who owns it? (#3) | Agree — doc 03 was the drifted file; doc 08 was already right | `L2-01` above |
+| NAT Gateway cost trap (`M.nat-gateway`) | Disagree with the "single hub NAT" fix (not possible with Azure NAT Gateway); agree the cost should be understood. No action; doc 14 already lists it accurately | `L2-02` above |
+| AGC + Django ingress contract missing (#14) | Agree; tracked under L7 because the fix belongs in doc 10 | `L2-03` / `L7-02` |
+
+### Definition of done
+
+- [x] Docs 03 (full), 08 (DNS section + bootstrap order), 14 (NAT lines) read.
+- [x] Every 2026-11 L2 point has a verdict.
+- [x] All blocker / high findings resolved: `L2-01` fixed in docs; `L2-03` deferred to L7 where the fix belongs.
+- [x] No contradiction left about the AKS private DNS zone: the single source of truth is doc 08, and doc 03 points at it.
+- [x] No new euro figures added; doc 14's NAT lines were cross-checked against the per-VNet design.
+- [x] Path to Enterprise rated for every Demo network shortcut; all **extension only** (one requires a cluster rebuild — explicitly fine for this platform per ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L3 — Identity and access
 

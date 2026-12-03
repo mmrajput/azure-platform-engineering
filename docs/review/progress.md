@@ -5,8 +5,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l1-l4`
-- **Current step:** L1 complete. Next: Layer L2 (Networking: hub/spoke, CIDR, private endpoints, DNS, egress, ingress).
-- **Layers done:** Step 0 (commit `fa05230`); L1 (commit TBD — add hash after this commit).
+- **Current step:** L2 complete. Next: Layer L3 (Identity & access: Entra ID, workload identity, RBAC, break-glass, PIM).
+- **Layers done:** Step 0 (commit `fa05230`); L1 (commit `df817a4`); L2 (commit TBD — add hash after this commit).
 - **PR status:** PR 1 (`docs/review-l1-l4`) covers Step 0 plus L1–L4; not yet opened.
 
 ## ADRs drafted

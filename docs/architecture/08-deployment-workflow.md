@@ -112,7 +112,17 @@ Check the `argocd-k8s-auth azure` configuration against the pinned ArgoCD versio
 
 ## Private API names across VNets
 
-ArgoCD and the hub runner reach every spoke's private API server from the hub VNet, so they must resolve its private name. By default AKS links its private DNS zone only to the cluster's own VNet. Instead, `hub/01-network` creates the `privatelink.<region>.azmk8s.io` zone, linked to every VNet, and each cluster is created with that zone's ID. The cluster's user-assigned identity gets Private DNS Zone Contributor on the zone and Network Contributor on its subnet. Both are part of the `aks` module and its tests.
+ArgoCD and the hub runner reach every spoke's private API server from the hub VNet, so they must resolve its private name. By default AKS links its private DNS zone only to the cluster's own VNet. Instead, `hub/01-network` creates the `privatelink.<region>.azmk8s.io` zone, linked to every VNet (hub and all spokes), and each cluster is created with that zone's ID.
+
+**Ordering (single source of truth).** All of the following must be true **before** `az aks create` for any cluster, and Terragrunt dependency blocks enforce it:
+
+1. The zone `privatelink.<region>.azmk8s.io` exists in `hub/01-network`.
+2. The zone is linked to the VNet that will hold the new cluster (the hub's own link is created in the same stack; each spoke's link is created by its `network` stack, which depends on `hub/01-network`).
+3. The cluster's user-assigned identity holds **Private DNS Zone Contributor** on the zone (so it can register the API server's `A` record) and **Network Contributor** on its node subnet.
+
+Both role assignments are part of the `aks` module and its tests. A missing one fails cluster creation with a cryptic "`private dns zone` not accessible" error at the 10-minute mark; the tests catch it in the `plan` output before an apply ever starts.
+
+**Teardown.** The cluster is destroyed before its role assignments are removed, so the API server's `A` record is cleaned up by AKS before the identity loses write access. If a cluster is force-deleted (resource group wipe) the stale `A` record is removed by `scripts/smoke/down.sh` as part of the standard teardown, so re-registration on the next session is not blocked.
 
 ## App of apps
 
