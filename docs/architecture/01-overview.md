@@ -6,7 +6,7 @@ The cloud-agnostic design mapped to Azure, following the landing zone pattern: o
 
 Every component carries one of two tags:
 
-- **Demo:** built and deployed in this project. Together these components form a thin but complete slice of the design: governance, a private hub and spoke, GitOps, a running workload, observability, supply-chain security and tested backups.
+- **Demo:** the components this project will build and deploy. Together they form a thin but complete slice of the design: governance, a private hub and spoke, GitOps, a running workload, observability, supply-chain security and tested backups. The Demo is a **blueprint of the Enterprise design at a size one engineer can run on a personal budget**, not a throwaway demo; it must grow into the Enterprise version by extension (a profile, variables, added stacks), never by redesign.
 - **Enterprise:** never deployed. Designed and documented only, each with the reason it is needed at scale. A company with a million customers, regulated data or a 99.95% availability target adds these; a one-person demo on a €500 budget does not need them to prove the design works.
 
 The Enterprise components are written so they can be added without redesign: the code takes every value they would need as a variable, and each has a place in the folder tree, the diagram and the recovery targets. Moving a component from Enterprise to Demo is an ADR, not a rewrite.
@@ -81,7 +81,7 @@ The diagram shows the enterprise layout with one subscription per environment. T
 
 ## Component catalog
 
-This table is the single list of what is built. Other files refer to it rather than repeating it.
+This table is the single list of what is in scope. Other files refer to it rather than repeating it.
 
 | Area | Component | Tag | Why it is needed at scale (Enterprise only) |
 | --- | --- | --- | --- |

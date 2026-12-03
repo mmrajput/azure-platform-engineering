@@ -33,6 +33,9 @@ Thumbs.db
 *.swp
 *.swo
 
+# Claude Code personal overrides — committed settings live in .claude/settings.json
+.claude/settings.local.json
+
 # Node (diagram dev, if ever needed)
 node_modules/
 

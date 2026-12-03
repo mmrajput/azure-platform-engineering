@@ -6,8 +6,8 @@ How data is stored, protected, restored, and recovered after the loss of a zone 
 
 | Part | Status |
 | --- | --- |
-| Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an RA-GZRS state account | **Demo:** built in phases 1–6 |
-| Restore tests inside a region (state version, PostgreSQL point-in-time restore, blob recovery, namespace restore) | **Demo:** built and timed |
+| Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an RA-GZRS state account | **Demo:** planned in phases 1–6 |
+| Restore tests inside a region (state version, PostgreSQL point-in-time restore, blob recovery, namespace restore) | **Demo:** planned (timed when run) |
 | Zone redundancy: zone-redundant PostgreSQL HA, three-zone AKS, `Premium_ZRS` disks | **Enterprise:** documented |
 | Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media, vaulted long-term backups | **Enterprise:** documented |
 | Regional disaster recovery: `hub-dr` and `prod-dr`, the `dr` profile, ACR geo-replication, the second Front Door origin, the region failover runbook and drill | **Enterprise:** documented, never built, simulated or drilled |

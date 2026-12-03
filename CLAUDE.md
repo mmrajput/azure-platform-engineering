@@ -1,0 +1,29 @@
+# Platform rules
+
+- Stack: Azure (AKS, Key Vault, PostgreSQL Flexible Server, ACR, Blob), Terraform with Terragrunt (governance included), ArgoCD, Azure DevOps Boards, GitHub, GitHub Actions.
+- You never run `terraform` or `terragrunt` apply, destroy, import or state commands, and never run `kubectl apply/delete/edit/exec` or `az create/delete/update`. Local `terraform plan` is allowed (read-only via the `sp-claude-reader` identity); Azure plans still come from CI via `gh pr checks` and `gh run view`.
+- One owner per object: Terragrunt for the Azure API, ArgoCD for the Kubernetes API. Never manage a Kubernetes object from Terraform except the ArgoCD bootstrap and cluster secrets. See [`docs/architecture/08-deployment-workflow.md`](docs/architecture/08-deployment-workflow.md).
+- Secrets live in Key Vault only. Never commit secrets, kubeconfigs, state files or subscription IDs.
+- One work item per branch: `feature/AB<id>-short-name`. The PR description contains `Fixes AB#<id>`.
+- Follow existing patterns: read `terraform/modules/network` before writing any new module.
+- The platform is application-agnostic. Never assume the workload's language, framework or database. Saleor is the reference workload only; application-specific configuration belongs in Helm values, never in a Terraform module.
+- Write simple, readable code a junior engineer can follow. Prefer the obvious construction over the clever one. Comment why a choice was made, not what the line does.
+- The design lives in `docs/architecture/`. Read `docs/architecture/README.md` first, then only the files it lists for the current phase or task. Never read the whole folder.
+- You decide implementation details and note them in the PR. Architecture decisions are drafted as ADRs in `docs/adr/` with options and a recommendation, and decided by the engineer before implementation.
+- Modules in `terraform/modules` are plain Terraform. Wiring between stacks lives only in `terraform/live` as Terragrunt dependency blocks; never use `terraform_remote_state`.
+- Every module ships with tests in `tests/` (`terraform test`, `plan` only, mock provider). A module change without matching tests is not done.
+- Before opening a PR: `terragrunt hcl fmt --check`, `terragrunt hcl validate`, `terraform fmt -recursive`, `terraform validate`, `tflint`, `checkov`, `terraform test` in each changed module, `conftest verify` on `policy/`, `kubeconform`. A hook runs them again when you call `gh pr create`.
+- Keep changes small.
+
+## Standing rules
+
+These are decided and apply to every session. One or two lines each; the detail lives behind the link.
+
+1. **Budget:** €500 hard limit, paid by the engineer. Anything that adds running cost states its price with a source and date; nothing runs between sessions without an approved ADR. See [`docs/architecture/14-cost-estimate.md`](docs/architecture/14-cost-estimate.md).
+2. **Demo is a blueprint:** the Demo is a small blueprint of the Enterprise design, not a throwaway demo. It must extend to Enterprise through the profile and added stacks, never by redesign. See [`docs/architecture/01-overview.md`](docs/architecture/01-overview.md).
+3. **Enterprise never deployed here:** Enterprise components live in the repository, tagged `profile = enterprise`, and are never deployed to this subscription. Never add an Enterprise stack to `demo.hcl`, and never run plan or apply on one against Azure. The guards table is in [`docs/architecture/06-deployment-control.md`](docs/architecture/06-deployment-control.md).
+4. **Decisions are the engineer's:** draft each architecture change as an ADR in `docs/adr/` with status `Proposed`, context, options and a recommendation. Never mark one `Accepted`. See [`docs/adr/`](docs/adr/).
+5. **One fact in one place:** design in `docs/architecture/`, decisions in `docs/adr/`, review findings in `docs/review/`. Link between files instead of copying text.
+6. **Ongoing review work:** read [`docs/review/progress.md`](docs/review/progress.md) first and continue from the next step written there. Do not redo finished layers.
+
+Keep this file short. Domain rules live in `.claude/rules/`, loaded only when Claude touches matching files. A long `CLAUDE.md` gets ignored.

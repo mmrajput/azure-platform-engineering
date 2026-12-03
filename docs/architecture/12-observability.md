@@ -4,7 +4,7 @@ Azure-native monitoring for Azure resources, the self-hosted open-source stack f
 
 | Stage | Azure resources | Kubernetes | Where people look |
 | --- | --- | --- | --- |
-| **Now (Demo): built in phases 3–6** | Azure Monitor metrics, a persistent Log Analytics workspace, Azure Monitor alerts | Prometheus, Loki, Tempo, Alertmanager and **Grafana on the management cluster** in the hub | Grafana for Kubernetes and workloads; the Azure portal (Azure Monitor) for Azure resources |
+| **Demo: planned in phases 3–6** | Azure Monitor metrics, a persistent Log Analytics workspace, Azure Monitor alerts | Prometheus, Loki, Tempo, Alertmanager and **Grafana on the management cluster** in the hub | Grafana for Kubernetes and workloads; the Azure portal (Azure Monitor) for Azure resources |
 | **Target (Enterprise): documented, not built** | Unchanged | Unchanged, plus a Private Link Service in front of the stores | **Azure Managed Grafana in the hub resource group, outside the hub VNet and the management cluster**, showing both sides in one place |
 
 The stores, collectors and alert rules are identical in both stages. The migration replaces only the place people look, so it is a contained change rather than a redesign. Everything built now is chosen so that the move costs as little as possible (see Migration path).

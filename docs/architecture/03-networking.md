@@ -10,9 +10,9 @@ Related files: [Overview](01-overview.md), [Security](11-security.md), [Storage,
 
 | Part | Status |
 | --- | --- |
-| Hub and spoke VNets, NSGs, peering, private endpoints, private DNS zones, NAT Gateway | **Demo:** built in phase 3 |
-| Azure Bastion Standard (session-only) | **Demo:** built in phase 3 |
-| App Gateway for Containers delegated subnets | **Demo:** built in phase 4 |
+| Hub and spoke VNets, NSGs, peering, private endpoints, private DNS zones, NAT Gateway | **Demo:** planned in phase 3 |
+| Azure Bastion Standard (session-only) | **Demo:** planned in phase 3 |
+| App Gateway for Containers delegated subnets | **Demo:** planned in phase 4 |
 | Azure Firewall Standard with forced tunnelling (UDR on every spoke) | **Enterprise:** documented |
 | VPN Gateway (active-active), DNS Private Resolver, conditional forwarders | **Enterprise:** documented |
 | DDoS Network Protection | **Enterprise:** documented |

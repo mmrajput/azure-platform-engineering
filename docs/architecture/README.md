@@ -2,15 +2,17 @@
 
 A production-style Azure platform on AKS, built by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
 
+**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+
 To understand the project in two minutes, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how the Demo runs on a personal budget and what the Enterprise design would cost.
 
 ## Status
 
 | Part | Status |
 | --- | --- |
-| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: built |
-| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: built, in the persistent layer |
-| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: built |
+| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: planned (phases 3–4) |
+| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: planned (phases 1–2), in the persistent layer |
+| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: planned (phases 3–6) |
 | Azure Firewall, VPN Gateway, DNS Private Resolver, Front Door Premium with WAF, three availability zones, zone-redundant PostgreSQL, Azure Managed Redis, a QA environment, one subscription per environment | Enterprise: documented, never deployed |
 | Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise: documented, never deployed |
 
