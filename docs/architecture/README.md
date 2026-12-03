@@ -33,6 +33,7 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
 | [04-governance-enterprise-layer.md](04-governance-enterprise-layer.md) | Management groups, Azure Policy assignments, PIM, GitHub Actions with OIDC, AKS day-two operations | Governance, access, networking and egress, AKS day-two settings |
 | [bootstrap.md](bootstrap.md) | First-time manual order on a fresh tenant: tenant sign-up, break-glass, state account, `_global/*`, policy propagation wait | **On a fresh tenant only.** Never during a normal session |
+| [enterprise-rollout.md](enterprise-rollout.md) | Operational procedure to switch a Demo subscription to the Enterprise profile: guard-4 unassignment, `enterprise.hcl`, profile flip, per-component plug-ins, rebuild of creation-time-fixed resources | **Only when rolling out to a real Enterprise customer.** Status: designed, not yet executed |
 
 **IaC and deployment machinery**
 
