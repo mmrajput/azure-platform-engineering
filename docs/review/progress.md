@@ -12,7 +12,7 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## ADRs drafted
 
 - **ADR 0001 — Enterprise modules in the repository.** Accepted 2026-12-03. Doc 06 guards table, doc 07 Enterprise module tests, doc 19 Enterprise-authored-alongside-Demo line all landed in L4.
-- **ADR 0002 — Prod approval gate for an engineer.** **Accepted on option C** (no gate; rely on the PR review on `main`), 2026-12-03. Rationale: in the portfolio / small-consultancy / small-company contexts this platform targets, one engineer owns the infrastructure end to end; a second GitHub account they also own (option A) is a speed bump without a second brain. Required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06, 11 updated.
+- **ADR 0002 — Prod approval gate for an engineer.** **Accepted** 2026-12-03: no approval gate on the prod environment; the PR review on `main` is the one real checkpoint. Rationale: in the portfolio / small-consultancy / small-company contexts this platform targets, one engineer owns the infrastructure end to end; a second GitHub account they also own is a speed bump without a second brain. Required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06, 11 updated.
 - **ADR 0003 — Demo Key Vault lifecycle.** Proposed; stable name, purge protection off, `az keyvault purge` at teardown for Demo; purge protection stays on for Enterprise through the profile.
 
 ## Carried forward to later layers
