@@ -10,14 +10,25 @@ Key Vault moves into `_global/foundation`, the persistent layer. One vault per e
 
 Cost is negligible: Key Vault bills per operation, not per hour. An idle vault between sessions carries no fixed charge.
 
-## Secret handling: the vault is the source of truth; Terraform reads, never writes
+## Secret inventory: one YAML, one script
 
-Every secret in the vault lives there once, not per session. Two kinds:
+Every secret the platform depends on is listed in `scripts/bootstrap/secrets.yaml` — one source of truth, reviewable in PRs, greppable:
 
-- **Externally-provided secrets.** Written by the engineer with `az keyvault secret set`, listed per secret in a new "Secrets catalogue" subsection in [`11-security.md`](../architecture/11-security.md) with the owner, source and rotation procedure.
-- **Platform-generated secrets** (currently the PostgreSQL password; others if a future workload needs one). Created once by `scripts/bootstrap/seed-vault.sh`, which checks `az keyvault secret show` first and only calls `az keyvault secret set` if the secret is absent — no-op on every session after the first. The generator is `openssl rand -base64 32`, run inside the script, so the random value never lands in Terraform state.
+```yaml
+# scripts/bootstrap/secrets.yaml
+secrets:
+  - { name: pg-admin-password,          vault: dev }
+  - { name: pg-admin-password,          vault: prod }
+  - { name: grafana-oidc-client-secret, vault: hub, external: true }  # issued by Entra when the Grafana app is registered
+  - { name: argocd-github-app-key,      vault: hub, external: true }  # issued by GitHub when the App or deploy key is created
+```
 
-Terragrunt stacks never generate these secrets. The PostgreSQL stack reads the password with `data "azurerm_key_vault_secret"` and passes it to `azurerm_postgresql_flexible_server`. `random_password` is not in the Terraform graph for anything that must survive teardown. This removes the "state and vault disagree about lifecycle" problem the earlier session-scoped design had: the vault is authoritative, Terraform is read-only against it, and rotation is always an explicit operation that leaves an audit entry.
+`scripts/bootstrap/seed-vault.sh` iterates the file and, for each entry, checks whether the secret exists in the named vault:
+
+- **Platform-generated** (no `external` field): if absent, generate a random value (`openssl rand -base64 32`) and set the secret. If present, leave it alone. Rotation is "delete the secret with `Secrets Officer` rights, re-run the script." The random value never lands in Terraform state — the script writes it straight to the vault.
+- **External** (`external: true`): if absent, do nothing. The dependent pod then fails loudly at startup (Secrets Store CSI returns "secret not found") so the missing value is impossible to miss. The engineer sets the real value once per vault lifetime with `az keyvault secret set`, using the source noted in the YAML comment; rotation is a repeat of the same command. No silent failure mode: the secret is either absent (pod fails to start) or correct (pod runs).
+
+The script is idempotent and runs in phase 1b (after `_global/foundation` creates the vaults). Every later session re-runs it as a no-op. Terragrunt stacks read secrets with `data "azurerm_key_vault_secret"` and pass values into resources — `random_password` is not in the Terraform graph for anything that must survive teardown. The vault is authoritative; Terraform is read-only against it; rotation is always an explicit operation that leaves an audit entry in the Entra sign-in log.
 
 ## Roles
 
@@ -34,9 +45,9 @@ Backup vault stays session-scoped with soft delete off and a per-build name suff
 
 - [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md): the `_global/foundation` row in the persistent-layer table names Key Vaults alongside the resource groups, OIDC identities and budgets.
 - [`06-deployment-control.md`](../architecture/06-deployment-control.md): the "Teardown must actually finish" bullet drops its Key Vault mention entirely — the vault is persistent and `terragrunt destroy` never reaches it.
-- [`11-security.md`](../architecture/11-security.md): the *Data* threat-table row says purge protection is on everywhere; a new "Secrets catalogue" subsection lists each expected secret with owner, source and rotation.
-- [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md): the Key Vault section is rewritten — persistent, purge-protected in both profiles, read-not-write pattern, `seed-vault.sh` named.
+- [`11-security.md`](../architecture/11-security.md): the *Data* threat-table row says purge protection is on everywhere; a new "Secrets catalogue" subsection points at `scripts/bootstrap/secrets.yaml` as the source of truth and describes the two rotation procedures (delete-and-reseed for platform-generated, re-run `az keyvault secret set` for external).
+- [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md): the Key Vault section is rewritten — persistent, purge-protected in both profiles, read-not-write pattern, `secrets.yaml` + `seed-vault.sh` named.
 - [`14-cost-estimate.md`](../architecture/14-cost-estimate.md): the teardown note drops the `az keyvault purge` sentence; Key Vaults join the persistent-layer running-cost line (close to €0).
 - [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md): the teardown one-liner drops the Key Vault purge reference.
-- **Code impact (not in this session):** `_global/foundation` gains a `keyvault` module (one vault per environment, Secrets User for the matching CI identity); `scripts/bootstrap/seed-vault.sh` is written in phase 1b and seeds the PostgreSQL password on first run; the PostgreSQL stack switches to a `data "azurerm_key_vault_secret"` lookup in phase 4.
+- **Code impact (not in this session):** `_global/foundation` gains a `keyvault` module (one vault per environment, Secrets User for the matching CI identity); `scripts/bootstrap/secrets.yaml` and `seed-vault.sh` are written in phase 1b (the script iterates the YAML, generates random values for platform-generated entries, skips `external: true` entries); the PostgreSQL stack switches to a `data "azurerm_key_vault_secret"` lookup in phase 4; the Grafana OIDC and ArgoCD-GitHub-auth secrets are set by hand in their respective phases (9 and 3).
 
