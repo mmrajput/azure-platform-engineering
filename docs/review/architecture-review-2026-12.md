@@ -52,9 +52,9 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L4-03 | medium | L4 | Phase 1 scope creep: split v0.1 → v0.1a (state + minimal CI + Claude) and v0.1b | 2026-11 M.phase-1-creep | fixed in docs (19) |
 | L4-04 | low | L4 | Infracost needs API key: document free-tier and secret storage | 2026-11 M.infracost | fixed in docs (14) |
 | L4-B1 | medium | L4 | Carry-forward from L1: doc 06 guards table (four rows per ADR 0001); `check-units.sh` must fail on a Demo list naming an Enterprise stack; `policy/profile.rego` must fail any Demo plan with `tags.profile == "enterprise"`; doc 07 must describe Enterprise module tests | L1 carry-forward | fixed in docs (06, 07) |
-| L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | open |
-| L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | open |
-| L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | open |
+| L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | fixed in docs (04 + 05 + 20) |
+| L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | fixed in docs (06 + 14) |
+| L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | fixed in docs (01 + 11) |
 | L6-01 | high | L6 | ArgoCD `argocd-k8s-auth azure` exec-provider auth to private AKS unresolved; write ADR with exact config before phase 3 | 2026-11 #11 | open |
 | L6-02 | medium | L6 | Secrets layer list says Key Vault + ESO, docs use the Secrets Store CSI driver — write ADR comparing the two, do not switch yet | prompt L6 | open |
 | L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | open |
@@ -376,7 +376,67 @@ No redesign required. All L4 extensions are profile flips, additional stacks or 
 
 ## L5 — AKS cluster
 
-*Not started.*
+Docs read: [`01-overview.md`](../architecture/01-overview.md) (Kubernetes rows and the Cilium note), [`03-networking.md`](../architecture/03-networking.md) (CNI Overlay, node subnets and the AKS private DNS zone), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (AKS operations bullet), [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (module versioning, provider pin), [`06-deployment-control.md`](../architecture/06-deployment-control.md) (`sizing` map and `use_spot`), [`11-security.md`](../architecture/11-security.md) (cluster-access, admission and network layers, accepted risks), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (AKS lines), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (AKS operations and provider pinning).
+
+Session trace: on a normal session the dev AKS cluster is created with `private_cluster_enabled = true`, joins the hub-owned private DNS zone from L2, and comes up with Workload Identity, the OIDC issuer and the Azure Policy add-on all on at creation. The three medium findings are all shapes of the same risk — nothing explicit in the module (either in version pins or in behaviour-defining inputs), and one capacity risk: spot `D2as_v5` is routinely evicted and sometimes unavailable at creation in West Europe, which during a live demo is worse than paying €0.13/hour for the on-demand fallback.
+
+### Findings
+
+**L5-01 — Explicit AKS module inputs and a pinned `azurerm` minor** (medium)
+
+Agree with the 2026-11 review. Doc 04's AKS operations bullet named the day-two settings (upgrade channel, maintenance windows, autoscaler, KEDA, VPA) but not the boolean inputs that define posture (`workload_identity_enabled`, `oidc_issuer_enabled`, `azure_policy_enabled`, `azure_rbac_enabled`, `local_account_disabled`, `private_cluster_enabled`, `enable_host_encryption`). A `null` or omitted input leaves the cluster to the provider's default of the day, and a provider default change between a dev run and a prod run would silently alter the posture. Doc 20 said `azurerm 4.x`, which inside `~> 4.x` can resolve to any minor the registry currently publishes; two sessions a week apart can run different minors.
+
+- **Fix:** [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) carries a new "AKS module — explicit inputs (never left to provider defaults)" bullet under "Should-have components". Every setting is written out with its explicit Demo value and a note on where the Enterprise profile flips it. The settings are: `kubernetes_version` pinned to a supported minor (e.g. `"1.30"`), `automatic_channel_upgrade = "patch"`, `node_os_channel_upgrade = "NodeImage"`, `workload_identity_enabled = true`, `oidc_issuer_enabled = true`, `azure_policy_enabled = true`, `role_based_access_control_enabled = true` with `azure_rbac_enabled = true` and `local_account_disabled = true`, `private_cluster_enabled = true` with `private_dns_zone_id` pointing at the hub-owned zone from L2, `sku_tier` profile-driven, `outbound_type` profile-driven; per-pool `enable_host_encryption = true`, `enable_node_public_ip = false`, `ssh_access = "Disabled"`. [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) line 48 now says `azurerm = "~> 4.20"` (concrete minor chosen at phase 1a, bumped by a PR that re-runs every module test). [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) Module versioning section carries a new "Provider pin" paragraph with the same rule for `azuread`, `kubernetes` and `helm`, and names the versions.tf shared template.
+- **Cost:** €0. Doc changes only; the module's `tests/` covers each input with a negative test (per the definition of done in doc 07).
+
+**L5-02 — Spot `D2as_v5` fallback and its cost** (medium)
+
+Agree. Doc 06 already carried `use_spot = true` with a `PLATFORM_SPOT=false` override for live demos, but never priced the fallback, and never said why the fallback exists (eviction, creation unavailability). A live demo that waits on a flaky spot pool is worse than one that costs €0.13/hour more; the fix is to make the fallback obvious and cheap to reach for.
+
+- **Fix:** [`06-deployment-control.md`](../architecture/06-deployment-control.md) carries a new "Spot capacity in Demo" paragraph after the sizing table. It names the two levers (per-session `PLATFORM_SPOT=false` for the recording; per-profile `use_spot = false` if eviction becomes a pattern across sessions), lists the prices from the same two sources already in doc 14 (Retail Prices API for spot, Azure Pricing Calculator for on-demand; both dated 26 November 2026), and gives the delta (+€0.13/hour on the €1.27/hour Demo total, about +€1.30 per 10-hour session; at most +€13 on the 10-interview worst case). [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) adds one row to the 24/7 line-by-line table for the on-demand user-pool fallback (€123.80/month for 2× D2as v5) with a cross-link back to doc 06. The module itself does not grow a second pool; `use_spot` flips the one it already renders.
+- **Cost:** €0 to document. The fallback costs +€0.13/hour and is already inside the Demo budget.
+
+**L5-03 — Managed Azure CNI powered by Cilium: no L7, no FQDN, no Hubble** (medium)
+
+Agree. Doc 01's Cilium note said only that managed Cilium "does not provide Cilium's own Gateway", which understated the gap. The managed CNI gives L3/L4 `NetworkPolicy` and the eBPF data plane, but not L7 `CiliumNetworkPolicy`, not FQDN egress policies, not Hubble, not ClusterMesh ([Microsoft docs, 26 November 2026](https://learn.microsoft.com/en-us/azure/aks/azure-cni-powered-by-cilium#limitations)). Three downstream consequences were unstated:
+
+1. The platform cannot enforce "service A may only call `api.example.com`" inside the cluster. FQDN egress is handled at Azure Firewall in the Enterprise design; the Demo does not have one. No in-cluster FQDN policy is a documented limitation, not a bug.
+2. L7 HTTP controls (path/method/header) have no in-cluster policy; they sit at AGC (for public ingress) and Kyverno (for admission-time rules on image, SBOM, provenance).
+3. The module test must assert `apiVersion: networking.k8s.io/v1` for every NetworkPolicy, or a copy-pasted `cilium.io/v2` policy would validate at write-time and silently fail at runtime.
+
+- **Fix:** [`01-overview.md`](../architecture/01-overview.md) "Cilium on AKS" note rewritten to list what managed Cilium does and does not provide, with the source and date and the three downstream consequences named. [`11-security.md`](../architecture/11-security.md) K8s Network row now says L3/L4 only, names the in-cluster gap explicitly, and points at AGC and Kyverno plus Azure Firewall (Enterprise) as where the L7 and FQDN controls live. A new row in doc 11's "Enterprise controls not built (accepted risks)" table names BYOC Cilium as the replacement that would unlock L7, FQDN, Hubble and ClusterMesh. The `tests/` assertion on `networking.k8s.io/v1` is tracked by the L5-01 fix (every module input tested) and does not need a separate carry-forward.
+- **Cost:** €0. Doc changes only; BYOC Cilium itself is free, Cilium Enterprise would be a licence cost, neither is deployed.
+
+### Verdicts on the 2026-11 review points attributed to L5
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| AKS version pinning — `kubernetes_version`, upgrade channel, WI, OIDC issuer, Azure Policy, `azurerm ~> 4.x` to a concrete minor (`M.aks-version`) | Agree | `L5-01` |
+| Spot `D2as_v5` fallback cost when `PLATFORM_SPOT=false` (`M.spot`) | Agree | `L5-02` |
+| Azure CNI powered by Cilium: no L7/FQDN/Hubble; NetworkPolicy must stay on `networking.k8s.io/v1` (`M.cilium`) | Agree | `L5-03` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Free-tier AKS, single zone, one system node, spot user pool, `Standard_D2as_v5` | Standard tier with the uptime SLA, three zones, three on-demand system nodes, `Standard_D4as_v5` | Flip `sku_tier`, `zones`, `system_node_count` and `user_node_vm_size` in `enterprise.hcl`; the `aks` module reads all four as inputs | extension only (cluster rebuild — zones are fixed at creation, same seam as the L1-B1 rebuild case) |
+| `outbound_type = "userAssignedNATGateway"` | `outbound_type = "userDefinedRouting"` through Azure Firewall | Flip `outbound_type` in the profile; same cluster-rebuild seam as above | extension only (cluster rebuild) |
+| Managed Azure CNI powered by Cilium (L3/L4, no L7/FQDN/Hubble) | Same, or BYOC Cilium when an application requires L7 policies, FQDN egress or Hubble | Either keep managed Cilium and filter at the Enterprise Azure Firewall, or write an ADR to switch to BYOC Cilium (module change: install Cilium via Helm with `aksManaged = false` in the `aks` module; adds a maintenance cost) | extension only, with an ADR if BYOC is chosen |
+| `use_spot = true` by default with `PLATFORM_SPOT=false` for demos | On-demand system pool, optional spot user pool for burst workloads only | Flip `use_spot = false` in `enterprise.hcl`; module reads the input already | extension only |
+| `kubernetes_version` pinned to a supported minor in the module; upgrades through a PR | Same | — | already Enterprise-ready |
+| `azurerm = "~> 4.20"` pinned to one minor, bumped by a PR that re-runs every module test | Same | — | already Enterprise-ready |
+
+Two shortcuts (zones and `outbound_type`) need a cluster rebuild from code to reach Enterprise, which is the same seam as the AKS case already called out in ADR 0001 and explicitly fine for this platform.
+
+### Definition of done
+
+- [x] Docs 01 (Cilium note), 03 (CNI overlay only), 04 (AKS operations bullet), 05 (module versioning), 06 (sizing + spot paragraph), 11 (Network row + accepted risks), 14 (AKS lines + spot fallback row), 20 (provider pin line) read.
+- [x] Every 2026-11 L5 point has a verdict.
+- [x] All medium findings resolved by direct doc edits (no ADR needed in L5).
+- [x] One fact in one place: the full AKS-module input list lives in doc 04; the spot fallback cost delta lives in doc 06 with one priced row cross-linked from doc 14; the Cilium gap is named once in doc 01 and once in doc 11 (different angles — architecture versus security posture).
+- [x] Every euro figure added has a source and date: on-demand D2as v5 at €0.0848/hour from the Azure Pricing Calculator on 26 November 2026, baseline spot at €0.0190/hour already in doc 14.
+- [x] Path-to-Enterprise rated for every L5 Demo shortcut; all **extension only** (two require a cluster rebuild — same seam as ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L6 — Platform services
 

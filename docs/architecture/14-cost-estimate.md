@@ -51,6 +51,7 @@ This is the reference for the figures above and for the "left running" rows. Eac
 | AKS: 3 system nodes, D2as v5 | €204.46 | 3 clusters, Standard tier with the "No SLA" option, so no management fee |
 | AKS: 5 OS disks, Premium SSD P10 | €97.31 | 3 system and 2 spot nodes |
 | AKS: 2 spot nodes, D2as v5 | €27.74 | €0.0190 per hour each, from the Retail Prices API |
+| AKS: 2 on-demand nodes, D2as v5 (fallback when `PLATFORM_SPOT=false`) | €123.80 | €0.0848 per hour each, from the Azure Pricing Calculator; delta over spot is +€95.84/month or +€0.13/hour, see [Deployment Control](06-deployment-control.md) — Spot capacity |
 | NAT Gateway ×3 | €92.51 | €29.49 each, plus 100 GB processed (€4.04); the calculator caps one row at 744 hours, so one gateway was priced and multiplied |
 | Application Gateway for Containers ×2 | €263.97 | 2 gateways, 2 frontends, 2 associations (€204.46 of the total) and 2 capacity units |
 | PostgreSQL Flexible Server ×2 | €33.95 | Burstable B1ms, 64 GiB Premium SSD in total |
