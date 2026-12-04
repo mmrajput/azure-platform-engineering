@@ -112,7 +112,17 @@ Check the `argocd-k8s-auth azure` configuration against the pinned ArgoCD versio
 
 ## Private API names across VNets
 
-ArgoCD and the hub runner reach every spoke's private API server from the hub VNet, so they must resolve its private name. By default AKS links its private DNS zone only to the cluster's own VNet. Instead, `hub/01-network` creates the `privatelink.<region>.azmk8s.io` zone, linked to every VNet, and each cluster is created with that zone's ID. The cluster's user-assigned identity gets Private DNS Zone Contributor on the zone and Network Contributor on its subnet. Both are part of the `aks` module and its tests.
+ArgoCD and the hub runner reach every spoke's private API server from the hub VNet, so they must resolve its private name. By default AKS links its private DNS zone only to the cluster's own VNet. Instead, `hub/01-network` creates the `privatelink.<region>.azmk8s.io` zone, linked to every VNet (hub and all spokes), and each cluster is created with that zone's ID.
+
+**Ordering (single source of truth).** All of the following must be true **before** `az aks create` for any cluster, and Terragrunt dependency blocks enforce it:
+
+1. The zone `privatelink.<region>.azmk8s.io` exists in `hub/01-network`.
+2. The zone is linked to the VNet that will hold the new cluster (the hub's own link is created in the same stack; each spoke's link is created by its `network` stack, which depends on `hub/01-network`).
+3. The cluster's user-assigned identity holds **Private DNS Zone Contributor** on the zone (so it can register the API server's `A` record) and **Network Contributor** on its node subnet.
+
+Both role assignments are part of the `aks` module and its tests. A missing one fails cluster creation with a cryptic "`private dns zone` not accessible" error at the 10-minute mark; the tests catch it in the `plan` output before an apply ever starts.
+
+**Teardown.** The cluster is destroyed before its role assignments are removed, so the API server's `A` record is cleaned up by AKS before the identity loses write access. If a cluster is force-deleted (resource group wipe) the stale `A` record is removed by `scripts/smoke/down.sh` as part of the standard teardown, so re-registration on the next session is not blocked.
 
 ## App of apps
 
@@ -211,7 +221,7 @@ The `_global` layer already exists. The order matters only within a session; aft
 ```mermaid
 flowchart TB
     S0[Persistent layer<br/>resource groups, identities, policy, Log Analytics]
-    S1[Hub foundation<br/>GitHub-hosted runner: network, Key Vault, ACR + image mirror, hub runner]
+    S1[Hub foundation<br/>GitHub-hosted runner: network, Key Vault PE, ACR + image mirror, hub runner]
     S2[Management cluster<br/>hub runner: AKS, then ArgoCD and the root app, once]
     S3[Root app syncs<br/>ArgoCD: manages itself, monitoring stack on the mgmt cluster]
     S4[Dev spoke<br/>hub runner: network, AKS, ingress, PostgreSQL, identities]
@@ -226,7 +236,7 @@ flowchart TB
     class S3,S6 cd
 ```
 
-1. **Hub foundation.** `01-network` and `02-shared` create the network, Key Vault, ACR, private DNS zones and the hub runner; the `02-shared` hook mirrors the images.
+1. **Hub foundation.** `01-network` and `02-shared` create the network, the hub Key Vault's private endpoint and DNS-zone link (the vault resource itself is persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)), ACR, session-scoped private DNS zones and the hub runner; the `02-shared` hook mirrors the images.
 2. **Management cluster.** `03-mgmt-cluster` creates the AKS cluster, then installs ArgoCD and the root Application with the Helm provider.
 3. **Root app syncs.** ArgoCD takes over its own configuration and installs the monitoring stack on the management cluster.
 4. **Dev spoke.** `dev/network`, `dev/aks`, `dev/ingress`, `dev/postgres` and `dev/storage` create the spoke. Connection details and identities go to Key Vault.

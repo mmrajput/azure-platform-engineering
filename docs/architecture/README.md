@@ -2,15 +2,17 @@
 
 A production-style Azure platform on AKS, built by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
 
+**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+
 To understand the project in two minutes, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how the Demo runs on a personal budget and what the Enterprise design would cost.
 
 ## Status
 
 | Part | Status |
 | --- | --- |
-| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: built |
-| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: built, in the persistent layer |
-| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: built |
+| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: planned (phases 3–4) |
+| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: planned (phases 1–2), in the persistent layer |
+| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: planned (phases 3–6) |
 | Azure Firewall, VPN Gateway, DNS Private Resolver, Front Door Premium with WAF, three availability zones, zone-redundant PostgreSQL, Azure Managed Redis, a QA environment, one subscription per environment | Enterprise: documented, never deployed |
 | Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise: documented, never deployed |
 
@@ -30,6 +32,8 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | [02-subscription-model.md](02-subscription-model.md) | Enterprise subscription-per-environment pattern, single-subscription compensating controls | Identities, RBAC scopes, resource group naming, policy scope, budgets |
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
 | [04-governance-enterprise-layer.md](04-governance-enterprise-layer.md) | Management groups, Azure Policy assignments, PIM, GitHub Actions with OIDC, AKS day-two operations | Governance, access, networking and egress, AKS day-two settings |
+| [bootstrap.md](bootstrap.md) | First-time manual order on a fresh tenant: tenant sign-up, break-glass, state account, `_global/*`, policy propagation wait | **On a fresh tenant only.** Never during a normal session |
+| [enterprise-rollout.md](enterprise-rollout.md) | Operational procedure to switch a Demo subscription to the Enterprise profile: guard-4 unassignment, `enterprise.hcl`, profile flip, per-component plug-ins, rebuild of creation-time-fixed resources | **Only when rolling out to a real Enterprise customer.** Status: designed, not yet executed |
 
 **IaC and deployment machinery**
 
@@ -79,7 +83,7 @@ Always read this index first. Files marked **core** are needed for the phase's m
 
 | Phase | Core files | Also, for specific tasks |
 | --- | --- | --- |
-| 1. Foundation (v0.1) | 05, 06, 07, 09, 08, 11, 13 | 02 for OIDC identities and resource group naming; 18 when setting up `.claude/`; 14 for budgets |
+| 1. Foundation (v0.1) | 05, 06, 07, 09, 08, 11, 13, bootstrap | 02 for OIDC identities and resource group naming; 18 when setting up `.claude/`; 14 for budgets |
 | 2. Governance (v0.2) | 04, 02, 05, 11, 13 | 07 for policy tests; 12 for security alerts |
 | 3. Hub and first cluster (v0.3) | 01, 03, 05, 06, 07, 08, 12, 11, 13 | 04 for hybrid DNS, forced egress and AKS operations; 02 for scoped identities |
 | 4. Workload live in dev (v0.4) | 10, 05, 07, 08, 12, 11, 13 | 01 for service choices; 06 when adding stacks to the dev list |

@@ -6,8 +6,8 @@ How data is stored, protected, restored, and recovered after the loss of a zone 
 
 | Part | Status |
 | --- | --- |
-| Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an RA-GZRS state account | **Demo:** built in phases 1–6 |
-| Restore tests inside a region (state version, PostgreSQL point-in-time restore, blob recovery, namespace restore) | **Demo:** built and timed |
+| Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an RA-GZRS state account | **Demo:** planned in phases 1–6 |
+| Restore tests inside a region (state version, PostgreSQL point-in-time restore, blob recovery, namespace restore) | **Demo:** planned (timed when run) |
 | Zone redundancy: zone-redundant PostgreSQL HA, three-zone AKS, `Premium_ZRS` disks | **Enterprise:** documented |
 | Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media, vaulted long-term backups | **Enterprise:** documented |
 | Regional disaster recovery: `hub-dr` and `prod-dr`, the `dr` profile, ACR geo-replication, the second Front Door origin, the region failover runbook and drill | **Enterprise:** documented, never built, simulated or drilled |
@@ -103,8 +103,9 @@ The data platform has no storage account of its own: its tables live in Fabric's
 
 ### Key Vault
 
-- Soft delete for 90 days and purge protection, on every vault. Names carry a per-build suffix, so a soft-deleted vault never blocks the next session.
-- One vault per region and environment, never shared across regions. The DR region gets its own vault, filled by Terraform with generated secrets and by a documented procedure for the few external secrets.
+- **Persistent, same posture in Demo and Enterprise** (see [ADR 0003](../adr/0003-persistent-key-vault.md)). Every vault lives in `_global/foundation`, runs with 90-day soft delete and purge protection on, and is never destroyed between sessions — the Demo gets the Enterprise lifecycle, so the posture is one and the same. The `privatelink.vaultcore.azure.net` DNS zone is also persistent; each environment's private endpoint and VNet link are session-scoped (created in `hub/02-shared`, `dev/network`, `prod/network`; destroyed on teardown; PEs cost nothing per hour so the rebuild-per-session is free).
+- **Secrets inventory and seeding.** Every secret the platform depends on is listed in `scripts/bootstrap/secrets.yaml`. `scripts/bootstrap/seed-vault.sh` runs from the hub runner in phase 3 (the first phase where the vault's private endpoint exists) and creates platform-generated secrets with a random value if absent; `external: true` entries (Grafana OIDC client secret, ArgoCD GitHub auth) are set by hand once per vault lifetime. Terragrunt stacks read secrets with `data "azurerm_key_vault_secret"` and never write — the vault is authoritative.
+- One vault per region and environment, never shared across regions. The DR region gets its own vault, seeded by the same `seed-vault.sh` path and by the same documented procedure for the few external secrets.
 - External secrets (tier 1) are also kept, encrypted, in a second location outside the platform (for example a password manager), because Key Vault backups can only be restored within the same geography and subscription.
 
 ### Container Registry

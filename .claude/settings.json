@@ -1,0 +1,149 @@
+{
+  "env": {
+    "AZURE_CONFIG_DIR": "${HOME}/.config/claude-azure",
+    "KUBECONFIG": "${HOME}/.config/claude-azure/kubeconfig"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(terraform fmt)",
+      "Bash(terraform fmt *)",
+      "Bash(terraform init -backend=false)",
+      "Bash(terraform init -backend=false *)",
+      "Bash(terraform validate)",
+      "Bash(terraform validate *)",
+      "Bash(terraform plan)",
+      "Bash(terraform plan *)",
+      "Bash(terraform test)",
+      "Bash(terraform test -verbose)",
+      "Bash(terraform test -filter=*)",
+      "Bash(terraform test -chdir=terraform/modules/*/tests)",
+      "Bash(terraform test -chdir=terraform/modules/*/tests *)",
+
+      "Bash(terragrunt hcl fmt)",
+      "Bash(terragrunt hcl fmt *)",
+      "Bash(terragrunt hcl validate)",
+      "Bash(terragrunt hcl validate *)",
+      "Bash(terragrunt dag graph)",
+      "Bash(terragrunt dag graph *)",
+      "Bash(terragrunt run --all plan)",
+      "Bash(terragrunt run --all plan *)",
+
+      "Bash(conftest test *)",
+      "Bash(conftest verify *)",
+      "Bash(tflint)",
+      "Bash(tflint *)",
+      "Bash(checkov *)",
+      "Bash(kubeconform *)",
+      "Bash(helm template *)",
+      "Bash(kustomize build *)",
+      "Bash(kyverno test *)",
+
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git checkout -b *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git branch *)",
+      "Bash(git switch *)",
+
+      "Bash(kubectl get pods *)",
+      "Bash(kubectl get deployments *)",
+      "Bash(kubectl get events *)",
+      "Bash(kubectl get nodes *)",
+      "Bash(kubectl get applications *)",
+      "Bash(kubectl describe pod *)",
+      "Bash(kubectl describe deployment *)",
+      "Bash(kubectl logs *)",
+
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)",
+
+      "Bash(az account show)",
+      "Bash(az account list)",
+      "Bash(az resource list *)",
+      "Bash(az resource show *)",
+      "Bash(az aks show *)",
+      "Bash(az aks list *)",
+      "Bash(az monitor metrics list *)",
+      "Bash(az cost-management *)",
+      "Bash(az consumption *)",
+      "Bash(az policy *list*)",
+      "Bash(az policy *show*)",
+
+      "mcp__azure-devops"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(terraform init)",
+      "Bash(terraform init *)"
+    ],
+    "deny": [
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(terraform state *)",
+      "Bash(terraform import *)",
+      "Bash(terraform test -chdir=*tests-integration*)",
+      "Bash(terraform test -chdir=*/tests-integration*)",
+      "Bash(terraform test -chdir=*tests-integration* *)",
+
+      "Bash(terragrunt apply *)",
+      "Bash(terragrunt destroy *)",
+      "Bash(terragrunt state *)",
+      "Bash(terragrunt run --all apply *)",
+      "Bash(terragrunt run --all destroy *)",
+      "Bash(terragrunt backend *)",
+
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(kubectl edit *)",
+      "Bash(kubectl exec *)",
+      "Bash(kubectl patch *)",
+      "Bash(kubectl get secret*)",
+      "Bash(kubectl describe secret*)",
+
+      "Bash(az login *)",
+      "Bash(az * create *)",
+      "Bash(az * delete *)",
+      "Bash(az * update *)",
+      "Bash(az * keys *)",
+      "Bash(az * credential *)",
+      "Bash(az * secret *)",
+
+      "Bash(gh pr merge *)",
+      "Bash(gh api *)",
+      "Bash(gh secret *)",
+
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/kubeconfig)",
+      "Read(**/kubeconfig.*)",
+      "Read(~/.config/claude-azure/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-prod.sh" },
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pre-pr.sh" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/fmt.sh" }
+        ]
+      }
+    ]
+  }
+}

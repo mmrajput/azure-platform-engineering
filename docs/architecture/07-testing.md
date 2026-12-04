@@ -111,6 +111,10 @@ run "rejects_agc_subnet_not_24" {
 
 The network module is the first module written and the pattern every later module copies, so its tests are reviewed as closely as its code and set the standard for all later modules.
 
+### Enterprise modules
+
+[ADR 0001](../adr/0001-enterprise-modules-in-repo.md) keeps an `Azure Firewall`, `DDoS Protection`, `VPN Gateway`, `DNS Private Resolver`, `Front Door` and the other Enterprise components in `terraform/modules/` even though none are deployed to this subscription. They carry the same `tests/` folder shape as a Demo module — `command = plan` with `mock_provider "azurerm" {}` — and the same definition-of-done list applies. Fixtures tag the resources `profile = enterprise` so the Enterprise-only Conftest rules are exercised; the Demo plan-policy guard in `policy/profile.rego` (below) only runs against stack plans from `terraform/live/`, so it never fires on the module's own unit tests. The modules never get a `tests-integration/` run in this project, because that would require an Enterprise apply to Azure; the docs say "validated, never deployed" (see [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)).
+
 ## Plan policy tests
 
 Unit tests check a module on its own. Plan policy tests check what Terragrunt actually builds for one environment and profile. For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
@@ -160,6 +164,20 @@ deny contains msg if {
   missing := required_tags - {k | tags[k]}
   count(missing) > 0
   msg := sprintf("%s: missing tags %v", [rc.address, missing])
+}
+```
+
+```rego
+# policy/profile.rego
+# Guard 3 of ADR 0001 — no Demo plan may contain a resource tagged
+# profile = enterprise, regardless of which stack produced it.
+package main
+
+deny contains msg if {
+  rc := input.resource_changes[_]
+  tags := object.get(rc.change.after, "tags", {})
+  tags.profile == "enterprise"
+  msg := sprintf("%s: Demo plan contains a resource tagged profile=enterprise", [rc.address])
 }
 ```
 

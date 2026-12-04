@@ -26,14 +26,15 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 
 ### Plan for this project
 
-1. **Phase 1:** Azure Free account. Phases 1–2 deploy almost nothing that costs money. The account's credit lasts 30 days, so most of it will likely expire before phase 3; that is accepted.
-2. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase, not earlier: a tenant gets only one P2 trial. Build and record PIM, Conditional Access and the security alerts that need sign-in logs while it runs. PIM approval needs a second admin identity (`adm-approver`), because nobody can approve their own activation.
-3. **Before the trial ends,** decide: buy P2 for the admin and approver accounts (about $18 a month), or fall back to the free tier. To fall back safely:
-   - the two break-glass accounts hold permanent Global Administrator and permanent Owner on the root management group, never PIM-eligible roles, so the tenant can never be locked out
-   - PIM-eligible assignments are converted to permanent assignments scoped to resource groups, or removed, while the trial still runs
+1. **Phase 1:** Azure Free account. Phases 1–2 deploy almost nothing that costs money. The account's credit lasts 30 days, so most of it will likely expire before phase 3; that is accepted. `_global/foundation` creates **permanent** resource-group-scoped role assignments for the engineer (Owner on each `rg-*`) and the two break-glass accounts (permanent Global Administrator at the root management group, permanent Owner on `rg-*`). **The permanent assignments are the fallback path, and they are proven to work before the P2 trial starts** (see test below).
+2. **End of phase 1, fallback test (before the trial starts):** with only resource-group-scoped permanent assignments in place, run `terragrunt apply` on a disposable change in `rg-ci-test` using the engineer's normal sign-in (no PIM activation). It must succeed. Record the test result in `docs/dr/results.md` as "Entra P2 fallback verified on \<date\>". If the test fails, do not start the trial: investigate the permanent assignment scope first. The trial can be started only once per tenant, so proving the fallback must not depend on activating it.
+3. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase, not earlier: a tenant gets only one P2 trial. Build and record PIM, Conditional Access and the security alerts that need sign-in logs while it runs. PIM approval needs a second admin identity (`adm-approver`), because nobody can approve their own activation. The permanent assignments from phase 1 stay in place during the trial; PIM-eligible assignments are added on top, at management-group scope (the Enterprise target), so they are a strict superset of the fallback.
+4. **Before the trial ends,** decide: buy P2 for the admin and approver accounts (about $18 a month), or fall back to the free tier. The fallback is already proven (step 2). To fall back safely:
+   - the two break-glass accounts keep their permanent assignments; nothing to change
+   - PIM-eligible assignments are removed; the permanent resource-group-scoped assignments from phase 1 continue to work
    - Conditional Access policies are switched off by hand (they are not disabled automatically when the licence expires), then security defaults are switched on again
    - an ADR records that PIM and Conditional Access are the enterprise design, demonstrated during the trial
-4. **Before phase 3:** upgrade the Azure account to Pay-As-You-Go. The Free account allows no quota increases, and its vCPU quota is too low for several clusters. Upgrading keeps every resource.
+5. **Before phase 3:** upgrade the Azure account to Pay-As-You-Go. The Free account allows no quota increases, and its vCPU quota is too low for several clusters. Upgrading keeps every resource.
 
 ## Security layers in Azure
 
@@ -42,7 +43,7 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 | Identity | Stolen passwords, standing admin rights, secrets in code | Entra ID with MFA; Conditional Access and PIM (P2); managed identities and workload identity federation; GitHub OIDC with no stored secrets; a Reader-only identity for Claude Code; two break-glass accounts |
 | Governance | Insecure resources, mistakes spreading | Management groups; Azure Policy deny and audit per level, with exemptions recorded and expiring; RBAC scoped to resource groups; delete locks on prod data; all of it in the persistent layer |
 | Network | Internet exposure, lateral movement, exfiltration | Hub and spoke; NSGs; NAT Gateway for egress; private endpoints with public network access disabled; private AKS API. Enterprise: Azure Firewall for egress, Front Door with WAF |
-| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault with purge protection; PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
+| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault in the persistent layer with 90-day soft delete and purge protection on in both Demo and Enterprise (see [ADR 0003](../adr/0003-persistent-key-vault.md)); PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
 | Workload | Vulnerable or misconfigured compute | Defender for Cloud: free foundational CSPM always, Defender for Containers in sessions that switch on the `defender` flag |
 | Detection and response | Attacks that get through | Activity Log and Entra logs in the persistent Log Analytics workspace; Defender alerts; security alert rules in Azure Monitor that work between sessions; a security incident runbook |
 
@@ -90,6 +91,40 @@ flowchart LR
 - **Admin access** needs MFA, a time-limited role granted through PIM, and a private path. No public SSH and no public Kubernetes API exist.
 - **Code** reaches a cluster only as a reviewed merge, built by a workflow whose OIDC identity is valid for one repository and one environment, as an image that Kyverno verifies before it runs.
 
+## GitHub OIDC federated credentials
+
+Every CI job authenticates to Azure with a GitHub Actions OIDC token exchanged for one of the user-assigned managed identities below. No client secrets exist. One identity per environment, each with a small set of federated credentials; subjects always name the GitHub environment (`environment:<name>`) so the workflow must declare the matching `environment:` block or GitHub does not issue the token.
+
+| Identity | Federated credential subjects | Azure role | Scope | Used by |
+| --- | --- | --- | --- | --- |
+| `mi-ci-hub` | `repo:<owner>/<repo>:environment:plan-hub`; `…:environment:apply-hub`; `…:environment:destroy-hub` | Contributor (apply/destroy) · Reader (plan) | `rg-hub-*` resource groups | `hub/01-network`, `hub/02-shared`, `hub/03-mgmt-cluster`, `hub/04-observability` apply/plan/destroy workflows |
+| `mi-ci-dev` | `…:environment:plan-dev`; `…:environment:apply-dev`; `…:environment:destroy-dev` | Contributor (apply/destroy) · Reader (plan) | `rg-dev-*` resource groups | `dev/*` apply/plan/destroy workflows |
+| `mi-ci-prod` | `…:environment:plan-prod`; `…:environment:apply-prod`; `…:environment:destroy-prod` | Contributor (apply/destroy) · Reader (plan) | `rg-prod-*` resource groups | `prod/*` apply/plan/destroy workflows. `apply-prod` and `destroy-prod` run through the GitHub environment, but **the environment has no required reviewers and no wait timer in this project** — one engineer owns the platform end to end, so the PR review on `main` is the one real checkpoint. Required reviewers come back on at the first team member (see [ADR 0002](../adr/0002-prod-approval-gate.md)) |
+| `mi-ci-integration` | `…:environment:integration-tests` | Contributor | `rg-ci-test` only | `terraform test` with `command = apply` on a module version tag ([`07-testing.md`](07-testing.md)) |
+| `mi-ci-release` | `…:environment:release-images` | AcrPush (for the session-scoped ACR, during `release-images`) · plus `sigstore` keyless signing via GitHub OIDC (no Azure role needed) | ACR resource (session-scoped) | `release-images` workflow: Trivy, Syft, Cosign, push to ACR, open the digest-bump PR |
+| `mi-ci-leftover` | `…:environment:leftover-resources` | Cost Management Reader · Reader | `rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global` resource groups | Scheduled evening workflow that lists any resource outside the persistent layer and appends the previous session's cost to `docs/cost/sessions.md` ([`14-cost-estimate.md`](14-cost-estimate.md)) |
+| `sp-claude-reader` | *(none — Claude Code signs in with a certificate, not via OIDC; see [Claude Code Setup](18-claude-code-setup.md))* | Reader · Cost Management Reader · Azure Kubernetes Service RBAC Reader on the dev cluster (phase 3+) | **`rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global/*` resource groups only** — never at subscription scope | Claude Code's read-only `az` and `kubectl` calls |
+
+**Workload identities** (not for CI) are listed per workload in [`10-workload-contract.md`](10-workload-contract.md). They have one federated credential each, subject `system:serviceaccount:<namespace>:<serviceaccount>`, and are created by Terragrunt in the spoke's `argocd-registration` stack.
+
+### Limits and non-concerns
+
+- **Microsoft caps federated credentials per identity at 20.** The design uses at most three credentials per CI identity (`plan`, `apply`, `destroy`), well under the limit. Adding QA and data environments at Enterprise would raise `mi-ci-dev` and `mi-ci-prod` to five subjects at the extreme, still under 20.
+- **GitHub private-repo environment soft-limit (~5 environments) does not apply.** This repository is public, so GitHub allows unlimited environments and no GitHub Pro licence is needed.
+- **Every subject matches a workflow that declares `environment:` with the same name.** A workflow missing the `environment:` block fails the token exchange with a 400 `AADSTS700016` from the exact subject mismatch; the CI templates in `.github/workflows/` carry a `concurrency:` group named after the environment so a forgotten block fails obviously.
+- **`sp-claude-reader` is never at subscription scope.** Both the Reader and Cost Management Reader role assignments are at individual resource-group scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription.
+
+## Secrets catalogue
+
+Every secret the platform depends on is listed in [`scripts/bootstrap/secrets.yaml`](../../scripts/bootstrap/secrets.yaml); that file is the source of truth, reviewable in PRs, greppable for new workloads. The design is in [ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md).
+
+Two kinds of entry:
+
+- **Platform-generated** (no `external` field) — `scripts/bootstrap/seed-vault.sh` generates `openssl rand -base64 32` and sets the secret if it is absent in the named vault; idempotent on every later run. The random value never lands in Terraform state. Rotation: `seed-vault.sh --rotate <name>` writes a new version. Downstream propagation is per-consumer (Secrets Store CSI driver poll plus a pod restart for workload-read secrets; a `terragrunt apply` on the `postgres` stack for the PostgreSQL admin password).
+- **External** (`external: true`) — `seed-vault.sh` does not touch these; the engineer runs `az keyvault secret set` by hand once per vault lifetime, with the source noted in the YAML comment. Rotation is a repeat of the same command. The dependent pod fails loudly at startup with "secret not found" from the CSI driver if the secret is absent, so a missing value is impossible to miss.
+
+Key Vault supports multiple versions per secret; rotation always writes a new `latest` version and the platform never deletes secrets (purge protection reserves the name for 90 days anyway). On compromise, disable the old version: `az keyvault secret set-attributes --name <s> --version <old-id> --enabled false`. Every `SecretSet` call lands in the persistent Log Analytics workspace through the diagnostic settings in `_global/monitoring`; the audit trail is the KV log.
+
 ## Posture
 
 | Layer | Rating | Main reason |
@@ -106,8 +141,8 @@ flowchart LR
 
 | Phase | Item | Implemented in |
 | --- | --- | --- |
-| 1 | **Harden the Terraform state.** Shared key access disabled (Entra ID only), blob versioning and soft delete, delete lock, data access only for the CI identities and the engineer. GitHub-hosted runners and the engineer's machine reach it over a public endpoint with Entra-only authentication; the policy exemption for that is recorded in an ADR in phase 2 | `terraform/bootstrap/` |
-| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`); workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Renovate or Dependabot; no subscription IDs committed | `.github/`, repository settings |
+| 1 | **Harden the Terraform state.** Shared key access disabled (Entra ID only), blob versioning and soft delete, delete lock, data access only for the CI identities and the engineer. GitHub-hosted runners and the engineer's machine reach it over a public endpoint with Entra-only authentication; the policy exemption for that is created in the same apply as the "deny public network access" rule in phase 2 (see [`bootstrap.md`](bootstrap.md)) and recorded in an ADR drafted then | `terraform/bootstrap/` |
+| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`) — see the full credential list in the "GitHub OIDC federated credentials" table below; workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Renovate or Dependabot; no subscription IDs committed | `.github/`, repository settings |
 | 1 | **Limit Claude Code** to a Reader identity with no data-plane roles, a separate Azure CLI configuration and the permission rules and hooks in [Claude Code Setup](18-claude-code-setup.md) | `_global/foundation`, `.claude/` |
 | 2 | **Identity on the licence plan above:** Entra ID P2 trial, PIM with an approver identity, Conditional Access, break-glass accounts with permanent roles | `_global/governance`, Entra admin center |
 | 2 | **Defender for Cloud foundational CSPM** (free) with the Microsoft cloud security benchmark, reviewed in the weekly operations check | `_global/governance` |

@@ -13,7 +13,7 @@ Only Demo components are deployed (see the catalog in [Overview](01-overview.md)
 
 - Billing starts when a resource is created, not when traffic flows. An idle NAT Gateway or Bastion costs the same as a busy one.
 - Destroy instead of stopping. Stopped databases and clusters still bill for storage and disks. `down.sh` removes everything except `terraform/bootstrap` and the `_global` layer.
-- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three and fails loudly if anything is left.
+- Delete locks on prod data and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles both — removing prod locks and running the Backup vault with soft delete off — and fails loudly if anything is left. Key Vault is in the persistent layer and never reached by `terragrunt destroy` (see [ADR 0003](../adr/0003-persistent-key-vault.md)).
 
 ## Cost per hour and per session (Demo)
 
@@ -70,7 +70,7 @@ The largest lines are the two Application Gateway for Containers instances (the 
 
 **Identity licence:** PIM and Conditional Access need Microsoft Entra ID P2, about $9 per user per month (US list price, annual commitment). PIM approval needs a second admin identity, so keeping PIM after the free trial means two licences, about $18 a month. The plan is the free P2 trial during phase 2, then either the licences or the free fallback described in [Security](11-security.md). It is billed outside Azure and not included in the figures here.
 
-**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free.
+**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free. The three Key Vaults ([ADR 0003](../adr/0003-persistent-key-vault.md)) bill per operation, not per hour; idle between sessions they add close to €0.
 
 ## Scenarios
 
@@ -104,10 +104,10 @@ The project shows the FinOps loop on a small scale: make cost visible, attribute
 
 | Practice | How |
 | --- | --- |
-| Visibility before spending | Infracost in every pull request; this page updated whenever a change moves cost by more than ~20% |
+| Visibility before spending | Infracost CLI in every pull request. The CLI needs an `INFRACOST_API_KEY`: the free Infracost Cloud tier covers the Demo cadence (100 cost runs per month at the time of writing, 2026-12-03 — verify before relying on it). The key is stored as a GitHub Actions secret, scoped to the `infracost` workflow, and is **not** committed. Running cost: €0. This page is updated whenever a change moves cost by more than ~20% |
 | Attribution | `env`, `owner`, `cost-center` and `profile` tags enforced by policy and inherited by the resources AKS creates in its node resource groups; a budget per environment resource group |
 | Kubernetes cost allocation | OpenCost in every cluster (free, in-cluster), so cost splits by namespace and workload; the AKS cost analysis add-on is the Azure-native alternative on Standard-tier clusters (Enterprise) |
-| Cost per session | The evening leftover-resources workflow also queries Cost Management (with a Cost Management Reader identity) for the previous session and appends the result to `docs/cost/sessions.md`, so the real cost of the build is measured, not estimated |
+| Cost per session | The evening leftover-resources workflow also queries Cost Management with the `mi-ci-leftover` identity (Cost Management Reader + Reader at platform resource-group scope, never at subscription scope — see [Security](11-security.md)) for the previous session and appends the result to `docs/cost/sessions.md`, so the real cost of the build is measured, not estimated |
 | Dashboards | A Grafana dashboard from OpenCost per environment and namespace; Azure Cost Analysis views saved per `env` tag; daily cost exports to persistent Blob Storage |
 | Right-sizing | VPA in recommendation mode and Azure Advisor recommendations reviewed in the weekly operations check; node sizes changed through the profile file |
 | Scope as a cost decision | Every Enterprise component is priced below with the need that would justify it, so leaving it out is a recorded trade-off, not an omission |

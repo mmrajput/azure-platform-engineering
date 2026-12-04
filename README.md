@@ -2,13 +2,15 @@
 
 A production-style Azure platform on AKS, built by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
 
+**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [`docs/architecture/19-portfolio-delivery-plan.md`](docs/architecture/19-portfolio-delivery-plan.md).
+
 ## Status
 
 | Part | Status |
 | --- | --- |
-| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: built |
-| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: built, in the persistent layer |
-| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: built |
+| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: planned (phases 3–4) |
+| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: planned (phases 1–2), in the persistent layer |
+| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: planned (phases 3–6) |
 | Azure Firewall, VPN Gateway, DNS Private Resolver, Front Door Premium with WAF, three availability zones, zone-redundant PostgreSQL, Azure Managed Redis, a QA environment, one subscription per environment | Enterprise: documented, never deployed |
 | Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise: documented, never deployed |
 
@@ -18,17 +20,18 @@ The platform is created from code at the start of each working session and destr
 
 ```
 docs/
-  architecture/   architecture index and 20 topic files (start here)
+  architecture/   architecture index and 21 topic files (start here)
   adr/            Architecture Decision Records
+  review/         architecture reviews and their findings
   slo/            SLO results and game-day postmortems
   cost/           per-session cost log
-diagram/
-  index.html      interactive architecture and delivery diagram (open in any browser)
 terraform/        Terraform modules and Terragrunt configuration
 gitops/           ArgoCD app of apps and per-cluster manifests
 .github/
   workflows/      GitHub Actions CI and apply workflows
 ```
+
+The interactive architecture and delivery diagram lives on the [portfolio page](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/), not in this repository.
 
 ## Where to start
 

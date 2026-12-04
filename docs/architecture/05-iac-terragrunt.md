@@ -46,7 +46,7 @@ Everything else is created at the start of a working session and destroyed at th
 
 | Stack | Holds | Why it stays |
 | --- | --- | --- |
-| `foundation` | Every `rg-<env>-<purpose>` resource group, `rg-ci-test`, the OIDC identities with their federated credentials and role assignments, budgets, the public DNS zone, the read-only identity Claude Code uses, a storage account for cost exports | CI identities hold rights only on their environment's resource groups. If a teardown deleted the groups, it would delete those role assignments and budgets with them, and the next session's pipeline could create nothing |
+| `foundation` | Every `rg-<env>-<purpose>` resource group, `rg-ci-test`, the OIDC identities with their federated credentials and role assignments, budgets, the public DNS zone, the read-only identity Claude Code uses, a storage account for cost exports, the three Key Vaults (hub, dev, prod) with their `privatelink.vaultcore.azure.net` DNS zone — see [ADR 0003](../adr/0003-persistent-key-vault.md) | CI identities hold rights only on their environment's resource groups. If a teardown deleted the groups, it would delete those role assignments and budgets with them, and the next session's pipeline could create nothing. Key Vaults carry 90-day soft delete and purge protection and hold externally-provided secrets that must survive teardown |
 | `governance` | Management groups, policy definitions, initiatives, assignments and exemptions; Entra groups, PIM eligibilities, break-glass accounts | Policy is the guardrail every session is applied against |
 | `monitoring` | One Log Analytics workspace with a daily cap, Activity Log and Entra diagnostic settings, the action group, security alert rules | Security alerts keep working between sessions, every diagnostic setting has a fixed target, and no soft-deleted workspace name blocks the next build |
 
@@ -75,7 +75,7 @@ terraform/
     ├── hub/
     │   ├── env.hcl                 # env = "hub", location; subscription from ARM_SUBSCRIPTION_ID
     │   ├── 01-network/terragrunt.hcl       # VNet, subnets, NAT Gateway (demo), private DNS zones incl. the AKS API zone
-    │   ├── 02-shared/terragrunt.hcl        # Key Vault, ACR + image mirror, Bastion (by session), hub runner
+    │   ├── 02-shared/terragrunt.hcl        # Key Vault PE + zone link (vault itself is persistent, ADR 0003), ACR + image mirror, Bastion (by session), hub runner
     │   ├── 03-mgmt-cluster/terragrunt.hcl  # AKS, then ArgoCD and the root app, once
     │   └── 04-observability/terragrunt.hcl # Azure Monitor alerts on PaaS metrics and management cluster readiness
     ├── dev/
@@ -85,7 +85,7 @@ terraform/
     └── prod/                       # same shape, plus backup/ (Backup vault for Azure Backup for AKS)
 ```
 
-Enterprise components (see the catalog in [Overview](01-overview.md)) have no folders. Their place in the tree is documented instead: `hub/firewall`, `hub/vpn` and `hub/dns-resolver` as separate hub stacks, `qa/` with the shape of dev, `prod/frontdoor` and `prod/redis`, `hub-dr/` and `prod-dr/` (see [Storage, Backup and DR](13-storage-backup-dr.md)), and `data/`. Each would arrive with its own module, tests and an `enterprise.hcl` profile, which is described but not created.
+Enterprise components (see the catalog in [Overview](01-overview.md)) have folders and modules in this repository but are **never deployed in this project** — see [ADR 0001 — Enterprise modules in the repository](../adr/0001-enterprise-modules-in-repo.md). Their place in the tree: `hub/firewall`, `hub/vpn`, `hub/dns-resolver` and `hub/ddos` as separate hub stacks; `qa/` with the shape of dev; `prod/frontdoor` and `prod/redis`; `hub-dr/` and `prod-dr/` (see [Storage, Backup and DR](13-storage-backup-dr.md)); and `data/`. Each has its own module in `terraform/modules/`, its `tests/` with mock-provider unit tests, and is listed in `terraform/live/_profiles/enterprise.hcl`. The Demo is kept from running `plan` or `apply` on any of them by four independent guards; see [Deployment Control](06-deployment-control.md).
 
 The numeric prefixes on the hub stacks are kept for people reading the tree. Terragrunt does not use them: it takes the order from the `dependency` blocks.
 
@@ -98,7 +98,8 @@ The numeric prefixes on the hub stacks are kept for people reading the tree. Ter
 
 locals {
   env         = read_terragrunt_config(find_in_parent_folders("env.hcl")).locals
-  # The only profile. An enterprise.hcl profile is documented, not created (see 01).
+  # Demo in this project. `_profiles/enterprise.hcl` exists in the tree (see ADR 0001)
+  # and is validated by CI; it is never selected here, and never runs an apply.
   profile     = "demo"
   profile_cfg = read_terragrunt_config("${get_parent_terragrunt_dir()}/_profiles/${local.profile}.hcl").locals
 
@@ -199,14 +200,17 @@ terraform {
 dependency "network" {
   config_path = "../01-network"
 
-  # Lets plan and validate run in CI before 01-network has been applied, and lets
-  # destroy run on a stack whose upstream was never applied.
-  # Never allowed for apply: a real apply must read real outputs.
+  # Lets plan and validate run in CI before 01-network has been applied.
+  # Never allowed for apply or destroy: apply must read real outputs, and a
+  # destroy against mocked IDs would ask Azure to delete fake resources — a no-op
+  # on a never-applied downstream, but a silent orphan risk if the downstream
+  # was applied against a previous real upstream. Upstream must be re-applied
+  # before downstream can be destroyed.
   mock_outputs = {
     private_endpoint_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-hub-network/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/snet-private-endpoints"
     private_dns_zone_ids       = {}
   }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan", "destroy"]
+  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }
 
 inputs = {
@@ -215,7 +219,7 @@ inputs = {
 }
 ```
 
-Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-network` for the hub VNet ID and the private DNS zone IDs, and `dev/aks` depends on `../network` and `../../hub/02-shared` for subnets, ACR and Key Vault.
+Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-network` for the hub VNet ID and the session-scoped private DNS zone IDs, on `../../_global/foundation` for the persistent `privatelink.vaultcore.azure.net` zone and the dev Key Vault resource, and `dev/aks` depends on `../network` and `../../hub/02-shared` for subnets and ACR.
 
 Egress uses a NAT Gateway in every VNet with a cluster or a runner (hub, dev, prod), because a NAT Gateway serves only subnets in its own VNet. The network module already takes `outbound_type` and `firewall_private_ip` as inputs, so the Enterprise firewall would be one new hub stack plus a dependency in each spoke's `network` stack, not a change to the module.
 

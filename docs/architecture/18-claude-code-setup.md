@@ -30,25 +30,7 @@ At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs
 
 ## CLAUDE.md
 
-```markdown
-# Platform rules
-- Stack: Azure (AKS, Key Vault, PostgreSQL Flexible Server, ACR, Blob), Terraform with Terragrunt (governance included), ArgoCD, Azure DevOps Boards, GitHub, GitHub Actions.
-- You never run terraform or terragrunt apply, destroy, import or state commands, never plan against Azure, and never run kubectl apply/delete/edit/exec or az create/delete/update. Plans run in CI; read them with gh pr checks and gh run view.
-- One owner per object: Terragrunt for the Azure API, ArgoCD for the Kubernetes API. Never manage a Kubernetes object from Terraform except the ArgoCD bootstrap and cluster secrets. See docs/architecture/08-deployment-workflow.md.
-- Secrets live in Key Vault only. Never commit secrets, kubeconfigs, state files or subscription IDs.
-- One work item per branch: feature/AB<id>-short-name. The PR description contains "Fixes AB#<id>".
-- Follow existing patterns: read terraform/modules/network before writing any new module.
-- The platform is application-agnostic. Never assume the workload's language, framework or database. Saleor is the reference workload only; application-specific configuration belongs in Helm values, never in a Terraform module.
-- Write simple, readable code a junior engineer can follow. Prefer the obvious construction over the clever one. Comment why a choice was made, not what the line does.
-- The design lives in docs/architecture/. Read docs/architecture/README.md first, then only the files it lists for the current phase or task. Never read the whole folder.
-- You decide implementation details and note them in the PR. Architecture decisions are drafted as ADRs in docs/adr/ with options and a recommendation, and decided by the engineer before implementation.
-- Modules in terraform/modules are plain Terraform. Wiring between stacks lives only in terraform/live as Terragrunt dependency blocks; never use terraform_remote_state.
-- Every module ships with tests in tests/ (terraform test, plan only, mock provider). A module change without matching tests is not done.
-- Before opening a PR: terragrunt hcl fmt --check, terragrunt hcl validate, terraform fmt -recursive, terraform validate, tflint, checkov, terraform test in each changed module, conftest verify on policy/, kubeconform. A hook runs them again when you call gh pr create.
-- Keep changes small.
-
-Keep this file short. Domain rules live in `.claude/rules/`, loaded only when Claude touches matching files. A long CLAUDE.md gets ignored.
-```
+The committed file at the repo root (`CLAUDE.md`) carries the platform rules and a short **Standing rules** section that every session must follow without being re-told: budget, Demo-is-a-blueprint, Enterprise-never-deployed-here, decisions-are-the-engineer's, one-fact-one-place, and the pointer to `docs/review/progress.md` for ongoing review work. Each rule is one or two lines with a link to the doc that holds the detail, so `CLAUDE.md` stays short enough to load into every session. Read `CLAUDE.md` for the current text; this doc describes its shape, not a second copy.
 
 ## Path-scoped rules
 
@@ -87,16 +69,32 @@ paths:
 ```json
 {
   "mcpServers": {
-    "azure-devops": { "command": "npx", "args": ["-y", "@azure-devops/mcp@<pinned-version>", "<your-org>"] }
+    "azure-devops": {
+      "command": "npx",
+      "args": ["-y", "@azure-devops/mcp@<pinned-version>", "${AZURE_DEVOPS_ORG}"],
+      "env": {
+        "AZURE_DEVOPS_ORG": "${AZURE_DEVOPS_ORG}",
+        "AZURE_DEVOPS_EXT_PAT": "${AZURE_DEVOPS_EXT_PAT}"
+      }
+    }
   }
 }
 ```
+
+**No secrets in `.mcp.json`.** The committed file references two environment variables and nothing else:
+
+| Variable | Purpose | Where it is set |
+| --- | --- | --- |
+| `AZURE_DEVOPS_ORG` | Azure DevOps organisation slug the MCP server points at | Shell profile or a direnv `.envrc` outside the repo |
+| `AZURE_DEVOPS_EXT_PAT` | Personal access token, scoped to one project, work items read and write | Shell profile or a direnv `.envrc` outside the repo |
+
+A missing variable makes the MCP server fail to start; it does not leak into the repository. The package version in `args` is pinned on first use and bumped by an ADR, not by `latest`.
 
 | Tool | Used for | Access |
 | --- | --- | --- |
 | Azure DevOps MCP server | Create, pick and update work items, sprints and backlog | Token scoped to one project, work items read and write |
 | gh CLI | Branches, pull requests, CI status and plan output | Fine-grained token for one repo, no admin rights |
-| az CLI | Read resource state and costs | A dedicated service principal, `sp-claude-reader`, created in `_global/foundation` with Reader on the platform resource groups and Cost Management Reader; no data-plane roles, so it cannot read secrets, state or storage |
+| az CLI | Read resource state and costs | A dedicated service principal, `sp-claude-reader`, created in `_global/foundation`. **Reader and Cost Management Reader are assigned at individual resource-group scope** (`rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global/*`), never at subscription scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription. No data-plane roles, so it cannot read secrets, state or storage. See the full identity list in [Security](11-security.md) |
 | kubectl | Read cluster state in dev | The same principal with Azure Kubernetes Service RBAC Reader on the dev cluster, which excludes Secrets |
 | Terraform MCP server | Not used; add only if Claude keeps getting new azurerm provider versions wrong | No credentials |
 
@@ -113,41 +111,19 @@ The principal signs in there with a certificate kept outside the repository. Pac
 
 ## Permissions
 
-```json
-{
-  "permissions": {
-    "allow": [
-      "Bash(terraform fmt *)", "Bash(terraform init -backend=false *)", "Bash(terraform validate *)",
-      "Bash(terraform test)", "Bash(terraform test -verbose)", "Bash(terraform test -filter=*)",
-      "Bash(terragrunt hcl fmt *)", "Bash(terragrunt hcl validate *)", "Bash(terragrunt dag graph *)",
-      "Bash(conftest test *)", "Bash(conftest verify *)",
-      "Bash(tflint *)", "Bash(checkov *)", "Bash(kubeconform *)", "Bash(helm template *)", "Bash(kustomize build *)",
-      "Bash(kyverno test *)",
-      "Bash(git status)", "Bash(git diff *)", "Bash(git log *)", "Bash(git checkout -b *)", "Bash(git add *)", "Bash(git commit *)",
-      "Bash(kubectl get pods *)", "Bash(kubectl get deployments *)", "Bash(kubectl get events *)", "Bash(kubectl describe pod *)", "Bash(kubectl logs *)",
-      "Bash(gh pr create *)", "Bash(gh pr view *)", "Bash(gh pr checks *)", "Bash(gh run view *)",
-      "Bash(az account show)", "Bash(az resource list *)", "Bash(az resource show *)",
-      "Bash(az aks show *)", "Bash(az aks list *)", "Bash(az monitor metrics list *)",
-      "mcp__azure-devops"
-    ],
-    "ask": ["Bash(git push *)"],
-    "deny": [
-      "Bash(terraform apply *)", "Bash(terraform destroy *)", "Bash(terraform state *)", "Bash(terraform import *)",
-      "Bash(terraform plan *)", "Bash(terraform test *tests-integration*)",
-      "Bash(terragrunt apply *)", "Bash(terragrunt destroy *)", "Bash(terragrunt state *)", "Bash(terragrunt plan *)",
-      "Bash(terragrunt run *)", "Bash(terragrunt backend *)",
-      "Bash(kubectl apply *)", "Bash(kubectl delete *)", "Bash(kubectl edit *)", "Bash(kubectl exec *)",
-      "Bash(kubectl patch *)", "Bash(kubectl get secret*)", "Bash(kubectl describe secret*)",
-      "Bash(az login *)", "Bash(az * create *)", "Bash(az * delete *)", "Bash(az * update *)",
-      "Bash(az * keys *)", "Bash(az * credential *)", "Bash(az * secret *)",
-      "Bash(gh pr merge *)", "Bash(gh api *)", "Bash(gh secret *)",
-      "Read(**/*.tfstate)", "Read(**/.env*)", "Read(**/kubeconfig*)", "Read(~/.config/claude-azure/**)"
-    ]
-  }
-}
-```
+The committed `.claude/settings.json` at the repo root carries the full ruleset. Read that file for the exact patterns; this doc explains how it is constructed.
 
-Allow rules keep the wildcard after the subcommand, so each one allows only the command it names. Deny rules may put it earlier (`az * keys *`), because they only ever block. Claude never plans against Azure: plan output, with all Azure values, comes from the PR checks.
+**Principles**
+
+- **Allow rules keep the wildcard after the subcommand** (`Bash(terraform validate *)`), so each one allows only the command it names.
+- **Deny rules may put the wildcard earlier** (`Bash(az * keys *)`), because they only ever block.
+- **Local `terraform plan` is allowed.** It is read-only through the `sp-claude-reader` identity, and the docs — in particular [Testing](07-testing.md) and [Deployment Workflow](08-deployment-workflow.md) — describe plan-based work. Azure plans with full outputs still come from the PR checks in CI, read via `gh pr checks` and `gh run view`.
+- **`terraform init` without `-backend=false` is in `ask`,** not `allow`: a backend init writes to the state account and the engineer approves it on the first call per module.
+- **Integration-test blocks are listed explicitly.** `Bash(terraform test)` is allowed, but `Bash(terraform test -chdir=*tests-integration*)` and `Bash(terraform test -chdir=*/tests-integration*)` are denied, because integration tests apply real resources and must run only in CI on a module version tag. The two forms cover both `-chdir=terraform/modules/x/tests-integration` and `-chdir=./tests-integration` from inside a module.
+- **Writes against `_global` and `prod` paths and resource groups are blocked by `block-prod.sh`,** not by permission rules, because the rules match command strings and the hook can inspect arguments.
+- **`terragrunt run --all plan` is allowed; `run --all apply` and `run --all destroy` are denied.** Apply and destroy run only through the workflows.
+
+Any change to the permissions file is called out in the PR description with the reason.
 
 ## Hooks
 
@@ -163,13 +139,13 @@ Allow rules keep the wildcard after the subcommand, so each one allows only the 
 }
 ```
 
-- `block-prod.sh` reads the command from the hook input, splits it on `&&`, `;` and pipes, and exits with code 2 (which blocks it) when any part:
-  - runs `terraform` or `terragrunt` with a write subcommand (`apply`, `destroy`, `import`, `state`, `run`), wherever the subcommand appears among the flags
-  - runs `kubectl` with a write verb, or while the current context is prod
-  - runs `az` with a write verb (`create`, `delete`, `update`, `set`, `start`, `stop`)
-  - names a prod resource group (`rg-prod-`) or a path under `terraform/live/prod/` or `terraform/live/_global/`
+- `block-prod.sh` reads the command from the hook input, splits it on `&&`, `||`, `;`, `|` and `&`, and exits with code 2 (which blocks it) when any part:
+  - runs `terraform` or `terragrunt` with a write subcommand (`apply`, `destroy`, `import`, `state`), wherever the subcommand appears among the flags; for `terragrunt`, `run` is blocked only when paired with a write subcommand later in the same segment, so `terragrunt run --all plan` still passes
+  - runs `kubectl` with a write verb, or while the current context contains `prod`
+  - runs `az` with a write verb (`create`, `delete`, `update`, `set`, `start`, `stop`, `restart`, `purge`, `login`, `logout`)
+  - names a prod resource group (`rg-prod-`) or a path under `terraform/live/prod/` or `terraform/live/_global/`, unless the executable is a read-only inspector (`git`, `cat`, `grep`, `rg`, `ls`, `find`, `wc`, `awk`, `sed`, `head`, `tail`, `less`)
 
-  It looks at the subcommand, not at words anywhere in the string, so a commit message mentioning "apply" passes.
+  It looks at tokens, not at words anywhere in the string, so a commit message mentioning "apply" passes. **This hook is a guard against mistakes, not a security boundary.** A determined caller can bypass it with `bash -c`, `sh <(...)`, writing a script and executing it, env-var prefixes with unusual quoting, or any other construction that hides the subcommand token from the splitter. The real boundary is the identity Claude Code runs with, which has read-only rights (`sp-claude-reader`).
 - `pre-pr.sh` does nothing unless the command is `gh pr create`; then it runs the pre-PR checks, including `terraform test` in every changed module, and blocks the PR until they pass. Instructions are advisory; a hook is deterministic, so Claude cannot open a PR with failing checks. It runs at PR time rather than at the end of every turn, so Claude can still stop to ask a question.
 - `fmt.sh` runs `terraform fmt`, `terragrunt hcl fmt --file` or `yamllint` on the file Claude just edited.
 

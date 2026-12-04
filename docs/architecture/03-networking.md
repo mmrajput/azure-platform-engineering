@@ -10,9 +10,9 @@ Related files: [Overview](01-overview.md), [Security](11-security.md), [Storage,
 
 | Part | Status |
 | --- | --- |
-| Hub and spoke VNets, NSGs, peering, private endpoints, private DNS zones, NAT Gateway | **Demo:** built in phase 3 |
-| Azure Bastion Standard (session-only) | **Demo:** built in phase 3 |
-| App Gateway for Containers delegated subnets | **Demo:** built in phase 4 |
+| Hub and spoke VNets, NSGs, peering, private endpoints, private DNS zones, NAT Gateway | **Demo:** planned in phase 3 |
+| Azure Bastion Standard (session-only) | **Demo:** planned in phase 3 |
+| App Gateway for Containers delegated subnets | **Demo:** planned in phase 4 |
 | Azure Firewall Standard with forced tunnelling (UDR on every spoke) | **Enterprise:** documented |
 | VPN Gateway (active-active), DNS Private Resolver, conditional forwarders | **Enterprise:** documented |
 | DDoS Network Protection | **Enterprise:** documented |
@@ -172,18 +172,18 @@ The AKS private API has no public endpoint. The API server FQDN resolves to a pr
 
 ## Private DNS zones
 
-All private DNS zones are owned by the hub and linked to every VNet that needs to resolve them. Creating zones once in the hub and sharing by link avoids split-horizon resolution and DNS drift.
+Private DNS zones are owned in one of two places: zones for resources whose lifecycle is session-scoped live in `hub/01-network`, and zones for resources whose lifecycle is persistent live in `_global/foundation`. In both cases the zone is linked to every VNet that needs to resolve it, so resolution is uniform across VNets.
 
-| Zone | Purpose | Linked to |
-| --- | --- | --- |
-| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | Hub, dev, prod, QA, data (Enterprise) |
-| `privatelink.vaultcore.azure.net` | Key Vault | Hub, dev, prod, QA |
-| `privatelink.azurecr.io` | ACR | Hub, dev, prod, QA |
-| `privatelink.blob.core.windows.net` | Blob Storage | Hub, dev, prod, QA, data (Enterprise) |
-| `privatelink.<region>.azmk8s.io` | AKS private API server | Hub and all spokes that run AKS clusters |
-| `privatelink.servicebus.windows.net` | Service Bus (future) | Hub |
+| Zone | Purpose | Owner | Linked to |
+| --- | --- | --- | --- |
+| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise) |
+| `privatelink.vaultcore.azure.net` | Key Vault (persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)) | `_global/foundation` | Hub, dev, prod, QA |
+| `privatelink.azurecr.io` | ACR | `hub/01-network` | Hub, dev, prod, QA |
+| `privatelink.blob.core.windows.net` | Blob Storage | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise) |
+| `privatelink.<region>.azmk8s.io` | AKS private API server | `hub/01-network` | Hub and all spokes that run AKS clusters |
+| `privatelink.servicebus.windows.net` | Service Bus (future) | `hub/01-network` | Hub |
 
-**Who creates the AKS zone:** AKS creates its own private DNS zone when `private_cluster_enabled = true` and `private_dns_zone_id` is not set. The managed identity used by AKS needs `Private DNS Zone Contributor` on the zone so it can register `A` records. The hub network module links this zone to every spoke VNet after the cluster is created; the Terragrunt dependency on the AKS stack enforces the order.
+**Who creates the AKS zone:** `hub/01-network` creates `privatelink.<region>.azmk8s.io` once and links it to every VNet (hub and all spokes). Every AKS cluster is created with `private_dns_zone_id` pointing at that zone, so ArgoCD and the hub runner — which sit in the hub VNet — can resolve each spoke's private API name without the zone being linked per-cluster. **Ordering, enforced by Terragrunt dependencies:** the zone exists and the cluster's user-assigned identity holds Private DNS Zone Contributor on the zone and Network Contributor on its subnet **before** the cluster is created. Both role assignments are part of the `aks` module and its tests; the ordering is the single source of truth and lives in [Deployment Workflow](08-deployment-workflow.md).
 
 **DNS resolution flow for a pod querying a private endpoint:**
 
@@ -265,5 +265,5 @@ Environment-specific values come from `env.hcl`; topology values (which subnets,
 | **Outbound egress (Enterprise)** | Azure Firewall with forced tunnelling | Third-party NVA: licence cost and patching; Firewall Basic: lower throughput, no IDPS |
 | **Inbound layer-7** | Application Gateway for Containers (Gateway API) | NGINX in-cluster: you run and patch it; Application Gateway v2 with AGIC: older API model, slower HTTPRoute updates |
 | **Private DNS zone ownership** | Hub owns all zones, linked to all VNets | Zones per spoke: splits resolution; each spoke has its own records for the same service, causing drift and inconsistency |
-| **AKS private API DNS** | AKS-managed zone, hub links it to spokes | BYO private DNS zone: more control but requires pre-creating the zone and granting DNS Contributor before cluster creation |
+| **AKS private API DNS** | **Hub-owned zone (BYO):** `hub/01-network` creates `privatelink.<region>.azmk8s.io`, links it to every VNet, and each cluster passes the zone's ID in `private_dns_zone_id`; the cluster's identity holds Private DNS Zone Contributor before creation | AKS-managed zone (zone created by the cluster, linked only to its own VNet): simplest but ArgoCD and the hub runner cannot resolve spoke API names across peered VNets without an extra link added after the fact — exactly the dependency the hub-owned zone avoids |
 | **Inter-spoke routing** | Through hub (no spoke-to-spoke peering) | Full mesh peering: n*(n-1)/2 peerings; every spoke has a firewall path to every other, defeating centralised inspection |

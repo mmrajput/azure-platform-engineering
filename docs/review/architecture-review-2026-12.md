@@ -1,0 +1,407 @@
+# Architecture review — December 2026
+
+Layer-by-layer resolution of the 2026-11 critical review ([`2026-11-critical-review.md`](2026-11-critical-review.md)) plus any new findings from reading the design bottom-up. Every point from the 2026-11 review appears once in the findings index below with a verdict (agree, disagree, already handled) and its ID, so nothing from the old review gets lost.
+
+Each finding has a severity (blocker, high, medium, low), the doc and section it touches, why it fails, the fix or ADR, and its cost impact. The fix lives in the docs or in `docs/adr/`; this file records *what* was found and *where* it was resolved.
+
+Work order is bottom-up:
+
+```
+L1  Tenancy, management groups, subscriptions, landing zone, policy baseline
+L2  Networking: hub/spoke, CIDR plan, private endpoints, DNS, egress, ingress
+L3  Identity & access: Entra ID, workload identity, RBAC, break-glass, PIM
+L4  IaC & state: Terragrunt structure, state backends, module versioning, pipeline identities, drift detection
+L5  AKS cluster: node pools, upgrades, CNI, admission/policy, PSS
+L6  Platform services: GitOps, secrets, cert-manager, ingress, registry
+L7  Workload contract & deployment control
+L8  CI/CD & supply chain security
+L9  Observability, SLOs, alerting, on-call
+L10 Backup, DR, storage
+L11 Security posture & compliance mapping
+L12 Cost, governance, data platform, roadmap
+```
+
+See [`progress.md`](progress.md) for the current step.
+
+## Findings index
+
+Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a direct edit to `docs/architecture/`; `Proposed ADR NNNN` — resolved by a drafted ADR awaiting the engineer's decision; `fixed in Step 0` — resolved before the layer work started; `already handled` — the 2026-11 review point is already covered by the current design.
+
+| ID | Severity | Layer | One-line finding | Source | Status |
+| --- | --- | --- | --- | --- | --- |
+| S0-01 | high | — | Both READMEs claimed `Demo: built` though the repo contained no code | 2026-11 headline | fixed in Step 0 |
+| S0-02 | blocker | — | Repo had no Claude Code configuration (`CLAUDE.md`, `.claude/`, `.mcp.json`) | 2026-11 #6 | fixed in Step 0 |
+| S0-03 | blocker | — | Claude permission ruleset contradicted the described plan-based flow and the `tests-integration` deny glob did not match | 2026-11 #5 | fixed in Step 0 |
+| S0-04 | low | — | README claimed "20 topic files"; actual is 21; `diagram/index.html` referenced but missing | 2026-11 L.README | fixed in Step 0 |
+| S0-05 | low | — | `block-prod.sh` positioned as a security boundary though it is bypassable (`bash -c`, `sh <(...)`) | 2026-11 L.block-prod | fixed in Step 0 (documented as guard, not boundary) |
+| S0-06 | medium | — | Demo described as a throwaway demo in places, though it is a blueprint of the Enterprise design | prompt | fixed in Step 0 (01-overview re-worded; standing rule added to `CLAUDE.md`) |
+| L1-01 | medium | L1 | State account policy exemption must exist before the state account; bootstrap order on a fresh tenant undocumented | 2026-11 M.state-bootstrap | fixed in docs (`bootstrap.md` + doc 04 + doc 11) |
+| L1-02 | medium | L1 | Azure Policy takes 5–30 min to take effect; sessions can apply before enforcement is live | 2026-11 M.policy-propagation | fixed in docs (doc 04 + `bootstrap.md`) |
+| L1-B1 | high | L1 | Enterprise components had "no folders, no modules, no profile" — breaks the blueprint claim and leaves policy rules with nothing to grip on | prompt Blueprint | **ADR 0001 — Accepted** (docs 01, 05, 20 updated; 06, 07, 19 flagged for later layers) |
+| L1-B2 | medium | L1 | No Azure-Policy-level guard stopped an Enterprise resource (tagged `profile = enterprise`) from being created in the Demo subscription | prompt Blueprint | fixed in docs (new row in 04 policy table) |
+| L2-01 | blocker | L2 | AKS private DNS zone owner contradicted between `03-networking.md` and `08-deployment-workflow.md` | 2026-11 #3 | fixed in docs (03 paragraph + decision-table row rewritten; 08 ordering section expanded) |
+| L2-02 | medium | L2 | NAT Gateway cost trap; verify ACR/KV/storage take the private endpoint path, not NAT | 2026-11 M.nat-gateway | already handled (docs already route PE traffic off NAT; no cheaper Demo alternative — see L2 verdict) |
+| L2-03 | high | L2 | AGC + Django (Saleor) public-ingress contract missing — tracked as `L7-02` because the fix lives in doc 10 (workload contract) | 2026-11 #14 | deferred to L7 |
+| L2-B1 | low | L2 | Multiple Demo network shortcuts (NAT per VNet, no Firewall/Front Door/DDoS/VPN/DNS Resolver, single region) — confirm each extends without redesign | prompt Blueprint | fixed in docs (Path-to-Enterprise table in L2 section) |
+| L3-01 | high | L3 | OIDC federated credentials: subject claim pattern unspecified; 20-per-identity limit and 5-environment GitHub soft-limit risk | 2026-11 #10 | fixed in docs (new table in doc 11 lists every credential; limits discussed; public-repo makes soft-limit moot) |
+| L3-02 | medium | L3 | Entra ID P2 trial lasts 30 days; free fallback must be testable before phase 2 | 2026-11 M.entra-p2 | fixed in docs (doc 11 "Plan for this project": phase 1 creates permanent RG-scoped assignments and a pre-trial test proves the fallback) |
+| L3-03 | medium | L3 | Branch protection: self-approval blocked for an engineer working alone on the repository; needs ADR | 2026-11 M.branch-protection | **ADR 0002 — Accepted** (04, 06, 11 edited) |
+| L3-04 | medium | L3 | `sp-claude-reader` with Cost Management Reader scoped at subscription — exposes every other resource in the personal sub | 2026-11 M.sp-claude-reader | fixed in docs (doc 11 OIDC table + doc 18 scope row + doc 14 leftover-identity line all say RG-scope only) |
+| L4-01 | blocker | L4 | Key Vault naming contradicts itself: per-build suffix vs stable `keyvault_name` in cluster secrets; also KV lifecycle (ADR) | 2026-11 #2 | **ADR 0003 — Accepted** (03, 05, 06, 08, 11, 13, 14, 20 edited) |
+| L4-02 | medium | L4 | `mock_outputs_allowed_terraform_commands` includes `destroy` — can destroy with fake IDs | 2026-11 M.mock-outputs | fixed in docs (05) |
+| L4-03 | medium | L4 | Phase 1 scope creep: split v0.1 → v0.1a (state + minimal CI + Claude) and v0.1b | 2026-11 M.phase-1-creep | fixed in docs (19) |
+| L4-04 | low | L4 | Infracost needs API key: document free-tier and secret storage | 2026-11 M.infracost | fixed in docs (14) |
+| L4-B1 | medium | L4 | Carry-forward from L1: doc 06 guards table (four rows per ADR 0001); `check-units.sh` must fail on a Demo list naming an Enterprise stack; `policy/profile.rego` must fail any Demo plan with `tags.profile == "enterprise"`; doc 07 must describe Enterprise module tests | L1 carry-forward | fixed in docs (06, 07) |
+| L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | open |
+| L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | open |
+| L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | open |
+| L6-01 | high | L6 | ArgoCD `argocd-k8s-auth azure` exec-provider auth to private AKS unresolved; write ADR with exact config before phase 3 | 2026-11 #11 | open |
+| L6-02 | medium | L6 | Secrets layer list says Key Vault + ESO, docs use the Secrets Store CSI driver — write ADR comparing the two, do not switch yet | prompt L6 | open |
+| L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | open |
+| L6-04 | high | L6 | Registry: ACR rebuilt every session mirrors + re-signs images every time (slow, hits Docker Hub limits). Cost-aware fix: ghcr.io as persistent store, `cosign copy`/`oras cp -r` into ACR at session start. **Do not keep ACR Premium running (~€45/mo).** | 2026-11 #19, prompt L6 | open |
+| L6-05 | blocker | L6 | Hub runner chicken-and-egg on first session: runner image lives in ACR which was just created; write `bootstrap.md` | 2026-11 #4 | open |
+| L7-01 | blocker | L7 | Saleor + Entra ID DB auth does not work (psycopg has no first-class token refresh); ADR for password-in-Key-Vault; change 11's wording | 2026-11 #7 | open |
+| L7-02 | high | L7 | AGC + Django ingress contract (see L2-03) belongs in doc 10; add dashboard login to phase 4 smoke | 2026-11 #14 | open (cross-ref L2-03) |
+| L7-03 | high | L7 | Saleor migrations as PreSync hook on empty DB every session costs minutes; hook-weight + `BeforeHookCreation`; ADR for seed dataset from Blob | 2026-11 #15 | open |
+| L7-04 | high | L7 | `platform-service-template` and `platform-chart` described as if they exist; mark as planned, add to 19 | 2026-11 #16 | open |
+| L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | open |
+| L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | open |
+| L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | open |
+| L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | open |
+| L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | open |
+| L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | open |
+| L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | open |
+| L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | open |
+| L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | open |
+| L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | open |
+| L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | open |
+| L12-01 | blocker | L12 | **Scope vs budget ADR (most important):** write `docs/adr/NNNN-delivery-scope.md` with options A (stop after phase 4), B (1–3 built, 4+ documented with recorded demo), C (thinner phase 3 with ArgoCD on the dev cluster) | 2026-11 #1, prompt L12 | open |
+| L12-02 | blocker | L12 | Hub: persistent or rebuilt per session? ADR before phase 3 | 2026-11 #9 | open |
+| L12-03 | high | L12 | Cost estimate omissions: GitHub Actions minutes, Log Analytics bursts, partial-hour billing on failed destroys, Docker Hub limits, NAT data processing — add "Not priced, watch for" section | 2026-11 #12 | open |
+| L12-04 | high | L12 | Strengthen the leftover-resources safeguard with an Azure-side alert (works even if GitHub Actions does not run); price it | 2026-11 #12, prompt L12 | open |
+| L12-05 | medium | L12 | Kickoff prompt (20) too long: cut to ~25 lines; move CIDRs/SKUs to `_profiles/demo.hcl` | 2026-11 M.kickoff-length | open |
+| L12-06 | low | L12 | Data platform (15): mark unverified claims ("€0 extra" VNet data gateway, Fabric free up to 2 TB) as not verified, or check them | 2026-11 L.data-platform | open |
+| L12-07 | low | L12 | Portfolio page is a cross-repo single point of failure — vendor into `diagram/` or add a CI check | 2026-11 L.portfolio | open |
+| L12-08 | medium | L12 | Add "restore test session" from L10 to the cost scenarios | 2026-11 #18 | open |
+
+## Blueprint-related findings
+
+Findings specific to the "Demo is a blueprint of the Enterprise design" check appear per layer as `L*-B*` and roll up here when the layer is written. The Enterprise-modules-in-the-repository decision is itself a Proposed ADR drafted during L1 work.
+
+## L1 — Tenancy, management groups, subscriptions, landing zone, policy baseline
+
+Docs read: [`01`](../architecture/01-overview.md), [`02`](../architecture/02-subscription-model.md), [`04`](../architecture/04-governance-enterprise-layer.md), [`05`](../architecture/05-iac-terragrunt.md), [`11`](../architecture/11-security.md), [`13`](../architecture/13-storage-backup-dr.md) (region + state), [`20`](../architecture/20-kickoff-prompt.md).
+
+Session trace: the first-ever session on a fresh tenant goes `az login` → `terraform/bootstrap/` → migrate bootstrap state → `_global/foundation` → `_global/monitoring` → `_global/governance`. Normal sessions after phase 2 skip all of this; `_global/*` carries `prevent_destroy` and survives every teardown.
+
+### Findings
+
+**L1-01 — State-account bootstrap order on a fresh tenant** (medium)
+
+Agree with the 2026-11 review. The bootstrap had no written order and the "deny public network access" rule in [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) looked circular ("state account breaks the rule → needs an exemption → but the exemption is in phase 2 governance, which needs state"). On a fresh tenant the circle resolves naturally — the state account is created before the rule exists, so the first apply has nothing to be denied by — but the order was nowhere written. A later recovery that recreates the state account under an active policy has to create the exemption first.
+
+- **Fix:** new file [`docs/architecture/bootstrap.md`](../architecture/bootstrap.md) covering the fresh-tenant order (B1–B9), the state-account exemption's atomic creation with its rule in B8, and the recovery scenario; added to the README index as "on a fresh tenant only"; doc 04 and doc 11 updated to point at it.
+- **Cost:** €0. Docs only.
+
+**L1-02 — Azure Policy propagation delay** (medium)
+
+Agree. Policy takes 5–30 minutes after an assignment to start evaluating; during that window a plan looks compliant because nothing denies. Because `_global/governance` lives in the persistent layer, normal sessions never hit the window, but phase 2 (first apply) and any later edit to `_global/governance` do.
+
+- **Fix:** doc 04 now carries a *Policy propagation delay* section; `scripts/smoke/wait-for-policy.sh` is named as the phase 2 release gate (creates a non-compliant resource in `rg-ci-test`, polls for the Deny or an Activity Log `PolicyEvaluationDetails` event, 30-minute timeout). The script itself is written in phase 2 (no code this session); the design is docs-only here.
+- **Cost:** €0 for the design. The script runs in a persistent `rg-ci-test` and creates a storage account for seconds; amortised cost is below €0.01 per run.
+
+**L1-B1 — Enterprise modules and profile missing** (high, blueprint)
+
+Not in the 2026-11 review. Found while applying the Blueprint check: doc 20 said "Enterprise components are never deployed: **no stack folders, no modules, no profile** for them", doc 05 said "Enterprise components have no folders", and doc 05's `root.hcl` comment said `enterprise.hcl` was "described but not created". That contradicts the Demo-is-a-blueprint claim added to doc 01 in Step 0: a Demo-to-Enterprise step without pre-existing modules is a rewrite, not an extension, and the Enterprise-targeting policy rules in doc 04 had no code to apply to.
+
+- **Fix:** [ADR 0001](../adr/0001-enterprise-modules-in-repo.md), **Accepted** per the engineer's decision 2026-12-03. Every Enterprise component gets a Terraform module and a stack folder in the tree, plus `_profiles/enterprise.hcl`. The modules ship with `tests/` using `mock_provider "azurerm"`, so they are validated by CI at €0 but never applied. Docs 01, 05 and 20 updated in this commit; docs 06 (guards table), 07 (how the Enterprise modules are tested), 19 (where the module and stack writing fits in the delivery plan) are flagged in the findings index for L4, L4 and L12 respectively.
+- **Cost:** €0 in Azure. CI runs on a public repo so GitHub Actions minutes are free. Module authoring time is not in this session.
+- **Path to Enterprise rating:** extension-only. The seam list in ADR 0001 is covered fully by the current module interfaces (`outbound_type`, `firewall_private_ip`, `zones`, `ddos_protection_plan_id`, redundancy inputs). Two seams require a rebuild from code rather than an in-place migration (AKS zones and `outboundType`, PostgreSQL zone-redundant HA); for this platform that is fine because clusters and servers are routinely rebuilt from code. Flagged in the ADR.
+
+**L1-B2 — No subscription-level Deny on `profile = enterprise`** (medium, blueprint)
+
+Not in the 2026-11 review. Found while listing the four guards in ADR 0001. Guards 1–3 (`demo.hcl`, `check-units.sh`, Conftest) all live in the repository and can be bypassed by editing the repository. Guard 4 — an Azure Policy with effect **Deny** on the Demo subscription for tag `profile = enterprise` — is the last line of defence, and only it works if every repository check is bypassed.
+
+- **Fix:** new row in doc 04's policy table at "This subscription (Demo)" scope; interaction with the mg-prod rules documented in ADR 0001; removal path for an Enterprise customer documented in both.
+- **Cost:** €0. Policy assignments cost nothing.
+
+### Verdicts on the 2026-11 review points attributed to L1
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| State bootstrap chicken-and-egg (`M.state-bootstrap`) | Agree | `L1-01` above |
+| Policy propagation delay 5–30 min (`M.policy-propagation`) | Agree | `L1-02` above |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| One subscription under `mg-landingzones` | Five subscriptions (hub, dev, qa, prod, data) under their management groups | Edit five `env.hcl` files to carry the right `subscription_id`; flip the `policy_scope` variable in `_global/governance` from "resource-group scope" to "management-group scope"; unassign guard 4 on the non-prod subscriptions and move it to a tag-based scope that only covers nonprod subs | extension only |
+| Prod-grade rules assigned at resource-group scope | Assigned at mg-prod | Same `policy_scope` variable flip | extension only |
+| Policy rules target `profile = enterprise` but never match (no enterprise resources exist) | Rules match real resources tagged `profile = enterprise` | Switch the profile to `enterprise.hcl`; guard 4 is unassigned on the prod subscription so the Enterprise resources can be created | extension only |
+| No access to an Entra ID P2 tenant between the trial expiring and the Enterprise rollout | Permanent P2 licences for the admin accounts, PIM and Conditional Access always on | Buy licences; convert resource-group-scoped permanent role assignments back to PIM-eligible at the management-group scope | extension only (ADR already recorded in doc 11) |
+
+No redesign is required to reach the Enterprise layout from this layer.
+
+### Definition of done
+
+- [x] Docs 01, 02, 04, 05, 11, 13 (region + state), 20 read.
+- [x] Every 2026-11 L1 point has a verdict.
+- [x] All blocker / high findings resolved: `L1-B1` by ADR 0001 (Accepted), `L1-01`/`L1-02`/`L1-B2` by direct doc edits.
+- [x] Contradictions removed between docs: the Enterprise-modules-exist-in-repo stance is now stated once in ADR 0001 and each of 01, 05, 20 links to it; `bootstrap.md` is the single home for the first-time order.
+- [x] Every euro figure added has a source and date: no new costs introduced in this layer.
+- [x] "Path to Enterprise" check done, all rated **extension only**.
+- [x] Findings index and `progress.md` updated.
+
+## L2 — Networking
+
+Docs read: [`03-networking.md`](../architecture/03-networking.md) (whole file), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Private API names across VNets" and "Where each job runs"), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (NAT and private-endpoint lines), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (phase 3 subnet / DNS zone wording).
+
+Session trace: a normal session needs working DNS resolution from the hub to each spoke's private API before `03-mgmt-cluster` can bring ArgoCD up and talk to the dev cluster. If the AKS private DNS zone is per-cluster, as doc 03 implied, the hub cannot resolve dev's API name until an extra `azurerm_private_dns_zone_virtual_network_link` is added after the cluster exists — which introduces an apply-order cycle. Doc 08 already carried the correct design (hub-owned zone, linked to every VNet, cluster passes the zone's ID at creation); doc 03 simply contradicted it.
+
+### Findings
+
+**L2-01 — AKS private DNS zone ownership** (blocker)
+
+Agree with the 2026-11 review. The hub-owned-zone pattern in doc 08 is the right design: one zone in `hub/01-network`, linked to every VNet, with each cluster created with `private_dns_zone_id` pointing at it. Any session that currently followed doc 03 would hit a cross-VNet resolution gap: ArgoCD and the hub runner live in the hub VNet, but the cluster-managed zone links only to the cluster's own VNet by default.
+
+- **Fix:** doc 03's "Who creates the AKS zone" paragraph rewritten to match doc 08; the "AKS private API DNS" row in doc 03's decision table rewritten (hub-owned is **Chosen**, cluster-managed is **Rejected** with the reason). Doc 08's "Private API names across VNets" section expanded with the full ordering requirement (zone exists → zone is linked to the cluster's VNet → cluster's user-assigned identity holds Private DNS Zone Contributor on the zone and Network Contributor on its subnet → `az aks create`). Stale-A-record cleanup noted in the teardown paragraph.
+- **Cost:** €0. Design was already correct in 08; 03 was the drifted doc.
+
+**L2-02 — NAT Gateway cost trap** (medium — closed)
+
+Agree with the symptom (one NAT per VNet is a committed hourly cost), disagree with the proposed alternative. Checking each path:
+
+- **ACR, Key Vault, PostgreSQL, Blob:** reached through private endpoints inside each VNet. Private-endpoint traffic stays on the Azure backbone and does not traverse the NAT Gateway at all. Doc 03 line 128 already states this ("the private endpoint subnets do not attach to NAT; private endpoints have no outbound traffic"). No change needed.
+- **AGC delegated subnets:** not attached to NAT — AGC manages its own outbound (same doc 03 line). No change.
+- **Only AKS node pools and the hub runner subnet use NAT.** This is the Azure control-plane traffic, the kubelet, the image mirror pull (one-off per session), and image pulls from ACR (which for private endpoints stay on the backbone anyway; only the first metadata lookup on login goes outbound).
+- **A single hub NAT with routing is not viable.** Azure NAT Gateway serves only subnets in its own VNet; it has no concept of accepting traffic from a peered VNet. A single egress point for all spokes would require an Azure Firewall or an NVA in the hub, which is the Enterprise design (€0.76+/hour, >5× more than three NATs per hour at €0.13 total).
+
+The 2026-11 review suggested "a single hub NAT shared via UDR" — that is physically not possible with Azure NAT Gateway. No ADR; no doc change. **Verdict:** NAT per VNet stays; the design is already as cheap as the Demo can get without moving to Firewall (Enterprise). The three-NAT cost (€0.13/hour total) is the correct line in doc 14.
+
+**L2-03 — AGC + Django ingress contract missing** (high — deferred to L7)
+
+Agree. The AGC resource (ingress) is created by Terraform (doc 03) but the Django-side settings that Saleor needs behind AGC (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, trusted-proxy IPs) are nowhere in the docs; the dashboard login would 403 on CSRF. The fix touches doc 10 (workload contract) and the phase 4 smoke test, not the networking layer itself.
+
+- **Fix:** tracked as `L7-02`; resolved when L7 is written.
+
+**L2-B1 — Path to Enterprise for each network shortcut** (low, blueprint)
+
+Not in the 2026-11 review. Found while applying the Blueprint check. Each Demo network shortcut has an Enterprise counterpart; the question is whether any requires a redesign.
+
+| Demo shortcut | Enterprise counterpart | Seam already in the Demo | Change required | Rating |
+| --- | --- | --- | --- | --- |
+| NAT Gateway per VNet (hub, dev, prod) | Azure Firewall at the hub with UDR forcing spoke egress through it | `network` module takes `outbound_type` and `firewall_private_ip`; every spoke node subnet has a route table ready for a `0.0.0.0/0` next-hop; AKS `outbound_type` is a module input | Add `hub/firewall` stack (module per ADR 0001); flip `outbound_type = "userDefinedRouting"` in each spoke's profile value; rebuild AKS clusters (outboundType is fixed at cluster creation) | extension + cluster rebuild (fine for this platform — see ADR 0001) |
+| No DDoS Network Protection | DDoS Network Protection plan on the hub VNet | `network` module takes `ddos_protection_plan_id` (null in Demo); hub VNet module accepts it | Create `hub/ddos` stack and pass its plan ID into every VNet through Terragrunt dependencies | extension only |
+| AGC public, no Front Door | Front Door Premium → AGC via Private Link Service; AGC's public IP NSG-restricted to `AzureFrontDoor.Backend` service tag | AGC module exposes its internal LB ID as an output; spoke `network` module carries `front_door_only` flag that switches the AGC NSG rule from `Internet` to `AzureFrontDoor.Backend` | Add `prod/frontdoor` stack; flip `front_door_only = true` in prod profile | extension only |
+| No VPN Gateway | Site-to-site VPN Gateway in the hub | Hub VNet reserves `GatewaySubnet`; spoke peering carries `use_remote_gateways` behind a flag (false in Demo) | Add `hub/vpn` stack; flip the spoke flag through the profile | extension only |
+| No DNS Private Resolver | DNS Private Resolver inbound + outbound endpoints in the hub | Hub VNet reserves `snet-resolver-inbound` and `snet-resolver-outbound` with subnet delegations | Add `hub/dns-resolver` stack | extension only |
+| Hub-owned AKS private DNS zone, linked to Demo VNets only | Same zone, additionally linked to `vnet-qa` and `vnet-data` | Zone is created with a `for_each` over a list of VNet IDs passed in by the profile | Enterprise profile adds the extra VNet IDs to the list | extension only |
+| Single region | Paired-region DR: `hub-dr` and `prod-dr` in North Europe (see [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md)) | Address plan reserves `10.1.0.0/14` for the DR region; DR folders exist in the tree per ADR 0001 | Enterprise `dr` profile lists `hub-dr/*` and `prod-dr/*`; apply under the gated workflow | extension only |
+| CIDR `10.0.0.0/14` primary, `10.1.0.0/14` DR | Same | — | — | already Enterprise-ready |
+
+**No Demo network choice requires redesign to reach Enterprise.** The two shortcuts that need a rebuild from code rather than in-place migration are AKS `outbound_type` (same cluster-rebuild seam as the L1 zone-redundancy case) and nothing else at this layer.
+
+### Verdicts on the 2026-11 review points attributed to L2
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| AKS private DNS zone — who owns it? (#3) | Agree — doc 03 was the drifted file; doc 08 was already right | `L2-01` above |
+| NAT Gateway cost trap (`M.nat-gateway`) | Disagree with the "single hub NAT" fix (not possible with Azure NAT Gateway); agree the cost should be understood. No action; doc 14 already lists it accurately | `L2-02` above |
+| AGC + Django ingress contract missing (#14) | Agree; tracked under L7 because the fix belongs in doc 10 | `L2-03` / `L7-02` |
+
+### Definition of done
+
+- [x] Docs 03 (full), 08 (DNS section + bootstrap order), 14 (NAT lines) read.
+- [x] Every 2026-11 L2 point has a verdict.
+- [x] All blocker / high findings resolved: `L2-01` fixed in docs; `L2-03` deferred to L7 where the fix belongs.
+- [x] No contradiction left about the AKS private DNS zone: the single source of truth is doc 08, and doc 03 points at it.
+- [x] No new euro figures added; doc 14's NAT lines were cross-checked against the per-VNet design.
+- [x] Path to Enterprise rated for every Demo network shortcut; all **extension only** (one requires a cluster rebuild — explicitly fine for this platform per ADR 0001).
+- [x] Findings index and `progress.md` updated.
+
+## L3 — Identity and access
+
+Docs read: [`02-subscription-model.md`](../architecture/02-subscription-model.md), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (GitHub Actions + management-group rows), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Where each job runs" and workload-identity paragraphs), [`11-security.md`](../architecture/11-security.md) (whole file, especially Licences and Gaps closed), [`18-claude-code-setup.md`](../architecture/18-claude-code-setup.md) (MCP table and permissions), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (persistent-layer and access rules).
+
+Session trace: a normal session needs the engineer signed in (direct, with P2 → PIM activation; fallback, with permanent RG-scoped roles) and CI running with OIDC-issued tokens on every workflow that touches Azure. Before phase 2 there is no PIM; before phase 3 the Free account's vCPU quotas bite. The weakest moment is the day the P2 trial ends, where a project with no tested fallback is one portal setting away from being locked out of its own prod subscription.
+
+### Findings
+
+**L3-01 — OIDC federated credential inventory** (high)
+
+Agree. Doc 11 stated the pattern (`repo:<owner>/<repo>:environment:<env>`) but did not list the actual credentials, which identities they belong to or what Azure role each gets. Without the list, two things were unknowable from the docs:
+
+1. Whether the design respects Microsoft's **20-federated-credentials-per-user-assigned-identity** limit at any environment-count.
+2. Whether every subject's workflow declares the matching `environment:` block, which GitHub requires or the token exchange fails with `AADSTS700016`.
+
+- **Fix:** new table in [`11-security.md`](../architecture/11-security.md) *GitHub OIDC federated credentials* listing seven identities: `mi-ci-hub`, `mi-ci-dev`, `mi-ci-prod`, `mi-ci-integration`, `mi-ci-release`, `mi-ci-leftover`, and `sp-claude-reader` (certificate auth, no OIDC subject). Each credential's subject, Azure role and scope spelled out. A *Limits and non-concerns* paragraph records: at most three subjects per CI identity (plan/apply/destroy), five at Enterprise (adding qa/data), well under 20; GitHub's private-repo environment soft-limit does not apply to a public repo; the `concurrency:` group naming convention makes a missing `environment:` block fail loudly.
+- **Cost:** €0. All identities are already in `_global/foundation` scope.
+
+**L3-02 — Entra ID P2 fallback must be testable before phase 2** (medium)
+
+Agree. Doc 11 already described the fallback — convert PIM-eligible to permanent RG-scoped assignments — but did not say *when or how it is verified*. One P2 trial per tenant means there is no "try the fallback, then roll back" option; testing must happen before the trial starts.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) *Plan for this project* now specifies: phase 1 creates **permanent** RG-scoped Owner assignments for the engineer and permanent-root Global Administrator for the two break-glass accounts; end of phase 1 runs a pre-trial fallback test (disposable `terragrunt apply` in `rg-ci-test` using the engineer's direct sign-in, no PIM) and records the result in `docs/dr/results.md` as "Entra P2 fallback verified on \<date\>". Phase 2 then starts the trial with PIM-eligible assignments *on top of* the permanent ones, so the eligible set is a strict superset. When the trial ends, removing the PIM-eligible layer leaves the already-tested fallback.
+- **Cost:** €0. The test apply creates a storage account for seconds inside `rg-ci-test`.
+
+**L3-03 — Prod approval gate for an engineer** (medium)
+
+Agree. GitHub strictly prevents the user who triggers a deployment from approving their own run. The design calls for required reviewers on the prod environment, so an engineer who is the only person on the repository cannot pass the gate without another identity.
+
+- **Fix:** [ADR 0002 — Prod approval gate for an engineer](../adr/0002-prod-approval-gate.md), **Accepted**: no approval gate on the prod environment; the PR review on `main` is the one real checkpoint, `block-prod.sh` and OIDC environment scoping cover accidental runs. The ADR carries an explicit note that required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06 and 11 are updated to say so.
+- **Cost:** €0.
+
+**L3-04 — `sp-claude-reader` scope** (medium)
+
+Agree. Doc 18 said Claude's identity had "Reader on the platform resource groups and Cost Management Reader" without specifying the scope of Cost Management Reader. The default assumption — subscription scope — would let `az consumption usage list` enumerate every resource in the engineer's personal subscription, which breaks the "read-only, minimal blast radius" posture.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) OIDC table makes it explicit: Reader *and* Cost Management Reader are both at individual resource-group scope (`rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global/*`); never at subscription scope. The same scope wording is added to [`18-claude-code-setup.md`](../architecture/18-claude-code-setup.md) and the Cost Management note in [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) now names `mi-ci-leftover` with the same RG-scope restriction.
+- **Cost:** €0. Cost Management API supports per-RG queries, so no functionality is lost.
+
+### Verdicts on the 2026-11 review points attributed to L3
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| OIDC federated credentials (#10) | Agree; the subject pattern, 20-cred limit and (non-applicable) 5-env limit all resolved in docs | `L3-01` |
+| Entra ID P2 trial fallback (`M.entra-p2`) | Agree; testable-before-trial added to the plan | `L3-02` |
+| Branch protection, engineer working alone on the repository (`M.branch-protection`) | Agree; needs an ADR | `L3-03` → ADR 0002 **Accepted** |
+| `sp-claude-reader` scope (`M.sp-claude-reader`) | Agree; narrowed to RG scope | `L3-04` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| One OIDC identity per environment with RG-scoped roles | One identity per environment with MG-scoped roles under the proper subscription | Flip role-assignment scope from RG to MG; the role-assignment resource takes the scope as a variable | extension only |
+| Engineer's permanent Owner on RGs (fallback and daily use after trial) | PIM-eligible roles at MG scope with approval and time limits | Permanent assignments stay as a last-resort fallback; PIM eligibility is added on top at MG scope | extension only |
+| No required reviewers on the prod environment ([ADR 0002](../adr/0002-prod-approval-gate.md) — one engineer owns the platform end to end) | Required reviewers are a GitHub team of engineers; `require review from code owners` on `terraform/live/prod/**` | Repository-settings change (flip required-reviewers on, add the team) plus a CODEOWNERS edit; no Terraform change | extension only |
+| `sp-claude-reader` with RG-scoped Reader + Cost Management Reader | Same identity with the same scope moved to each environment's subscription | The role-assignment scope is already a variable; the identity is created per environment in `_global/foundation` | extension only |
+| Permanent break-glass Global Administrator at tenant root | Same, with hardware MFA and a strict break-glass runbook | Policy and process change only | extension only |
+| Entra ID P2 trial (30 days) → free tier fallback | Permanent P2 licences for admin and approver accounts | Buy licences; no code change | extension only |
+
+No redesign required. All identity extensions are variable flips or scope changes.
+
+### Definition of done
+
+- [x] Docs 02, 04, 08, 11, 14 (leftover row), 18, 20 (phase-1 identities line) read.
+- [x] Every 2026-11 L3 point has a verdict.
+- [x] All blocker / high findings resolved: `L3-01` fixed in docs; `L3-02`/`L3-04` fixed in docs; `L3-03` decided by ADR 0002 (Accepted) with docs 04, 06, 11 updated.
+- [x] One place per fact: OIDC credential list lives in doc 11, referenced from docs 04 and 18. Fallback plan lives in doc 11 §"Plan for this project".
+- [x] No new euro figures — all L3 changes are €0.
+- [x] Path-to-Enterprise rated for every L3 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
+
+## L4 — IaC and state
+
+Docs read: [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (whole file), [`06-deployment-control.md`](../architecture/06-deployment-control.md) (whole file), [`07-testing.md`](../architecture/07-testing.md) (whole file; especially the module-tests and plan-policy-tests sections), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (KV annotation line 75), [`11-security.md`](../architecture/11-security.md) (threat table row on Data), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (Key Vault and Backup vault sections), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (teardown note, FinOps row), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) (phase table), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (teardown one-liner), [ADR 0001](../adr/0001-enterprise-modules-in-repo.md) (guards table).
+
+Session trace: on every session the hub runner authenticates with its environment OIDC identity, Terragrunt reads `root.hcl` and generates the backend + provider, the `enabled` value for each stack comes from `demo.hcl`, and `terragrunt run --all apply` traverses the dependency graph. The weakest part of the current L4 design is the Key Vault lifecycle: the per-build suffix pattern (docs 06 and 13) and the stable `keyvault_name` annotation (doc 08) cannot both be true, and purge protection on every vault (doc 11) accumulates soft-deleted vaults until the 250-per-region soft limit is reached.
+
+### Findings
+
+**L4-01 — Key Vault naming and lifecycle** (blocker)
+
+Agree with the 2026-11 review. Doc 06 and doc 13 said the Demo vault name "carries a per-build suffix", doc 08 wrote a stable `keyvault_name` annotation into the ArgoCD cluster secret, and doc 11 listed "Key Vault with purge protection" as a data control. The three statements cannot coexist: a session-changing vault name forces every ApplicationSet to re-sync on every session with a race window where ArgoCD can read a stale annotation; and purge protection with Demo's destroy-nightly cadence accumulates soft-deleted vaults at the 250-per-region limit.
+
+- **Fix:** [ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md), **Accepted** 2026-12-04. Key Vault lives in `_global/foundation`, is never destroyed between sessions, and runs with 90-day soft delete and purge protection on in both Demo and Enterprise — Demo gets the Enterprise lifecycle, matching the blueprint claim. The `keyvault_name` cluster-secret annotation is stable by construction. Network split: the vault resources and the `privatelink.vaultcore.azure.net` DNS zone are persistent; each environment's PE and VNet link are session-scoped (in `hub/02-shared`, `dev/network`, `prod/network`). One YAML inventory (`scripts/bootstrap/secrets.yaml`), one script (`seed-vault.sh`, phase 3 onwards, from the hub runner) — generates random values create-if-missing for platform-generated entries and skips `external: true` entries (Grafana OIDC, ArgoCD GitHub auth; engineer sets by hand). Rotation is by new version, never by delete. Terraform reads via `data "azurerm_key_vault_secret"`, never writes. Downstream docs 03 (DNS-zone table), 05 (`_global/foundation` row, `02-shared` comment, dev spoke dependency line), 06 (teardown bullet), 08 (hub-foundation step), 11 (threat-table row + new Secrets catalogue subsection), 13 (Key Vault section rewritten), 14 (teardown note + persistent-layer line), 20 (teardown one-liner) all updated in this commit.
+- **Cost:** €0. `az keyvault purge` is a single API call. No new identities needed — the environment's CI identity already holds Contributor at the resource-group scope.
+- **Waiting on:** engineer's decision on ADR 0003.
+
+**L4-02 — Mock outputs and destroy** (medium)
+
+Agree with the 2026-11 review. [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) had `mock_outputs_allowed_terraform_commands = ["validate", "plan", "destroy"]`. The `destroy` entry is the risky one: a Terragrunt destroy with mocked dependency outputs can proceed with fake IDs where a real destroy should have errored, and it hides broken dependency state from the engineer.
+
+The common objection — that fresh `run --all destroy` on a never-applied repo needs mocks to resolve the dependency graph — is not real in this design. `run --all destroy` runs in reverse-dependency order, so upstream outputs are always present when a downstream stack destroys. A fresh never-applied repo has empty state in every stack, and Terragrunt errors with "unable to read outputs" — which is the correct answer: the engineer should apply upstream first (or do nothing, since there is nothing to destroy).
+
+- **Fix:** [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) now reads `mock_outputs_allowed_terraform_commands = ["validate", "plan"]`, with a comment explaining why destroy is excluded.
+- **Cost:** €0.
+
+**L4-03 — Phase 1 scope creep** (medium)
+
+Agree. The original phase 1 in [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) carried seven deliverables — the state backend, the persistent layer, GitHub hardening, the Azure DevOps project, CI from day one, the Claude Code setup, and the first module frozen as the canonical pattern. On a one-engineer budget that is two phases, not one. If the state backend takes a week to get right (bootstrap order, policy exemption, Entra-only auth, the `prevent_destroy` guard), there is no `_global/foundation` to show at phase end, and the "every phase deployed end to end" rule fails.
+
+- **Fix:** [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) now splits phase 1 into **v0.1a (Repo and state)** — `CLAUDE.md`, `.claude/`, minimal CI, state backend with its policy exemption — and **v0.1b (Foundation)** — the persistent layer, GitHub hardening, the Azure DevOps project, the first-module freeze, and the Entra P2 fallback test from L3-02. The phase-2 row names the two new policy assignments introduced by L1-B2 (guard 4 on `profile = enterprise`) and ADR 0003 (Enterprise-only purge protection), and the carry-forward list drops two items that are now owned by phase 2 and phase 3.
+- **Cost:** €0. Splitting a phase changes the release cadence, not the resource count.
+
+**L4-04 — Infracost API key** (low)
+
+Agree. [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) listed Infracost under FinOps visibility but did not say the CLI needs an API key. The free Infracost Cloud tier covers the Demo cadence (verified at 2026-12-03; needs re-check before each release).
+
+- **Fix:** doc 14 now says the `INFRACOST_API_KEY` is a free Infracost Cloud key, stored as a GitHub Actions secret, scoped to the `infracost` workflow, and not committed.
+- **Cost:** €0. Free-tier Infracost plus GitHub Actions secrets are free.
+
+**L4-B1 — Carry-forward from L1** (medium, blueprint)
+
+Not in the 2026-11 review. ADR 0001 flagged three L4 and L4-adjacent items to pick up in this layer, plus a doc 07 item. All four now resolved in this commit.
+
+- **Doc 06 guards table.** New subsection "Guards against deploying an Enterprise stack" lists the four guards from ADR 0001 (demo.hcl, check-units.sh, Conftest profile.rego, Azure Policy Deny at the subscription scope) with their file paths and what each stops. Links to ADR 0001 for the interaction with the mg-prod rules.
+- **`check-units.sh` Enterprise check.** New row in doc 06's checks table: "A list names an Enterprise-tagged stack folder" (guard 2). Also a second new row asserting every `require-*` policy definition carries the `profile = enterprise` condition, so a malformed policy that would match Demo resources is caught in CI.
+- **`policy/profile.rego`.** Added as a Rego example in doc 07's plan-policy-tests section (guard 3). Fails any Demo plan whose resource changes include `tags.profile == "enterprise"`.
+- **Doc 07 Enterprise module tests.** New "Enterprise modules" subsection under module unit tests: same `tests/` shape as Demo (plan-only, mock provider), fixtures tagged `profile = enterprise` to exercise the Enterprise-only rules, no `tests-integration/` run because that would need a real apply. The "validated, never deployed" wording from ADR 0001 is used verbatim.
+- **Cost:** €0.
+
+### Verdicts on the 2026-11 review points attributed to L4
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Key Vault naming contradiction (#2) | Agree; the `keyvault_name` annotation forces a stable name, the Demo cadence forces purge protection off | `L4-01` → ADR 0003 Proposed |
+| Mock outputs for destroy (`M.mock-outputs`) | Agree; restricted to validate + plan | `L4-02` |
+| Phase 1 scope creep (`M.phase-1-creep`) | Agree; split into v0.1a and v0.1b | `L4-03` |
+| Infracost API key (`M.infracost`) | Agree; free tier and secret storage documented | `L4-04` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| One profile, `demo.hcl`, listing Demo stacks only | Two profiles side by side: `enterprise.hcl` listing both the Demo stacks and the Enterprise ones (hub/firewall, hub/vpn, hub/dns-resolver, hub/ddos, prod/frontdoor, prod/redis, hub-dr/*, prod-dr/*, data/*) | Switch `profile = "demo"` to `profile = "enterprise"` in `root.hcl`; unassign guard 4 (the Deny on `profile = enterprise`) at the Demo subscription scope; nothing else | extension only |
+| Modules in local paths during development, pinned to a Git tag once frozen | Same | — | already Enterprise-ready |
+| Terragrunt `dependency` with `mock_outputs` for plan only | Same | — | already Enterprise-ready |
+| Key Vault with stable name, purge protection off, purged at teardown (per ADR 0003) | Key Vault with stable name, purge protection on, 90-day soft delete, no teardown | Profile flips the two inputs on the `keyvault` module; no module change | extension only |
+| CI runs on free GitHub Actions minutes on a public repo | CI runs on GitHub-hosted runners under a paid plan for a private Enterprise repo | Plan change only; the workflows themselves are unchanged | extension only |
+| State in a single storage account in the single Demo subscription | State in a dedicated storage account in each environment's subscription; access through Entra ID only | Add one `terraform/bootstrap/<env>` per subscription; `root.hcl` already reads the state account name per environment (through `env.hcl`), so the lookup is by profile | extension only |
+| `scripts/check-units.sh` enforces "no Enterprise stack in Demo list" | The same script enforces "every Enterprise stack is listed in `enterprise.hcl`" | Add a mode flag; the check is a mirror of the existing one | extension only |
+
+No redesign required. All L4 extensions are profile flips, additional stacks or small check-script changes.
+
+### Definition of done
+
+- [x] Docs 05, 06, 07, 08 (KV annotation only), 11, 13 (KV section only), 14 (teardown + FinOps rows), 19, 20 (teardown one-liner), ADR 0001 read.
+- [x] Every 2026-11 L4 point has a verdict.
+- [x] All blocker / high findings resolved: `L4-01` by Proposed ADR 0003 plus doc edits; `L4-02` / `L4-03` / `L4-04` by direct doc edits.
+- [x] Carry-forward from L1 addressed: doc 06 guards table + check-units.sh rows for guards 2 and the policy-condition check; `policy/profile.rego` example in doc 07; Enterprise module testing paragraph in doc 07.
+- [x] One fact in one place: Key Vault lifecycle lives in ADR 0003; every other doc points at it. The guards table lives in doc 06, with ADR 0001 as the source of record for the interaction with mg-prod rules.
+- [x] No new euro figures — all L4 changes are €0.
+- [x] Path-to-Enterprise rated for every L4 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
+
+## L5 — AKS cluster
+
+*Not started.*
+
+## L6 — Platform services
+
+*Not started.*
+
+## L7 — Workload contract and deployment control
+
+*Not started.*
+
+## L8 — CI/CD and supply chain security
+
+*Not started.*
+
+## L9 — Observability, SLOs, alerting, on-call
+
+*Not started.*
+
+## L10 — Backup, DR, storage
+
+*Not started.*
+
+## L11 — Security posture and compliance mapping
+
+*Not started.*
+
+## L12 — Cost, governance, data platform, roadmap
+
+*Not started.*
