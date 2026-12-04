@@ -5,8 +5,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l5-l8`
-- **Current step:** L6 complete. Next: L7 on the same branch.
-- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5 and L6 are on `docs/review-l5-l8`.
+- **Current step:** L7 complete. Next: L8 on the same branch.
+- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5, L6 and L7 are on `docs/review-l5-l8`.
 - **PR status:** PR 1 merged 2026-12-03. PR 2 (`docs/review-l5-l8`) will cover L5–L8; opened after L8.
 
 ## ADRs drafted
@@ -17,6 +17,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 - **ADR 0004 — ArgoCD exec-provider auth to private AKS clusters.** **Accepted** 2026-12-04. `argocd-k8s-auth azure` with Workload Identity federation (`AAD_LOGIN_METHOD=workloadidentity` + the four `AZURE_*` env vars) is the one path for ArgoCD to reach every private spoke API. ArgoCD pinned to v2.12.x. Smoke test `scripts/smoke/argocd-exec.sh` runs at the end of phase 3. Doc 08 cluster-secret-bridge caveat replaced with a pointer at the ADR.
 - **ADR 0005 — Secrets delivery: Secrets Store CSI driver, not External Secrets Operator.** **Accepted** 2026-12-04. Records the choice that was implicit in the design. Reasons: first-party AKS add-on, no long-lived K8s `Secret` by default, pod fails loudly on missing secret, per-workload scope, rotation already designed around CSI. Doc 11 K8s Identity-and-secrets row now links the ADR.
 - **ADR 0006 — ACR stays session-scoped; ghcr.io is the persistent upstream.** **Accepted** 2026-12-04. ACR Premium stays session-scoped (€0.07/hour while a session runs, €0 between). `ghcr.io/<owner>/<repo>` holds the canonical signed-and-attested images for free (public repo). Per-session `after_hook` on `hub/02-shared` uses `oras cp` + `cosign copy` from ghcr.io, not `az acr import` from Docker Hub — no re-signing, no Docker Hub rate limit. Docs 08, 11, 14 updated.
+- **ADR 0007 — Saleor uses a password in Key Vault for PostgreSQL, not Entra ID.** **Accepted** 2026-12-04. Platform default stays Entra ID with Workload Identity; Saleor is the recorded exception because psycopg has no first-class AAD token refresh. `pg-admin-password` sits in Key Vault (ADR 0003), mounted through the Secrets Store CSI driver. Doc 11 phase-4 bullet updated.
+- **ADR 0008 — Saleor migrations and seed data: PreSync hook plus a Blob seed restore.** **Accepted** 2026-12-04. PreSync hook with `hook-weight: "-1"` and `hook-delete-policy: BeforeHookCreation`; dev DB bootstraps from `st-seed-<region>/seed/saleor-<version>.sql.gz`. Expected ~30 seconds per session instead of 4–8 minutes. Doc 10 migrations row updated.
 
 ## Carried forward to later layers
 
@@ -42,8 +44,8 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L6.
+None from L1–L7.
 
 ## ADRs waiting for a decision
 
-ADRs 0001–0006 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.
+ADRs 0001–0008 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.

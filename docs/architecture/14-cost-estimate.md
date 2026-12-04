@@ -1,6 +1,6 @@
 # Azure Platform Cost Estimate (EUR)
 
-Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it and running 10 to 20 interview demos costs roughly **€215–440 in Azure charges**, inside a hard limit of €500, though the top of that range leaves little margin. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,220–7,450 per month running 24/7.
+Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it and running 10 to 20 interview demos costs roughly **€215–440 in Azure charges**, inside a hard limit of €500, though the top of that range leaves little margin. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,260–7,500 per month running 24/7.
 
 ## Assumptions
 
@@ -91,7 +91,7 @@ The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the
 
 | Over about 3 months | Approx. cost |
 | --- | --- |
-| Enterprise design, 24/7 (reference below) | €15,650–22,350 |
+| Enterprise design, 24/7 (reference below) | €15,780–22,500 |
 | Demo build, 24/7 | €2,780–3,540 |
 | **Demo build on demand, as above** | **€215–440** |
 
@@ -126,16 +126,16 @@ This is what a customer pays running the complete design continuously, with ever
 | AKS hub and prod: three zones, on-demand nodes, disks, Standard tier | €1,250–1,800 |
 | AKS dev and QA: spot nodes plus one system node each | €180–320 |
 | PostgreSQL: zone-redundant HA in prod, Burstable in dev and QA, optional read replica | €600–950 |
-| Redis (Azure Managed Redis) | €180–400 (not confirmed) |
+| Redis (Azure Managed Redis, Balanced B10 minimum — Celery needs the non-clustered policy, which is Balanced/MO-only) | €220–450 (Retail Prices API, 26 November 2026; Balanced B10 is ~€215/month, Balanced B20 ~€430/month) |
 | Container Registry, Key Vault, Blob, monitoring storage | €130–230 |
 | Private endpoints, private DNS zones, public IPs | €110–160 |
 | Defender for Containers and backup | €180–360 |
 | Network traffic: egress, peering, firewall processing | €50–270 |
 | Data platform: Fabric F2 with PostgreSQL mirroring, Purview Unified Catalog (Power BI Pro licences extra, outside Azure; see [Data Platform](15-data-platform.md)) | €340–410 |
-| **Total** | **€5,220–7,450** |
+| **Total** | **€5,260–7,500** |
 
-With one-year reservations: about €3,750–5,550 per month. Reservations only suit resources that run all year.
+With one-year reservations: about €3,780–5,580 per month. Reservations only suit resources that run all year.
 
-**Notes:** Azure Firewall is the largest single item: Standard is $1.25 per hour (about €900 per month), Basic is $0.395 per hour (about €290 per month, with a higher per-GB rate and lower throughput), Premium is $1.75 per hour. Defender for Containers is charged per vCore and grows with the clusters. Azure Managed Redis replaces Azure Cache for Redis, which has blocked new instances since 1 October 2026 and retires on 30 September 2028.
+**Notes:** Azure Firewall is the largest single item: Standard is $1.25 per hour (about €900 per month), Basic is $0.395 per hour (about €290 per month, with a higher per-GB rate and lower throughput), Premium is $1.75 per hour. Defender for Containers is charged per vCore and grows with the clusters. Azure Managed Redis replaces Azure Cache for Redis, which has blocked new instances since 1 October 2026 and retires on 30 September 2028. The Managed Redis line uses Balanced B10 as the floor: Celery (Saleor's task queue) does not support Redis Cluster, so the instance must use the non-clustered policy, which is only available on the Balanced and Memory Optimized tiers (see [Workload Contract](10-workload-contract.md) — Data services).
 
 **Price check:** every Demo line in the 24/7 table above was priced in the Azure Pricing Calculator on 26 November 2026 (spot from the Retail Prices API). In the Enterprise table, the Application Gateway for Containers part of the edge row now uses that price; the Front Door Premium part and the other Enterprise rows were not re-priced. Firewall, Front Door, VPN Gateway and the Redis retirement dates were checked against current sources earlier. The data platform row uses West Europe Fabric and Purview prices from the Retail Prices API (26 November 2026). The DNS Private Resolver, reservation discounts and Azure Managed Redis are from memory, and the AKS lines of the Enterprise table (three zones, Standard tier) were not re-priced. The measured cost per session in `docs/cost/sessions.md` replaces the Demo estimates as soon as it exists. Automated remediation is not costed; see [Automated Remediation](16-automated-remediation.md).

@@ -16,11 +16,26 @@ Saleor is the reference workload, not the point of the design. It was chosen bec
 | Runs as non-root with no privileged capabilities | Azure Policy and Kyverno reject anything else |
 | Prometheus metrics endpoint, logs to stdout | kube-prometheus-stack scrapes metrics; Alloy ships stdout to Loki |
 | A Gateway API HTTPRoute for anything served publicly | Ingress is Application Gateway for Containers via Gateway API |
-| Database migrations as a separate step | Run as an ArgoCD PreSync hook Job, never at container start, so several replicas never migrate at once |
+| Database migrations as a separate step | Run as an ArgoCD PreSync hook Job with `hook-weight: "-1"` and `hook-delete-policy: BeforeHookCreation`, never at container start, so several replicas never migrate at once (Saleor-specific migration and seed-data design: [ADR 0008](../adr/0008-saleor-migrations-and-seed-data.md)) |
 
 The platform requires no particular language, framework, build tool, ORM or application server. Image builds normally live in the application's own repository and workflow; the platform's only interface is the resulting image and chart.
 
 **Saleor specifically:** Saleor publishes images but no maintained Helm chart, and there is no application repository in this project. So the platform carries two things for it: the `release-images` workflow, which imports an upstream Saleor tag, scans, signs and attests it like an in-house build, and its own chart in `gitops/workloads/saleor/chart/` (API, Celery worker, Celery beat, dashboard, and the migration Job). Writing that chart is its own epic in phase 4.
+
+### Ingress contract for Django behind AGC (Saleor)
+
+Application Gateway for Containers terminates TLS and forwards to the pod over HTTP with the `X-Forwarded-*` headers. A Django app behind that needs four settings right or the dashboard login returns 403 CSRF:
+
+| Django setting | Value in the Saleor Helm values | Why |
+| --- | --- | --- |
+| `ALLOWED_HOSTS` | The public FQDN plus the in-cluster service name (`saleor-api.saleor.svc`) | Django drops requests whose `Host` header is not listed; the health probe from AGC uses the service name |
+| `CSRF_TRUSTED_ORIGINS` | `https://<public-fqdn>` (scheme included) | Django 4+ requires the scheme-prefixed origin; AGC terminates TLS so the browser-side origin is `https://` while the pod sees HTTP |
+| `SECURE_PROXY_SSL_HEADER` | `("HTTP_X_FORWARDED_PROTO", "https")` | Tells Django the request was HTTPS before AGC decrypted it; otherwise `request.is_secure()` returns False and `SECURE_SSL_REDIRECT` loops |
+| Trusted proxy IPs | The AGC subnet CIDR (from the `ingress` stack output) | So `X-Forwarded-For` is accepted only from the gateway, not spoofable by a pod |
+
+Any Django workload adopting this platform inherits this contract; it is not Saleor-specific but Saleor is the first consumer. The phase-4 smoke test exercises the dashboard login path end to end (TLS, CSRF, static assets) and fails the apply if it returns anything other than 200.
+
+**Static files in the Demo:** the Saleor chart runs `python manage.py collectstatic` in the image build (the `release-images` workflow adds the step), and serves the files from the container with WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware` already in Saleor's middleware list). No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise upgrade (Blob with static website hosting or Front Door, driven by cost and traffic). Baking the files into the image keeps the Demo chart self-contained and keeps the pod startup under 10 seconds.
 
 ## Data services
 
@@ -34,7 +49,7 @@ PostgreSQL Flexible Server is the default and the only engine built now. It is n
 
 Creating the database roles for workload identities is a data-plane call, so the `postgres` stack runs on the hub runner (see [Deployment Workflow](08-deployment-workflow.md)).
 
-In the Enterprise design Redis follows the same contract as Azure Managed Redis. Its default clustering policy needs a cluster-aware client. Celery, which Saleor uses as its task queue, does not support Redis Cluster, so Saleor's instance uses a clustering policy that presents a single endpoint (the non-clustered policy on small SKUs, or Enterprise clustering); check the client and SKU for every new workload. In the Demo build Redis runs in-cluster, deployed by ArgoCD as part of the workload's Helm values, so no Terraform stack is involved.
+In the Enterprise design Redis follows the same contract as Azure Managed Redis. Its default clustering policy needs a cluster-aware client. Celery, which Saleor uses as its task queue, does not support Redis Cluster, so Saleor's instance must use the **non-clustered** (single-endpoint) policy. On Azure Managed Redis the non-clustered policy is only available on the **Balanced** and **Memory Optimized** tiers; the Flash and Compute Optimized tiers are clustered-only. That lifts the Enterprise Redis floor from "small Standard tier" to **Balanced B10 (minimum)** — the cost line in [Cost Estimate](14-cost-estimate.md) reflects this. Check the client and the tier for every new workload. In the Demo build Redis runs in-cluster, deployed by ArgoCD as part of the workload's Helm values, so no Terraform stack is involved and no Managed Redis cost applies.
 
 ### Which engine for which data
 

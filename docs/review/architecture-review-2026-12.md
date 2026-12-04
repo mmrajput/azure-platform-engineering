@@ -60,12 +60,12 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | already resolved by ADR 0003 in L4 |
 | L6-04 | high | L6 | Registry: ACR rebuilt every session mirrors + re-signs images every time (slow, hits Docker Hub limits). Cost-aware fix: ghcr.io as persistent store, `cosign copy`/`oras cp -r` into ACR at session start. **Do not keep ACR Premium running (~€45/mo).** | 2026-11 #19, prompt L6 | **ADR 0006 — Accepted** (docs 08, 11, 14 updated) |
 | L6-05 | blocker | L6 | Hub runner chicken-and-egg on first session: runner image lives in ACR which was just created; write `bootstrap.md` | 2026-11 #4 | fixed in docs (08 runner image source) |
-| L7-01 | blocker | L7 | Saleor + Entra ID DB auth does not work (psycopg has no first-class token refresh); ADR for password-in-Key-Vault; change 11's wording | 2026-11 #7 | open |
-| L7-02 | high | L7 | AGC + Django ingress contract (see L2-03) belongs in doc 10; add dashboard login to phase 4 smoke | 2026-11 #14 | open (cross-ref L2-03) |
-| L7-03 | high | L7 | Saleor migrations as PreSync hook on empty DB every session costs minutes; hook-weight + `BeforeHookCreation`; ADR for seed dataset from Blob | 2026-11 #15 | open |
-| L7-04 | high | L7 | `platform-service-template` and `platform-chart` described as if they exist; mark as planned, add to 19 | 2026-11 #16 | open |
-| L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | open |
-| L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | open |
+| L7-01 | blocker | L7 | Saleor + Entra ID DB auth does not work (psycopg has no first-class token refresh); ADR for password-in-Key-Vault; change 11's wording | 2026-11 #7 | **ADR 0007 — Accepted** (doc 11 updated) |
+| L7-02 | high | L7 | AGC + Django ingress contract (see L2-03) belongs in doc 10; add dashboard login to phase 4 smoke | 2026-11 #14 | fixed in docs (10 Django section + phase-4 smoke test) |
+| L7-03 | high | L7 | Saleor migrations as PreSync hook on empty DB every session costs minutes; hook-weight + `BeforeHookCreation`; ADR for seed dataset from Blob | 2026-11 #15 | **ADR 0008 — Accepted** (doc 10 updated) |
+| L7-04 | high | L7 | `platform-service-template` and `platform-chart` described as if they exist; mark as planned, add to 19 | 2026-11 #16 | fixed in docs (21 status note + 19 phase-4 row) |
+| L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | fixed in docs (10) |
+| L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | fixed in docs (10 + 14 lines and totals) |
 | L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | open |
 | L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | open |
 | L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | open |
@@ -512,7 +512,87 @@ No redesign required. Every L6 extension is a profile flip, a module input flip 
 
 ## L7 — Workload contract and deployment control
 
-*Not started.*
+Docs read: [`10-workload-contract.md`](../architecture/10-workload-contract.md) (whole file), [`11-security.md`](../architecture/11-security.md) (phase-4 passwordless bullet, accepted-risks), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (Blob containers), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Managed Redis line), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) (phase 4), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (golden path and self-service surface).
+
+Session trace: Saleor pods start in phase 4 and need five things that cross the workload/platform line — a database password or a token (L7-01), a Django-behind-AGC settings set that avoids a CSRF 403 at the dashboard login (L7-02), a migration runner that doesn't race replicas and doesn't take 8 minutes on an empty database (L7-03), a chart that depends on a shared base (L7-04 — the base doesn't exist yet), somewhere to serve static files from (L7-05), and a Redis the Celery client can speak to (L7-06). All six are the first time real application concerns touch the platform docs.
+
+### Findings
+
+**L7-01 — Saleor + Entra ID PostgreSQL auth** (blocker)
+
+Agree with the 2026-11 review. Doc 11 said "Saleor may need the password path unless its database settings are adapted; that is a workload decision, not a platform one" — true but unresolved, and a blocker because it means phase 4 cannot start without deciding. The root cause is psycopg (both `psycopg2` and `psycopg[binary]`): the AAD access token is a password-shaped string valid for about one hour, and neither driver has a first-class refresh hook. A sidecar or an upstream patch would make it work; both are outside the scope of a platform that only mirrors Saleor.
+
+- **Fix:** [ADR 0007 — Saleor uses a password in Key Vault for PostgreSQL, not Entra ID](../adr/0007-saleor-postgresql-password-auth.md), **Accepted** 2026-12-04. The platform default stays Entra ID with Workload Identity; Saleor is the recorded exception, using `pg-admin-password` from Key Vault (already in `scripts/bootstrap/secrets.yaml` per ADR 0003), mounted through the Secrets Store CSI driver. Two alternatives (patching Saleor; a pgbouncer-with-token-refresh sidecar) rejected in the ADR with reasons. Doc 11's phase-4 bullet is rewritten: "Passwordless data access, where the driver supports it … Saleor is the one recorded exception today (ADR 0007)".
+- **Cost:** €0. PostgreSQL Flexible Server dual-auth mode is free; Key Vault reads are inside the free grant.
+
+**L7-02 — AGC + Django ingress contract** (high)
+
+Agree. Doc 10 said nothing about the Django-side settings a workload behind AGC needs, and the 2026-11 review walked through how the dashboard login returns 403 CSRF without them. AGC terminates TLS and forwards HTTP with `X-Forwarded-*` headers; Django 4+ refuses `CSRF_TRUSTED_ORIGINS` without the scheme, and `request.is_secure()` returns `False` without `SECURE_PROXY_SSL_HEADER`. Any Django workload on this platform (not just Saleor) hits the same contract.
+
+- **Fix:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) carries a new "Ingress contract for Django behind AGC (Saleor)" subsection naming the four settings (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, trusted-proxy IPs) with their exact values and the reason each one is needed. The phase-4 smoke test is extended to exercise the dashboard login end to end (TLS, CSRF, static assets) and fail the apply if it returns anything other than 200.
+- **Cost:** €0. Doc change and one extra assertion in the smoke test.
+
+**L7-03 — Migrations as PreSync hook plus a Blob seed restore** (high)
+
+Agree with both halves of the 2026-11 review. The hook contract (PreSync, weight `-1`, `BeforeHookCreation`) was implicit in doc 10's one-line "ArgoCD PreSync hook Job"; empty-DB migrations per session were accepted silently and would cost 4–8 minutes of visible session time with the Saleor sample dataset.
+
+- **Fix:** [ADR 0008 — Saleor migrations and seed data: PreSync hook plus a Blob seed restore](../adr/0008-saleor-migrations-and-seed-data.md), **Accepted** 2026-12-04. The hook annotations are explicit, the migrator runs `migrate --check` first and `migrate` only when the check fails, and the dev database bootstraps from `st-seed-<region>/seed/saleor-<version>.sql.gz` in Blob Storage (versioned, private endpoint). Expected end-to-end: about 30 seconds instead of 4–8 minutes per session. A one-time `refresh-seed` workflow rebuilds the seed when Saleor's version bumps. Two alternatives (migrations at container start; seed as a `ConfigMap`) rejected in the ADR with reasons. Doc 10's migrations row now points at the ADR.
+- **Cost:** negligible — the seed container holds a few hundred MB of versioned Blob under €0.10/month.
+
+**L7-04 — `platform-service-template` and `platform-chart` as planned, not built** (high)
+
+Agree. Doc 21 described the scaffold step, the `platform-chart` base, the self-service surface and the dashboard rows as if both artefacts existed; they do not. The Demo currently has one workload (Saleor) and its chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. A hiring manager reading doc 21 could reasonably believe the template is deployable today.
+
+- **Fix:** [`21-developer-experience.md`](../architecture/21-developer-experience.md) now carries a one-paragraph "Status — planned, not built" note under the Scaffold step, says both artefacts land in phase 4 alongside the first consuming service, and marks the two matching rows in the self-service surface table as `(planned, phase 4)`. [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) phase-4 row is rewritten to name both artefacts as phase-4 deliverables alongside ADRs 0007 and 0008 and the Django ingress contract.
+- **Cost:** €0. The work moves into phase 4; no new Azure resource.
+
+**L7-05 — Static files** (medium)
+
+Agree. Doc 10 said nothing about how Saleor serves static files. The honest Demo answer is "bake into the image and serve with WhiteNoise" — already in Saleor's middleware list. No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise upgrade.
+
+- **Fix:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) carries a one-paragraph "Static files in the Demo" note after the ingress contract: the `release-images` workflow runs `collectstatic` in the image build, WhiteNoise serves the files, the Enterprise upgrade path is Blob or Front Door.
+- **Cost:** €0 for the Demo. The static-files path adds a handful of megabytes to the image.
+
+**L7-06 — Celery + Managed Redis: non-clustered policy only on Balanced/MO** (medium)
+
+Agree. Doc 10 said "the non-clustered policy on small SKUs" — incorrect. Non-clustered is only available on the Balanced and Memory Optimized tiers of Azure Managed Redis; Flash and Compute Optimized are clustered-only. That lifts the Enterprise Redis floor from "small Standard tier" to Balanced B10 (minimum). The price line in doc 14 (`€180–400 (not confirmed)`) was understating.
+
+- **Fix:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) rewrites the Redis paragraph: non-clustered is Balanced/MO-only, Flash and CO are clustered-only, the Enterprise floor is Balanced B10. [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) rewrites the Managed Redis line to `€220–450` (Balanced B10 ~€215/mo, Balanced B20 ~€430/mo; Retail Prices API, 26 November 2026) and the Enterprise total moves from `€5,220–7,450` to `€5,260–7,500`. The over-about-3-months table and the header line are updated to match.
+- **Cost:** +€40–50/month on the Enterprise total; €0 on the Demo (in-cluster Redis).
+
+### Verdicts on the 2026-11 review points attributed to L7
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Saleor + Entra ID DB auth (psycopg has no token refresh) (#7) | Agree | `L7-01` → ADR 0007 **Accepted** |
+| AGC + Django ingress contract (#14) | Agree | `L7-02` |
+| Saleor migrations and seed dataset (#15) | Agree | `L7-03` → ADR 0008 **Accepted** |
+| `platform-service-template` and `platform-chart` as planned (#16) | Agree | `L7-04` |
+| Static files for Saleor in Demo (`M.static`) | Agree | `L7-05` |
+| Celery + Managed Redis tier and price (`M.redis`) | Agree | `L7-06` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Saleor uses a password in Key Vault (ADR 0007) | Same, until Saleor upstream or a sidecar supports AAD refresh; then Workload Identity like every other workload | Flip Helm value; drop the `SecretProviderClass` entry for the password | extension only (Saleor-specific) |
+| Django ingress contract in Helm values (ADR-less; lives in doc 10) | Same, plus Front Door origin lock (`X-Azure-FDID` check) in front of AGC | Add `ALLOWED_HOSTS` entries for the Front Door host; the ingress stack adds the FDID check; see `03-networking.md` | extension only |
+| Dev database seeded from Blob per session (ADR 0008) | Dev and QA seeded; prod bootstraps from a real restore drill (not the seed) | Flip `use_seed = false` in the prod Helm values | extension only |
+| `platform-service-template` and `platform-chart` planned for phase 4 | Same two artefacts; one shared across many teams' service repositories | Promote the chart to a Helm registry; the template repo is already shared from phase 4 | extension only |
+| Saleor static files baked into the image with WhiteNoise | Blob with static website hosting, served through Front Door's CDN | Switch to `django-storages` with the Azure backend; add a Blob container to the storage module; Front Door routes `/static/*` to Blob | extension only |
+| In-cluster Redis for Celery (Demo) | Azure Managed Redis, Balanced B10 minimum, non-clustered policy, private endpoint, Entra ID auth | Add a `redis` module to the storage stack; flip the Helm value from in-cluster to Managed Redis; match the Celery broker URL to the single endpoint | extension only |
+
+No redesign required. All L7 extensions are Helm values, module adds or chart dependency changes.
+
+### Definition of done
+
+- [x] Docs 10 (whole file), 11 (phase-4 bullet), 13 (seed container referenced), 14 (Managed Redis line and totals), 19 (phase 4 row), 21 (golden path + self-service surface) read.
+- [x] Every 2026-11 L7 point has a verdict.
+- [x] All blocker / high findings resolved: `L7-01` by ADR 0007; `L7-02` by doc 10 edit; `L7-03` by ADR 0008; `L7-04` by docs 19 + 21 edits. Medium findings `L7-05` and `L7-06` by direct doc edits.
+- [x] One fact in one place: Saleor PostgreSQL password path in ADR 0007 (doc 11 points at it); migration and seed design in ADR 0008 (doc 10 points at it); Django-behind-AGC settings in doc 10 (phase-4 smoke test references it); Managed Redis tier floor in doc 10 (doc 14 references it).
+- [x] Every euro figure added has a source and date: Balanced B10 ~€215/month and Balanced B20 ~€430/month from the Retail Prices API on 26 November 2026; Enterprise total moves to €5,260–7,500; Demo Redis is €0 (in-cluster).
+- [x] Path-to-Enterprise rated for every L7 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L8 — CI/CD and supply chain security
 
