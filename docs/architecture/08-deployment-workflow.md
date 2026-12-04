@@ -206,12 +206,25 @@ The profile reaches Kubernetes the same way: the cluster secret carries `profile
 
 The Azure Policy add-on allows images from ACR only, from the moment a cluster exists, but ArgoCD and every add-on are published on quay.io, ghcr.io and Docker Hub. `gitops/images.lock` lists every third-party image by digest. ACR itself stays session-scoped; the canonical signed-and-attested copy lives in `ghcr.io/<owner>/<repo>` (free for a public repository) and the `after_hook` on `hub/02-shared` copies from ghcr.io into the session ACR with `oras cp -r` and `cosign copy` — no Docker Hub pull per session, no re-signing, signatures travel with the image. The full rationale, the flow and why ACR is not moved to the persistent layer are in [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md). System namespaces are excluded from the policy, because AKS's own components come from mcr.microsoft.com. Mirroring by digest also brings roadmap item 4, air-gapped delivery, most of the way.
 
+### Kyverno enforcement scope: workloads versus platform
+
+The "signed from the first pod" claim earlier drafts carried was wrong — upstream platform images (ArgoCD, Kyverno, cert-manager, the ALB controller, Alloy, kube-prometheus-stack) are published by their projects and are not signed by *this* platform's `release-images` workflow, so a cluster-wide "verify our signature" rule would block every add-on from starting. Two scopes instead, enforced by namespace selectors on the Kyverno policies:
+
+| Namespace set | Rule | Applies to |
+| --- | --- | --- |
+| **Workload namespaces** (`saleor`, and any future workload under `gitops/workloads/`) | Image from ACR by digest **and** keyless Cosign signature from `https://token.actions.githubusercontent.com` with our `release-images` subject **and** SBOM attestation **and** SLSA provenance attestation | In-house images built and signed by our pipeline |
+| **Platform namespaces** (`argocd`, `kyverno`, `cert-manager`, `azure-alb-system`, `monitoring`, `alloy`, plus every `kube-*` and `gatekeeper-system`) | Image from ACR by digest only | Upstream platform images, mirrored by digest from ghcr.io — our pipeline does not re-sign them |
+
+Both scopes are enforced by Kyverno `ClusterPolicy` objects with explicit `match.any[].resources.namespaceSelector` blocks; platform namespaces carry the label `platform.io/trust: upstream`, workload namespaces carry `platform.io/trust: workload`. A namespace created without either label matches neither policy and is rejected by a third Kyverno policy, so the "default" is "no admission" rather than "silently workload".
+
+Upstream Sigstore signatures (where a project does publish one — e.g. ArgoCD, Kyverno) can be verified as a *stronger* platform-namespace rule in a later phase; today the Demo trusts the digest mirror, because `oras cp` preserves it from the pipeline-authored `gitops/images.lock` through ghcr.io into the session ACR.
+
 ### Ordering between applications
 
 Sync waves order resources inside one Application. They do not order the separate Applications an ApplicationSet generates, so on a fresh cluster the add-ons and workloads start at roughly the same time. The platform handles this in three ways:
 
 - **Everything tolerates missing dependencies.** Retries with backoff and `SkipDryRunOnMissingResource` let an Application whose CRDs are not installed yet wait and try again instead of failing for good.
-- **The security baseline does not depend on order.** Kyverno may become ready after the first workload. The Azure Policy add-on for AKS enforces the baseline from the moment the cluster exists (images from ACR only, no privileged containers), and Kyverno adds signature verification once it is running.
+- **The security baseline does not depend on order.** Kyverno may become ready after the first workload. The Azure Policy add-on for AKS enforces the baseline from the moment the cluster exists (images from ACR only, no privileged containers, Pod Security Standards), and Kyverno adds *workload-namespace* signature and attestation verification once it is running. The scope split is spelled out in the next subsection.
 - **Strict ordering, if ever needed,** uses ApplicationSet progressive syncs. Check the feature's status in the pinned ArgoCD version before relying on it.
 
 ## Bootstrap order for a fresh session

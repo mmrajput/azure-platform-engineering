@@ -54,11 +54,11 @@ The 4C model: Cloud, Cluster, Container, Code, each inside the one before.
 | Layer | Protects against | Controls in this design |
 | --- | --- | --- |
 | Cluster access | Anyone reaching or controlling the API server | Private API server; Entra ID with Azure RBAC for Kubernetes; local accounts disabled; SSH to nodes disabled; automatic upgrades |
-| Admission | Insecure or untrusted workloads being created | Azure Policy add-on (baseline from the moment the cluster exists); Kyverno with Pod Security Standards "restricted" plus extra rules, allowed registry, signature and attestation checks |
+| Admission | Insecure or untrusted workloads being created | Azure Policy add-on (baseline from the moment the cluster exists, images from ACR only, no privileged containers, Pod Security Standards); Kyverno with "restricted" plus extra rules, allowed registry, and — **for workload namespaces only** — signature and attestation checks (platform namespaces require ACR + digest, upstream images are not re-signed by our pipeline; scope split in [Deployment Workflow](08-deployment-workflow.md) — Kyverno enforcement scope) |
 | Network | A compromised pod reaching everything | Default-deny NetworkPolicy in every namespace, enforced by Cilium at L3/L4 (`networking.k8s.io/v1`); egress only through the NAT Gateway (the firewall in the Enterprise design). **No L7 or FQDN policies in-cluster:** the managed Azure CNI powered by Cilium does not expose those, see [Overview](01-overview.md) — Cilium on AKS; L7 controls sit at AGC and Kyverno, and FQDN egress is an Enterprise concern handled by Azure Firewall |
 | Workload | A container taking over its node | Non-root, all capabilities dropped, seccomp `RuntimeDefault` (all part of "restricted"); plus a read-only root filesystem and resource limits |
 | Identity and secrets | Stolen credentials, over-privileged pods | Workload Identity per application; no automatically mounted ServiceAccount tokens; secrets from Key Vault through the Secrets Store CSI driver (not External Secrets Operator — see [ADR 0005](../adr/0005-secrets-delivery-csi-not-eso.md)); Entra ID sign-in to PostgreSQL and Redis where the workload supports it |
-| Supply chain | Malicious or vulnerable images | Images only from ACR by digest; Trivy scan, keyless Cosign signature, SBOM and build provenance attestation, all verified by Kyverno at admission for workload namespaces |
+| Supply chain | Malicious or vulnerable images | Every image from ACR by digest (Azure Policy); workload images additionally verified by Kyverno for keyless Cosign signature, SBOM and build-provenance attestation; platform images are mirrored by digest only. Scope split in [Deployment Workflow](08-deployment-workflow.md) — Kyverno enforcement scope |
 | Runtime detection | Shells, crypto miners, unexpected processes | Defender for Containers runtime sensor in demonstration sessions |
 | GitOps control plane | ArgoCD used to deploy anything anywhere | Entra ID SSO, local admin disabled, AppProjects restricting repositories and destinations, no ingress, management cluster as the most protected system |
 
@@ -179,7 +179,7 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 - Every OIDC federated credential is scoped to one repository and one environment.
 - Every namespace has a default-deny NetworkPolicy; every pod meets Pod Security Standards "restricted" plus the extra rules, or has a documented exception in Git.
 - Workloads reach Azure data services with their managed identity; a password exists only with an ADR.
-- Images run only from ACR by digest; workload images only if Kyverno verifies their signature, SBOM and provenance.
+- Images run only from ACR by digest; workload images only if Kyverno verifies their signature, SBOM and provenance. Platform images are trusted by digest (upstream signatures are a later phase).
 - The Terraform state account accepts Entra ID authentication only.
 - ArgoCD has no local admin and no ingress, and every application belongs to an AppProject that limits where it can deploy.
 - Nothing an automated agent reads decides what it does; actions pass a policy check outside the model.

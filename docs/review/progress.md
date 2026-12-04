@@ -5,9 +5,9 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l5-l8`
-- **Current step:** L7 complete. Next: L8 on the same branch.
-- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5, L6 and L7 are on `docs/review-l5-l8`.
-- **PR status:** PR 1 merged 2026-12-03. PR 2 (`docs/review-l5-l8`) will cover L5–L8; opened after L8.
+- **Current step:** L8 complete. Next: open PR 2 (`docs/review-l5-l8`), then start a fresh branch `docs/review-l9-l12` from `main` after PR 2 merges.
+- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 are on `docs/review-l5-l8`.
+- **PR status:** PR 1 merged 2026-12-03. PR 2 (`docs/review-l5-l8`) covers L5–L8 and is ready to open.
 
 ## ADRs drafted
 
@@ -44,7 +44,7 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L7.
+None from L1–L8.
 
 ## ADRs waiting for a decision
 

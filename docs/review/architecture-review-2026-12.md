@@ -66,7 +66,7 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L7-04 | high | L7 | `platform-service-template` and `platform-chart` described as if they exist; mark as planned, add to 19 | 2026-11 #16 | fixed in docs (21 status note + 19 phase-4 row) |
 | L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | fixed in docs (10) |
 | L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | fixed in docs (10 + 14 lines and totals) |
-| L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | open |
+| L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | fixed in docs (08 new scope subsection + 11 admission/supply-chain rows) |
 | L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | open |
 | L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | open |
 | L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | open |
@@ -596,7 +596,45 @@ No redesign required. All L7 extensions are Helm values, module adds or chart de
 
 ## L8 — CI/CD and supply chain security
 
-*Not started.*
+Docs read: [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Images from ACR only", "Ordering between applications"), [`11-security.md`](../architecture/11-security.md) (Kubernetes admission row, supply-chain row, phase 4 bullets), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (workload-only scope line).
+
+Session trace: a cluster is created, the Azure Policy add-on starts enforcing "images from ACR only" from the first pod, ArgoCD syncs the add-ons (cert-manager, Kyverno, the ALB controller, Alloy, kube-prometheus-stack) using **upstream** images mirrored into ACR by digest, Kyverno then comes up and starts enforcing *its* rules on *workload* pods. One L8 finding — the "signed-only from the first pod" claim earlier drafts carried — would break that trace: upstream platform images are not signed by this platform's `release-images` workflow, so a cluster-wide Kyverno signature policy would block every add-on from starting.
+
+### Findings
+
+**L8-01 — Kyverno enforcement scope: workloads versus platform** (blocker)
+
+Agree with the 2026-11 review. Doc 20 line 64 already had the correct scope ("Kyverno enforces signed images from ACR only for workload namespaces; platform namespaces require ACR and a digest"), but docs 08 and 11 implied a cluster-wide "signed by our pipeline" rule — which is impossible for upstream platform images that this platform only mirrors by digest. The three claims that needed rewording were doc 08's "Kyverno adds signature verification once it is running", doc 11's admission row, and doc 11's supply-chain row.
+
+- **Fix:** [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) now carries a new "Kyverno enforcement scope: workloads versus platform" subsection right after "Images from ACR only", with a two-row table naming the exempt platform namespaces (`argocd`, `kyverno`, `cert-manager`, `azure-alb-system`, `monitoring`, `alloy`, plus every `kube-*` and `gatekeeper-system`). Policy selection is by namespace label (`platform.io/trust: upstream` for platform, `platform.io/trust: workload` for workload); a namespace created without either label is rejected by a third Kyverno policy, so the default is "no admission" rather than "silently workload". The "Ordering between applications" bullet is rewritten to say Kyverno adds *workload-namespace* verification once it is running, pointing at the new subsection. Doc 11's Admission row and Supply-chain row both say "workload namespaces only" and point at doc 08. Doc 11's "Rules" bullet also records that platform images are trusted by digest, with upstream Sigstore signatures as a later phase.
+- **Cost:** €0. Doc change plus one additional Kyverno `ClusterPolicy` object (the "no label, no admission" guard); CI minutes already free.
+
+### Verdicts on the 2026-11 review points attributed to L8
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Kyverno "signed-only from the first pod" is impossible for upstream platform images (#8) | Agree | `L8-01` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Kyverno workload policy: ACR digest + Cosign signature + SBOM + SLSA provenance, keyless with GitHub OIDC | Same, plus a customer-held notary root (Notary v2 / Ratify) as a second allowed issuer | Add the notary signature step to `release-images`; Kyverno policy adds the customer trust root as an additional required issuer | extension only |
+| Kyverno platform policy: ACR digest only | Same **plus upstream Sigstore verification** for the projects that publish signatures (ArgoCD, Kyverno itself, cert-manager) — rule tightens from "digest only" to "digest + upstream signature" | Kyverno `verifyImages` block per upstream issuer (Fulcio, the project's keyless identity); staged per add-on so an un-signed upstream bump is caught | extension only |
+| Label-driven scope: `platform.io/trust: upstream` / `workload` | Same, plus a fourth tier `platform.io/trust: customer` for customer-supplied private registries | New label value plus a matching `ClusterPolicy`; existing tiers unchanged | extension only |
+| Mirror signatures travel with the digest via `cosign copy` (per [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md)) | Same | — | already Enterprise-ready |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 08 (Images from ACR only, Ordering between applications), 11 (admission row, supply-chain row, rules bullet), 20 (workload-only scope line) read.
+- [x] Every 2026-11 L8 point has a verdict.
+- [x] The one blocker finding resolved by direct doc edits (no ADR — the decision is a scope correction, not a trade-off between options).
+- [x] One fact in one place: the scope split lives in doc 08's new subsection; doc 11 points at it from the admission and supply-chain rows; doc 20's one-line summary already matched.
+- [x] No new euro figures; L8 adds no Azure cost.
+- [x] Path-to-Enterprise rated for every L8 shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L9 — Observability, SLOs, alerting, on-call
 
