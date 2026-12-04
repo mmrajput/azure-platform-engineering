@@ -5,8 +5,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l5-l8`
-- **Current step:** L5 complete. Next: L6 on the same branch.
-- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5 is the HEAD commit on `docs/review-l5-l8`.
+- **Current step:** L6 complete. Next: L7 on the same branch.
+- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5 and L6 are on `docs/review-l5-l8`.
 - **PR status:** PR 1 merged 2026-12-03. PR 2 (`docs/review-l5-l8`) will cover L5–L8; opened after L8.
 
 ## ADRs drafted
@@ -14,6 +14,9 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 - **ADR 0001 — Enterprise modules in the repository.** Accepted 2026-12-03. Doc 06 guards table, doc 07 Enterprise module tests, doc 19 Enterprise-authored-alongside-Demo line all landed in L4.
 - **ADR 0002 — Prod approval gate for an engineer.** **Accepted** 2026-12-03: no approval gate on the prod environment; the PR review on `main` is the one real checkpoint. Rationale: in the portfolio / small-consultancy / small-company contexts this platform targets, one engineer owns the infrastructure end to end; a second GitHub account they also own is a speed bump without a second brain. Required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06, 11 updated.
 - **ADR 0003 — Key Vault in the persistent layer.** **Accepted** 2026-12-04 (superseding a 2026-12-03 draft of a session-scoped vault with `az keyvault purge` at teardown). Key Vault lives in `_global/foundation`, purge protection on everywhere, PEs session-scoped in hub/02-shared + dev/network + prod/network. `scripts/bootstrap/secrets.yaml` is the single inventory; `seed-vault.sh` (phase 3, from the hub runner) generates platform-generated secrets create-if-missing and skips `external: true` entries. Rotation by new version. Downstream docs 03, 05, 06, 08, 11, 13, 14, 20 updated.
+- **ADR 0004 — ArgoCD exec-provider auth to private AKS clusters.** **Accepted** 2026-12-04. `argocd-k8s-auth azure` with Workload Identity federation (`AAD_LOGIN_METHOD=workloadidentity` + the four `AZURE_*` env vars) is the one path for ArgoCD to reach every private spoke API. ArgoCD pinned to v2.12.x. Smoke test `scripts/smoke/argocd-exec.sh` runs at the end of phase 3. Doc 08 cluster-secret-bridge caveat replaced with a pointer at the ADR.
+- **ADR 0005 — Secrets delivery: Secrets Store CSI driver, not External Secrets Operator.** **Accepted** 2026-12-04. Records the choice that was implicit in the design. Reasons: first-party AKS add-on, no long-lived K8s `Secret` by default, pod fails loudly on missing secret, per-workload scope, rotation already designed around CSI. Doc 11 K8s Identity-and-secrets row now links the ADR.
+- **ADR 0006 — ACR stays session-scoped; ghcr.io is the persistent upstream.** **Accepted** 2026-12-04. ACR Premium stays session-scoped (€0.07/hour while a session runs, €0 between). `ghcr.io/<owner>/<repo>` holds the canonical signed-and-attested images for free (public repo). Per-session `after_hook` on `hub/02-shared` uses `oras cp` + `cosign copy` from ghcr.io, not `az acr import` from Docker Hub — no re-signing, no Docker Hub rate limit. Docs 08, 11, 14 updated.
 
 ## Carried forward to later layers
 
@@ -39,8 +42,8 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L5.
+None from L1–L6.
 
 ## ADRs waiting for a decision
 
-ADRs 0001, 0002 and 0003 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.
+ADRs 0001–0006 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.

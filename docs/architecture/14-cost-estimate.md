@@ -71,7 +71,7 @@ The largest lines are the two Application Gateway for Containers instances (the 
 
 **Identity licence:** PIM and Conditional Access need Microsoft Entra ID P2, about $9 per user per month (US list price, annual commitment). PIM approval needs a second admin identity, so keeping PIM after the free trial means two licences, about $18 a month. The plan is the free P2 trial during phase 2, then either the licences or the free fallback described in [Security](11-security.md). It is billed outside Azure and not included in the figures here.
 
-**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free. The three Key Vaults ([ADR 0003](../adr/0003-persistent-key-vault.md)) bill per operation, not per hour; idle between sessions they add close to €0.
+**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free. The three Key Vaults ([ADR 0003](../adr/0003-persistent-key-vault.md)) bill per operation, not per hour; idle between sessions they add close to €0. `ghcr.io/<owner>/<repo>` holds the canonical signed-and-attested images between sessions ([ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md)); storage and bandwidth are free for a public repository.
 
 ## Scenarios
 

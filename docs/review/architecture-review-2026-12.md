@@ -55,11 +55,11 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | fixed in docs (04 + 05 + 20) |
 | L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | fixed in docs (06 + 14) |
 | L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | fixed in docs (01 + 11) |
-| L6-01 | high | L6 | ArgoCD `argocd-k8s-auth azure` exec-provider auth to private AKS unresolved; write ADR with exact config before phase 3 | 2026-11 #11 | open |
-| L6-02 | medium | L6 | Secrets layer list says Key Vault + ESO, docs use the Secrets Store CSI driver — write ADR comparing the two, do not switch yet | prompt L6 | open |
-| L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | open |
-| L6-04 | high | L6 | Registry: ACR rebuilt every session mirrors + re-signs images every time (slow, hits Docker Hub limits). Cost-aware fix: ghcr.io as persistent store, `cosign copy`/`oras cp -r` into ACR at session start. **Do not keep ACR Premium running (~€45/mo).** | 2026-11 #19, prompt L6 | open |
-| L6-05 | blocker | L6 | Hub runner chicken-and-egg on first session: runner image lives in ACR which was just created; write `bootstrap.md` | 2026-11 #4 | open |
+| L6-01 | high | L6 | ArgoCD `argocd-k8s-auth azure` exec-provider auth to private AKS unresolved; write ADR with exact config before phase 3 | 2026-11 #11 | **ADR 0004 — Accepted** (doc 08 updated) |
+| L6-02 | medium | L6 | Secrets layer list says Key Vault + ESO, docs use the Secrets Store CSI driver — write ADR comparing the two, do not switch yet | prompt L6 | **ADR 0005 — Accepted** (doc 11 updated) |
+| L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | already resolved by ADR 0003 in L4 |
+| L6-04 | high | L6 | Registry: ACR rebuilt every session mirrors + re-signs images every time (slow, hits Docker Hub limits). Cost-aware fix: ghcr.io as persistent store, `cosign copy`/`oras cp -r` into ACR at session start. **Do not keep ACR Premium running (~€45/mo).** | 2026-11 #19, prompt L6 | **ADR 0006 — Accepted** (docs 08, 11, 14 updated) |
+| L6-05 | blocker | L6 | Hub runner chicken-and-egg on first session: runner image lives in ACR which was just created; write `bootstrap.md` | 2026-11 #4 | fixed in docs (08 runner image source) |
 | L7-01 | blocker | L7 | Saleor + Entra ID DB auth does not work (psycopg has no first-class token refresh); ADR for password-in-Key-Vault; change 11's wording | 2026-11 #7 | open |
 | L7-02 | high | L7 | AGC + Django ingress contract (see L2-03) belongs in doc 10; add dashboard login to phase 4 smoke | 2026-11 #14 | open (cross-ref L2-03) |
 | L7-03 | high | L7 | Saleor migrations as PreSync hook on empty DB every session costs minutes; hook-weight + `BeforeHookCreation`; ADR for seed dataset from Blob | 2026-11 #15 | open |
@@ -440,7 +440,75 @@ Two shortcuts (zones and `outbound_type`) need a cluster rebuild from code to re
 
 ## L6 — Platform services
 
-*Not started.*
+Docs read: [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (whole file, especially the cluster-secret bridge, Images from ACR only, and Where each job runs), [`11-security.md`](../architecture/11-security.md) (Identity and secrets row, Supply chain row, phase 3 "Images from ACR only"), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (Key Vault DR section), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR Premium line, persistent-layer paragraph), ADR 0003 (persistent Key Vault), `bootstrap.md`.
+
+Session trace: `hub/02-shared` creates ACR + the hub runner Container App in one Terragrunt apply. The runner must be able to run jobs on the hub subnet (private AKS, PE Key Vault, PE PostgreSQL), which means the Container App needs a container image, and the image can't live in the ACR the same apply is creating. ArgoCD on the mgmt cluster then has to authenticate to every spoke's private API with its own identity — the exec-provider stanza — and workloads on those spokes have to read secrets from Key Vault. Three problems here: how the runner starts (L6-05), how ArgoCD authenticates (L6-01), and how secrets land in pods (L6-02). ACR lifecycle is the fourth question (L6-04). Key Vault lifecycle (L6-03) was already answered in L4.
+
+### Findings
+
+**L6-01 — ArgoCD exec-provider auth to private AKS** (high)
+
+Agree with the 2026-11 review. Doc 08 already carried the `execProviderConfig` shape (`argocd-k8s-auth azure`), but no `AZURE_*` env vars were spelled out, no ArgoCD version was pinned, and the review's caveat "Check the configuration against the pinned ArgoCD version before relying on it" was the only safety net. Without the env vars, `argocd-k8s-auth` reads from the pod's environment, which in a Workload Identity setup means `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_FEDERATED_TOKEN_FILE` must be set — and the ServiceAccount must carry `azure.workload.identity/use: "true"`. Any of those missing and the exec-provider fails at the first spoke reconciliation, after ArgoCD has already started: a silent failure mode that only shows up when the first Application syncs.
+
+- **Fix:** [ADR 0004 — ArgoCD exec-provider auth to private AKS clusters](../adr/0004-argocd-exec-provider-auth.md), **Accepted** 2026-12-04. The exact stanza (every `AZURE_*` env var, the ServiceAccount annotations, the projected-token path, the role assignment on the spoke) lives in the ADR. ArgoCD pinned to **v2.12.x**. A smoke test (`scripts/smoke/argocd-exec.sh`) runs at the end of phase 3 and fails the phase if the exec-provider can't exchange a token. The four alternatives (local accounts, SP + secret in KV, `kubelogin` modes) are rejected in the ADR with reasons. Doc 08's one-line caveat is rewritten to point at the ADR; the cluster-secret code example is unchanged (the JSON stanza is already correct) but the ADR is now the single source of truth.
+- **Cost:** €0. Managed identities and federated credentials are free.
+
+**L6-02 — Secrets Store CSI driver, not External Secrets Operator** (medium)
+
+Agree the question needs recording, disagree that the docs still contradict themselves — they have already converged on the Secrets Store CSI driver (docs 08, 11 and ADR 0003 all say so; no architecture doc mentions ESO). The finding is still "medium" because the *decision* was never written down, so every future reviewer re-opens the question.
+
+- **Fix:** [ADR 0005 — Secrets delivery: Secrets Store CSI driver, not External Secrets Operator](../adr/0005-secrets-delivery-csi-not-eso.md), **Accepted** 2026-12-04. Records *why* CSI wins for this platform (first-party AKS add-on, no long-lived Kubernetes `Secret` by default, pod fails loudly on missing secret, per-workload scope, rotation already designed around it) and where ESO would win (none of those cases apply here). Reversible: a later switch to ESO is a Helm install plus a per-workload CR rewrite, no Azure change. Doc 11's K8s Identity-and-secrets row now carries a one-line pointer at the ADR.
+- **Cost:** €0. The AKS add-on is free.
+
+**L6-03 — Key Vault lifecycle** (high — already resolved in L4)
+
+Already resolved by ADR 0003 — see L4. Key Vault moved into `_global/foundation`, names are stable, soft-deleted vaults don't accumulate because vaults are never destroyed in the first place, purge protection stays on in both Demo and Enterprise. The 2026-11 review's "cheaper Demo option" turned out to be "don't destroy them at all, they're free when idle". No L6 action.
+
+**L6-04 — ACR cost and mirror cadence** (high)
+
+Agree with the 2026-11 review that both symptoms are real (per-session Docker Hub pulls are slow and rate-limited; a persistent ACR Premium would blow the €500 budget), disagree with the implied binary. The fix is a third path: **ACR stays session-scoped; a free, persistent, signed-and-attested canonical copy lives in `ghcr.io/<owner>/<repo>`; the per-session hook copies from ghcr.io, not Docker Hub, using `oras cp` and `cosign copy`**. AKS still pulls only from ACR; the Azure Policy "images from ACR only" rule is untouched. Signatures travel with the image digest, so no re-signing happens per session.
+
+- **Fix:** [ADR 0006 — ACR stays session-scoped; ghcr.io is the persistent upstream](../adr/0006-acr-session-scoped-ghcr-upstream.md), **Accepted** 2026-12-04. The five alternatives (keep Docker Hub as upstream; move ACR to persistent; split ACR tier; point AKS at ghcr.io; use ACR Connected Registry) are rejected in the ADR with reasons. The flow diagram shows ghcr.io as the once-per-upstream-tag signed store and ACR as the session-scoped rehydration target. Doc 08's "Images from ACR only" paragraph and the "Signing is keyless" bullet now describe the ghcr.io→ACR copy path; doc 11's phase-3 "Images from ACR only" row names the ADR; doc 14's persistent-layer paragraph records that ghcr.io adds €0.
+- **Cost:** net €0. ACR Premium stays at €0.07/hour session-scoped; ghcr.io is free for the public repository; the `release-images` workflow adds about 2 minutes of free-tier GitHub Actions time per upstream release.
+
+**L6-05 — Hub runner chicken-and-egg on first session** (blocker)
+
+Agree with the 2026-11 review. The 2026-11 fix proposal ("Host runner image in ghcr/mcr for bootstrap") turns out to be the simplest answer, and the docs now carry it: the hub runner's Container App pulls `ghcr.io/actions/actions-runner:<digest>` directly on first creation. Container Apps is not subject to the AKS "images from ACR only" Azure Policy (that policy scopes to AKS clusters), so pulling from a public registry is allowed. This means `hub/02-shared` can create the runner in the same apply that creates ACR, without the runner needing to exist to populate ACR first. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity (per ADR 0006), but no resource depends on that mirror in the Demo.
+
+- **Fix:** [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) "Where each job runs" now carries a bullet "Runner image source — breaks the first-session chicken-and-egg" naming the ghcr.io digest, the reason Container Apps is outside the ACR-only policy scope, and the air-gapped mirror. No bootstrap.md change — L6-05 is a per-session problem (every session rebuilds ACR + the runner), not a phase-1 bootstrap problem.
+- **Cost:** €0. Public ghcr.io pull; the runner was already an Azure Container Apps job in the original design.
+
+### Verdicts on the 2026-11 review points attributed to L6
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| ArgoCD `argocd-k8s-auth azure` exec-provider auth (#11) | Agree; needs an ADR | `L6-01` → ADR 0004 **Accepted** |
+| Secrets layer list contradicts itself: KV+ESO vs Secrets Store CSI driver (prompt L6) | Already converged on CSI; needs the decision written down | `L6-02` → ADR 0005 **Accepted** |
+| Key Vault lifecycle (prompt L6) | Already resolved | ADR 0003 in L4 |
+| Registry rebuilt every session, Docker Hub rate limits, don't keep ACR Premium running (#19, prompt L6) | Agree with both symptoms; disagree with the binary — third path via ghcr.io as persistent upstream | `L6-04` → ADR 0006 **Accepted** |
+| Hub runner chicken-and-egg on first session (#4) | Agree; fixed by sourcing the runner image from ghcr.io by digest | `L6-05` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Session-scoped ACR Premium, rehydrated from ghcr.io each session | Persistent ACR Premium with geo-replication, PE in every region, trust policies, Connected Registry at remote sites | Move the `acr` stack from `hub/02-shared` to `_global/foundation` with `prevent_destroy`; add geo-replication inputs; the ghcr.io copy path becomes a one-time load instead of a per-session hook | extension only |
+| ArgoCD workload identity exec-provider via `argocd-k8s-auth azure` (ADR 0004) | Same | — | already Enterprise-ready |
+| Secrets Store CSI driver with Workload Identity per workload (ADR 0005) | Same, plus the CSI driver's rotation-reconciler on every cluster (requires `enable-secret-rotation: "true"`) and per-secret role assignments instead of KV access policies | Flip `enable-secret-rotation = true` in the `aks` module's `key_vault_secrets_provider` block; switch the vault from access policies to Azure RBAC role assignments (profile-driven) | extension only |
+| `hub/02-shared` ACR + runner Container App, session-scoped | Persistent hub runner scale-set or VMSS inside the hub VNet, image from persistent ACR | Replace the Container App resource with a VMSS-backed runner module; image source flips from ghcr.io to persistent ACR | extension only |
+| One signing identity (`mi-ci-release`) using the GitHub OIDC issuer for keyless Cosign | Same, plus notarisation against a customer-held trust root | Add a notary-v2 signing step to the `release-images` workflow; Kyverno policy adds the customer trust root as an allowed issuer | extension only |
+
+No redesign required. Every L6 extension is a profile flip, a module input flip or a resource-type swap behind the same module interface.
+
+### Definition of done
+
+- [x] Docs 08 (ACR-only, signing, runner image, exec-provider), 11 (Identity-and-secrets row, phase 3 ACR row), 13 (Key Vault DR unchanged), 14 (persistent-layer paragraph), ADR 0003 read.
+- [x] Every 2026-11 L6 point has a verdict.
+- [x] All blocker / high findings resolved: `L6-01` by ADR 0004; `L6-03` already by ADR 0003 (L4); `L6-04` by ADR 0006; `L6-05` by a doc fix in doc 08. Medium finding `L6-02` resolved by ADR 0005.
+- [x] One fact in one place: exec-provider config lives in ADR 0004; secrets-delivery decision in ADR 0005; ACR lifecycle in ADR 0006; every other doc points at them.
+- [x] No new euro figures — three new ADRs all €0 net.
+- [x] Path-to-Enterprise rated for every L6 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L7 — Workload contract and deployment control
 
