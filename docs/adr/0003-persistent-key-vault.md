@@ -66,11 +66,6 @@ Backup vault stays session-scoped with soft delete off and a per-build name suff
 
 ## Consequences
 
-- [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md): the `_global/foundation` row in the persistent-layer table names Key Vaults alongside the resource groups, OIDC identities and budgets.
-- [`06-deployment-control.md`](../architecture/06-deployment-control.md): the "Teardown must actually finish" bullet drops its Key Vault mention entirely — the vault is persistent and `terragrunt destroy` never reaches it.
-- [`11-security.md`](../architecture/11-security.md): the *Data* threat-table row says purge protection is on everywhere; a new "Secrets catalogue" subsection points at `scripts/bootstrap/secrets.yaml` as the source of truth and describes the rotation procedure per secret (`seed-vault.sh --rotate <name>` for platform-generated, `az keyvault secret set` for external; both create a new version, neither deletes).
-- [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md): the Key Vault section is rewritten — persistent, purge-protected in both profiles, read-not-write pattern, `secrets.yaml` + `seed-vault.sh` named.
-- [`14-cost-estimate.md`](../architecture/14-cost-estimate.md): the teardown note drops the `az keyvault purge` sentence; Key Vaults join the persistent-layer running-cost line (close to €0).
-- [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md): the teardown one-liner drops the Key Vault purge reference.
 - **Code impact (not in this session):** `_global/foundation` gains a `keyvault` module (one vault per environment, Secrets User for the matching CI identity) and the `privatelink.vaultcore.azure.net` private DNS zone; `hub/02-shared`, `dev/network` and `prod/network` each create a PE for their vault and the zone link. `scripts/bootstrap/secrets.yaml` is written in phase 1b (inventory only — vaults are empty until phase 3). `scripts/bootstrap/seed-vault.sh` is written in phase 3 and runs from the hub runner once the first PE exists; the PostgreSQL stack switches to a `data "azurerm_key_vault_secret"` lookup in phase 4; the Grafana OIDC and ArgoCD-GitHub-auth secrets are set by hand in their respective phases (9 and 3).
+- **Budget:** €0. The three vaults bill per operation, not per hour; idle between sessions they add close to €0 to the persistent-layer running cost.
 

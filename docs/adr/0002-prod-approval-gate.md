@@ -16,8 +16,5 @@ The clearest interview answer: *"Prod has no approval gate in the Demo because o
 
 ## Consequences
 
-- [`11-security.md`](../architecture/11-security.md) GitHub OIDC table: the `mi-ci-prod` row says the environment has no required reviewers and no wait timer in this project; a row in "Enterprise controls not built (accepted risks)" records it.
-- [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) GitHub Actions row: contrasts **Enterprise:** required reviewers; **Demo:** none.
-- [`06-deployment-control.md`](../architecture/06-deployment-control.md) prod apply row: same contrast.
-- Project README: one sentence under *Status* stating prod apply has no approval gate in the Demo and that required reviewers come back on at the first team member.
-- No `.github/CODEOWNERS` change (no second account to list). No Terraform change.
+- **Code impact:** none. No Terraform change; no `.github/CODEOWNERS` change (no second account to list). Required reviewers come back on at the first team member as a repository-settings change plus one CODEOWNERS edit.
+- **Budget:** €0.
