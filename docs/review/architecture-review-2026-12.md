@@ -52,21 +52,21 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L4-03 | medium | L4 | Phase 1 scope creep: split v0.1 → v0.1a (state + minimal CI + Claude) and v0.1b | 2026-11 M.phase-1-creep | fixed in docs (19) |
 | L4-04 | low | L4 | Infracost needs API key: document free-tier and secret storage | 2026-11 M.infracost | fixed in docs (14) |
 | L4-B1 | medium | L4 | Carry-forward from L1: doc 06 guards table (four rows per ADR 0001); `check-units.sh` must fail on a Demo list naming an Enterprise stack; `policy/profile.rego` must fail any Demo plan with `tags.profile == "enterprise"`; doc 07 must describe Enterprise module tests | L1 carry-forward | fixed in docs (06, 07) |
-| L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | open |
-| L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | open |
-| L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | open |
-| L6-01 | high | L6 | ArgoCD `argocd-k8s-auth azure` exec-provider auth to private AKS unresolved; write ADR with exact config before phase 3 | 2026-11 #11 | open |
-| L6-02 | medium | L6 | Secrets layer list says Key Vault + ESO, docs use the Secrets Store CSI driver — write ADR comparing the two, do not switch yet | prompt L6 | open |
-| L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | open |
-| L6-04 | high | L6 | Registry: ACR rebuilt every session mirrors + re-signs images every time (slow, hits Docker Hub limits). Cost-aware fix: ghcr.io as persistent store, `cosign copy`/`oras cp -r` into ACR at session start. **Do not keep ACR Premium running (~€45/mo).** | 2026-11 #19, prompt L6 | open |
-| L6-05 | blocker | L6 | Hub runner chicken-and-egg on first session: runner image lives in ACR which was just created; write `bootstrap.md` | 2026-11 #4 | open |
-| L7-01 | blocker | L7 | Saleor + Entra ID DB auth does not work (psycopg has no first-class token refresh); ADR for password-in-Key-Vault; change 11's wording | 2026-11 #7 | open |
-| L7-02 | high | L7 | AGC + Django ingress contract (see L2-03) belongs in doc 10; add dashboard login to phase 4 smoke | 2026-11 #14 | open (cross-ref L2-03) |
-| L7-03 | high | L7 | Saleor migrations as PreSync hook on empty DB every session costs minutes; hook-weight + `BeforeHookCreation`; ADR for seed dataset from Blob | 2026-11 #15 | open |
-| L7-04 | high | L7 | `platform-service-template` and `platform-chart` described as if they exist; mark as planned, add to 19 | 2026-11 #16 | open |
-| L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | open |
-| L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | open |
-| L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | open |
+| L5-01 | medium | L5 | Nothing pinned: name the AKS module's explicit settings (K8s version, upgrade channel, WI, OIDC issuer, Azure Policy add-on); pin `azurerm ~> 4.x` to a minor | 2026-11 M.aks-version | fixed in docs (04 + 05 + 20) |
+| L5-02 | medium | L5 | Spot `D2as_v5` in West Europe may be flaky; document fallback and its cost when `PLATFORM_SPOT=false` | 2026-11 M.spot | fixed in docs (06 + 14) |
+| L5-03 | medium | L5 | Azure CNI powered by Cilium has no L7/FQDN policies and no Hubble | 2026-11 M.cilium | fixed in docs (01 + 11) |
+| L6-01 | high | L6 | ArgoCD `argocd-k8s-auth azure` exec-provider auth to private AKS unresolved; write ADR with exact config before phase 3 | 2026-11 #11 | **ADR 0004 — Accepted** (doc 08 updated) |
+| L6-02 | medium | L6 | Secrets layer list says Key Vault + ESO, docs use the Secrets Store CSI driver — write ADR comparing the two, do not switch yet | prompt L6 | **ADR 0005 — Accepted** (doc 11 updated) |
+| L6-03 | high | L6 | Key Vault lifecycle: soft delete 90 days + purge protection + per-build suffix leaves soft-deleted vaults for 90 days; ADR with cheaper Demo option | prompt L6 | already resolved by ADR 0003 in L4 |
+| L6-04 | high | L6 | Registry: ACR rebuilt every session mirrors + re-signs images every time (slow, hits Docker Hub limits). Cost-aware fix: ghcr.io as persistent store, `cosign copy`/`oras cp -r` into ACR at session start. **Do not keep ACR Premium running (~€45/mo).** | 2026-11 #19, prompt L6 | **ADR 0006 — Accepted** (docs 08, 11, 14 updated) |
+| L6-05 | blocker | L6 | Hub runner chicken-and-egg on first session: runner image lives in ACR which was just created; write `bootstrap.md` | 2026-11 #4 | fixed in docs (08 runner image source) |
+| L7-01 | blocker | L7 | Saleor + Entra ID DB auth does not work (psycopg has no first-class token refresh); ADR for password-in-Key-Vault; change 11's wording | 2026-11 #7 | **ADR 0007 — Accepted** (doc 11 updated) |
+| L7-02 | high | L7 | AGC + Django ingress contract (see L2-03) belongs in doc 10; add dashboard login to phase 4 smoke | 2026-11 #14 | fixed in docs (10 Django section + phase-4 smoke test) |
+| L7-03 | high | L7 | Saleor migrations as PreSync hook on empty DB every session costs minutes; hook-weight + `BeforeHookCreation`; ADR for seed dataset from Blob | 2026-11 #15 | **ADR 0008 — Accepted** (doc 10 updated) |
+| L7-04 | high | L7 | `platform-service-template` and `platform-chart` described as if they exist; mark as planned, add to 19 | 2026-11 #16 | fixed in docs (21 status note + 19 phase-4 row) |
+| L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | fixed in docs (10) |
+| L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | fixed in docs (10 + 14 lines and totals) |
+| L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | fixed in docs (08 new scope subsection + 11 admission/supply-chain rows) |
 | L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | open |
 | L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | open |
 | L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | open |
@@ -376,19 +376,265 @@ No redesign required. All L4 extensions are profile flips, additional stacks or 
 
 ## L5 — AKS cluster
 
-*Not started.*
+Docs read: [`01-overview.md`](../architecture/01-overview.md) (Kubernetes rows and the Cilium note), [`03-networking.md`](../architecture/03-networking.md) (CNI Overlay, node subnets and the AKS private DNS zone), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (AKS operations bullet), [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (module versioning, provider pin), [`06-deployment-control.md`](../architecture/06-deployment-control.md) (`sizing` map and `use_spot`), [`11-security.md`](../architecture/11-security.md) (cluster-access, admission and network layers, accepted risks), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (AKS lines), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (AKS operations and provider pinning).
+
+Session trace: on a normal session the dev AKS cluster is created with `private_cluster_enabled = true`, joins the hub-owned private DNS zone from L2, and comes up with Workload Identity, the OIDC issuer and the Azure Policy add-on all on at creation. The three medium findings are all shapes of the same risk — nothing explicit in the module (either in version pins or in behaviour-defining inputs), and one capacity risk: spot `D2as_v5` is routinely evicted and sometimes unavailable at creation in West Europe, which during a live demo is worse than paying €0.13/hour for the on-demand fallback.
+
+### Findings
+
+**L5-01 — Explicit AKS module inputs and a pinned `azurerm` minor** (medium)
+
+Agree with the 2026-11 review. Doc 04's AKS operations bullet named the day-two settings (upgrade channel, maintenance windows, autoscaler, KEDA, VPA) but not the boolean inputs that define posture (`workload_identity_enabled`, `oidc_issuer_enabled`, `azure_policy_enabled`, `azure_rbac_enabled`, `local_account_disabled`, `private_cluster_enabled`, `enable_host_encryption`). A `null` or omitted input leaves the cluster to the provider's default of the day, and a provider default change between a dev run and a prod run would silently alter the posture. Doc 20 said `azurerm 4.x`, which inside `~> 4.x` can resolve to any minor the registry currently publishes; two sessions a week apart can run different minors.
+
+- **Fix:** [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) carries a new "AKS module — explicit inputs (never left to provider defaults)" bullet under "Should-have components". Every setting is written out with its explicit Demo value and a note on where the Enterprise profile flips it. The settings are: `kubernetes_version` pinned to a supported minor (e.g. `"1.30"`), `automatic_channel_upgrade = "patch"`, `node_os_channel_upgrade = "NodeImage"`, `workload_identity_enabled = true`, `oidc_issuer_enabled = true`, `azure_policy_enabled = true`, `role_based_access_control_enabled = true` with `azure_rbac_enabled = true` and `local_account_disabled = true`, `private_cluster_enabled = true` with `private_dns_zone_id` pointing at the hub-owned zone from L2, `sku_tier` profile-driven, `outbound_type` profile-driven; per-pool `enable_host_encryption = true`, `enable_node_public_ip = false`, `ssh_access = "Disabled"`. [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) line 48 now says `azurerm = "~> 4.20"` (concrete minor chosen at phase 1a, bumped by a PR that re-runs every module test). [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) Module versioning section carries a new "Provider pin" paragraph with the same rule for `azuread`, `kubernetes` and `helm`, and names the versions.tf shared template.
+- **Cost:** €0. Doc changes only; the module's `tests/` covers each input with a negative test (per the definition of done in doc 07).
+
+**L5-02 — Spot `D2as_v5` fallback and its cost** (medium)
+
+Agree. Doc 06 already carried `use_spot = true` with a `PLATFORM_SPOT=false` override for live demos, but never priced the fallback, and never said why the fallback exists (eviction, creation unavailability). A live demo that waits on a flaky spot pool is worse than one that costs €0.13/hour more; the fix is to make the fallback obvious and cheap to reach for.
+
+- **Fix:** [`06-deployment-control.md`](../architecture/06-deployment-control.md) carries a new "Spot capacity in Demo" paragraph after the sizing table. It names the two levers (per-session `PLATFORM_SPOT=false` for the recording; per-profile `use_spot = false` if eviction becomes a pattern across sessions), lists the prices from the same two sources already in doc 14 (Retail Prices API for spot, Azure Pricing Calculator for on-demand; both dated 26 November 2026), and gives the delta (+€0.13/hour on the €1.27/hour Demo total, about +€1.30 per 10-hour session; at most +€13 on the 10-interview worst case). [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) adds one row to the 24/7 line-by-line table for the on-demand user-pool fallback (€123.80/month for 2× D2as v5) with a cross-link back to doc 06. The module itself does not grow a second pool; `use_spot` flips the one it already renders.
+- **Cost:** €0 to document. The fallback costs +€0.13/hour and is already inside the Demo budget.
+
+**L5-03 — Managed Azure CNI powered by Cilium: no L7, no FQDN, no Hubble** (medium)
+
+Agree. Doc 01's Cilium note said only that managed Cilium "does not provide Cilium's own Gateway", which understated the gap. The managed CNI gives L3/L4 `NetworkPolicy` and the eBPF data plane, but not L7 `CiliumNetworkPolicy`, not FQDN egress policies, not Hubble, not ClusterMesh ([Microsoft docs, 26 November 2026](https://learn.microsoft.com/en-us/azure/aks/azure-cni-powered-by-cilium#limitations)). Three downstream consequences were unstated:
+
+1. The platform cannot enforce "service A may only call `api.example.com`" inside the cluster. FQDN egress is handled at Azure Firewall in the Enterprise design; the Demo does not have one. No in-cluster FQDN policy is a documented limitation, not a bug.
+2. L7 HTTP controls (path/method/header) have no in-cluster policy; they sit at AGC (for public ingress) and Kyverno (for admission-time rules on image, SBOM, provenance).
+3. The module test must assert `apiVersion: networking.k8s.io/v1` for every NetworkPolicy, or a copy-pasted `cilium.io/v2` policy would validate at write-time and silently fail at runtime.
+
+- **Fix:** [`01-overview.md`](../architecture/01-overview.md) "Cilium on AKS" note rewritten to list what managed Cilium does and does not provide, with the source and date and the three downstream consequences named; states both Demo and Enterprise use managed Cilium so Microsoft owns upgrades. [`11-security.md`](../architecture/11-security.md) K8s Network row now says L3/L4 only, names the in-cluster gap explicitly, and points at AGC and Kyverno plus Azure Firewall (Enterprise) as where the L7 and FQDN controls live. A new row in doc 11's "Enterprise controls not built (accepted risks)" table records the gap and the Enterprise substitutes at the Azure layer (Azure Firewall for FQDN, AGC and Kyverno for L7, Azure Firewall and VNet flow logs for Hubble-style visibility); bring-your-own Cilium is explicitly not a path offered by the platform, to keep one CNI across tiers. The `tests/` assertion on `networking.k8s.io/v1` is tracked by the L5-01 fix (every module input tested) and does not need a separate carry-forward.
+- **Cost:** €0. Doc changes only.
+
+### Verdicts on the 2026-11 review points attributed to L5
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| AKS version pinning — `kubernetes_version`, upgrade channel, WI, OIDC issuer, Azure Policy, `azurerm ~> 4.x` to a concrete minor (`M.aks-version`) | Agree | `L5-01` |
+| Spot `D2as_v5` fallback cost when `PLATFORM_SPOT=false` (`M.spot`) | Agree | `L5-02` |
+| Azure CNI powered by Cilium: no L7/FQDN/Hubble; NetworkPolicy must stay on `networking.k8s.io/v1` (`M.cilium`) | Agree | `L5-03` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Free-tier AKS, single zone, one system node, spot user pool, `Standard_D2as_v5` | Standard tier with the uptime SLA, three zones, three on-demand system nodes, `Standard_D4as_v5` | Flip `sku_tier`, `zones`, `system_node_count` and `user_node_vm_size` in `enterprise.hcl`; the `aks` module reads all four as inputs | extension only (cluster rebuild — zones are fixed at creation, same seam as the L1-B1 rebuild case) |
+| `outbound_type = "userAssignedNATGateway"` | `outbound_type = "userDefinedRouting"` through Azure Firewall | Flip `outbound_type` in the profile; same cluster-rebuild seam as above | extension only (cluster rebuild) |
+| Managed Azure CNI powered by Cilium (L3/L4, no L7/FQDN/Hubble) | Same — managed Cilium in both tiers | L7/FQDN controls move to Azure Firewall, AGC and Kyverno; no CNI swap | extension only |
+| `use_spot = true` by default with `PLATFORM_SPOT=false` for demos | On-demand system pool, optional spot user pool for burst workloads only | Flip `use_spot = false` in `enterprise.hcl`; module reads the input already | extension only |
+| `kubernetes_version` pinned to a supported minor in the module; upgrades through a PR | Same | — | already Enterprise-ready |
+| `azurerm = "~> 4.20"` pinned to one minor, bumped by a PR that re-runs every module test | Same | — | already Enterprise-ready |
+
+Two shortcuts (zones and `outbound_type`) need a cluster rebuild from code to reach Enterprise, which is the same seam as the AKS case already called out in ADR 0001 and explicitly fine for this platform.
+
+### Definition of done
+
+- [x] Docs 01 (Cilium note), 03 (CNI overlay only), 04 (AKS operations bullet), 05 (module versioning), 06 (sizing + spot paragraph), 11 (Network row + accepted risks), 14 (AKS lines + spot fallback row), 20 (provider pin line) read.
+- [x] Every 2026-11 L5 point has a verdict.
+- [x] All medium findings resolved by direct doc edits (no ADR needed in L5).
+- [x] One fact in one place: the full AKS-module input list lives in doc 04; the spot fallback cost delta lives in doc 06 with one priced row cross-linked from doc 14; the Cilium gap is named once in doc 01 and once in doc 11 (different angles — architecture versus security posture).
+- [x] Every euro figure added has a source and date: on-demand D2as v5 at €0.0848/hour from the Azure Pricing Calculator on 26 November 2026, baseline spot at €0.0190/hour already in doc 14.
+- [x] Path-to-Enterprise rated for every L5 Demo shortcut; all **extension only** (two require a cluster rebuild — same seam as ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L6 — Platform services
 
-*Not started.*
+Docs read: [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (whole file, especially the cluster-secret bridge, Images from ACR only, and Where each job runs), [`11-security.md`](../architecture/11-security.md) (Identity and secrets row, Supply chain row, phase 3 "Images from ACR only"), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (Key Vault DR section), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR Premium line, persistent-layer paragraph), ADR 0003 (persistent Key Vault), `bootstrap.md`.
+
+Session trace: `hub/02-shared` creates ACR + the hub runner Container App in one Terragrunt apply. The runner must be able to run jobs on the hub subnet (private AKS, PE Key Vault, PE PostgreSQL), which means the Container App needs a container image, and the image can't live in the ACR the same apply is creating. ArgoCD on the mgmt cluster then has to authenticate to every spoke's private API with its own identity — the exec-provider stanza — and workloads on those spokes have to read secrets from Key Vault. Three problems here: how the runner starts (L6-05), how ArgoCD authenticates (L6-01), and how secrets land in pods (L6-02). ACR lifecycle is the fourth question (L6-04). Key Vault lifecycle (L6-03) was already answered in L4.
+
+### Findings
+
+**L6-01 — ArgoCD exec-provider auth to private AKS** (high)
+
+Agree with the 2026-11 review. Doc 08 already carried the `execProviderConfig` shape (`argocd-k8s-auth azure`), but no `AZURE_*` env vars were spelled out, no ArgoCD version was pinned, and the review's caveat "Check the configuration against the pinned ArgoCD version before relying on it" was the only safety net. Without the env vars, `argocd-k8s-auth` reads from the pod's environment, which in a Workload Identity setup means `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_FEDERATED_TOKEN_FILE` must be set — and the ServiceAccount must carry `azure.workload.identity/use: "true"`. Any of those missing and the exec-provider fails at the first spoke reconciliation, after ArgoCD has already started: a silent failure mode that only shows up when the first Application syncs.
+
+- **Fix:** [ADR 0004 — ArgoCD exec-provider auth to private AKS clusters](../adr/0004-argocd-exec-provider-auth.md), **Accepted** 2026-12-04. The exact stanza (every `AZURE_*` env var, the ServiceAccount annotations, the projected-token path, the role assignment on the spoke) lives in the ADR. ArgoCD pinned to **v2.12.x**. A smoke test (`scripts/smoke/argocd-exec.sh`) runs at the end of phase 3 and fails the phase if the exec-provider can't exchange a token. The four alternatives (local accounts, SP + secret in KV, `kubelogin` modes) are rejected in the ADR with reasons. Doc 08's one-line caveat is rewritten to point at the ADR; the cluster-secret code example is unchanged (the JSON stanza is already correct) but the ADR is now the single source of truth.
+- **Cost:** €0. Managed identities and federated credentials are free.
+
+**L6-02 — Secrets Store CSI driver, not External Secrets Operator** (medium)
+
+Agree the question needs recording, disagree that the docs still contradict themselves — they have already converged on the Secrets Store CSI driver (docs 08, 11 and ADR 0003 all say so; no architecture doc mentions ESO). The finding is still "medium" because the *decision* was never written down, so every future reviewer re-opens the question.
+
+- **Fix:** [ADR 0005 — Secrets delivery: Secrets Store CSI driver, not External Secrets Operator](../adr/0005-secrets-delivery-csi-not-eso.md), **Accepted** 2026-12-04. Records *why* CSI wins for this platform (first-party AKS add-on, no long-lived Kubernetes `Secret` by default, pod fails loudly on missing secret, per-workload scope, rotation already designed around it) and where ESO would win (none of those cases apply here). Reversible: a later switch to ESO is a Helm install plus a per-workload CR rewrite, no Azure change. Doc 11's K8s Identity-and-secrets row now carries a one-line pointer at the ADR.
+- **Cost:** €0. The AKS add-on is free.
+
+**L6-03 — Key Vault lifecycle** (high — already resolved in L4)
+
+Already resolved by ADR 0003 — see L4. Key Vault moved into `_global/foundation`, names are stable, soft-deleted vaults don't accumulate because vaults are never destroyed in the first place, purge protection stays on in both Demo and Enterprise. The 2026-11 review's "cheaper Demo option" turned out to be "don't destroy them at all, they're free when idle". No L6 action.
+
+**L6-04 — ACR cost and mirror cadence** (high)
+
+Agree with the 2026-11 review that both symptoms are real (per-session Docker Hub pulls are slow and rate-limited; a persistent ACR Premium would blow the €500 budget), disagree with the implied binary. The fix is a third path: **ACR stays session-scoped; a free, persistent, signed-and-attested canonical copy lives in `ghcr.io/<owner>/<repo>`; the per-session hook copies from ghcr.io, not Docker Hub, using `oras cp` and `cosign copy`**. AKS still pulls only from ACR; the Azure Policy "images from ACR only" rule is untouched. Signatures travel with the image digest, so no re-signing happens per session.
+
+- **Fix:** [ADR 0006 — ACR stays session-scoped; ghcr.io is the persistent upstream](../adr/0006-acr-session-scoped-ghcr-upstream.md), **Accepted** 2026-12-04. The five alternatives (keep Docker Hub as upstream; move ACR to persistent; split ACR tier; point AKS at ghcr.io; use ACR Connected Registry) are rejected in the ADR with reasons. The flow diagram shows ghcr.io as the once-per-upstream-tag signed store and ACR as the session-scoped rehydration target. Doc 08's "Images from ACR only" paragraph and the "Signing is keyless" bullet now describe the ghcr.io→ACR copy path; doc 11's phase-3 "Images from ACR only" row names the ADR; doc 14's persistent-layer paragraph records that ghcr.io adds €0.
+- **Cost:** net €0. ACR Premium stays at €0.07/hour session-scoped; ghcr.io is free for the public repository; the `release-images` workflow adds about 2 minutes of free-tier GitHub Actions time per upstream release.
+
+**L6-05 — Hub runner chicken-and-egg on first session** (blocker)
+
+Agree with the 2026-11 review. The 2026-11 fix proposal ("Host runner image in ghcr/mcr for bootstrap") turns out to be the simplest answer, and the docs now carry it: the hub runner's Container App pulls `ghcr.io/actions/actions-runner:<digest>` directly on first creation. Container Apps is not subject to the AKS "images from ACR only" Azure Policy (that policy scopes to AKS clusters), so pulling from a public registry is allowed. This means `hub/02-shared` can create the runner in the same apply that creates ACR, without the runner needing to exist to populate ACR first. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity (per ADR 0006), but no resource depends on that mirror in the Demo.
+
+- **Fix:** [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) "Where each job runs" now carries a bullet "Runner image source — breaks the first-session chicken-and-egg" naming the ghcr.io digest, the reason Container Apps is outside the ACR-only policy scope, and the air-gapped mirror. No bootstrap.md change — L6-05 is a per-session problem (every session rebuilds ACR + the runner), not a phase-1 bootstrap problem.
+- **Cost:** €0. Public ghcr.io pull; the runner was already an Azure Container Apps job in the original design.
+
+### Verdicts on the 2026-11 review points attributed to L6
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| ArgoCD `argocd-k8s-auth azure` exec-provider auth (#11) | Agree; needs an ADR | `L6-01` → ADR 0004 **Accepted** |
+| Secrets layer list contradicts itself: KV+ESO vs Secrets Store CSI driver (prompt L6) | Already converged on CSI; needs the decision written down | `L6-02` → ADR 0005 **Accepted** |
+| Key Vault lifecycle (prompt L6) | Already resolved | ADR 0003 in L4 |
+| Registry rebuilt every session, Docker Hub rate limits, don't keep ACR Premium running (#19, prompt L6) | Agree with both symptoms; disagree with the binary — third path via ghcr.io as persistent upstream | `L6-04` → ADR 0006 **Accepted** |
+| Hub runner chicken-and-egg on first session (#4) | Agree; fixed by sourcing the runner image from ghcr.io by digest | `L6-05` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Session-scoped ACR Premium, rehydrated from ghcr.io each session | Persistent ACR Premium with geo-replication, PE in every region, trust policies, Connected Registry at remote sites | Move the `acr` stack from `hub/02-shared` to `_global/foundation` with `prevent_destroy`; add geo-replication inputs; the ghcr.io copy path becomes a one-time load instead of a per-session hook | extension only |
+| ArgoCD workload identity exec-provider via `argocd-k8s-auth azure` (ADR 0004) | Same | — | already Enterprise-ready |
+| Secrets Store CSI driver with Workload Identity per workload (ADR 0005) | Same, plus the CSI driver's rotation-reconciler on every cluster (requires `enable-secret-rotation: "true"`) and per-secret role assignments instead of KV access policies | Flip `enable-secret-rotation = true` in the `aks` module's `key_vault_secrets_provider` block; switch the vault from access policies to Azure RBAC role assignments (profile-driven) | extension only |
+| `hub/02-shared` ACR + runner Container App, session-scoped | Persistent hub runner scale-set or VMSS inside the hub VNet, image from persistent ACR | Replace the Container App resource with a VMSS-backed runner module; image source flips from ghcr.io to persistent ACR | extension only |
+| One signing identity (`mi-ci-release`) using the GitHub OIDC issuer for keyless Cosign | Same, plus notarisation against a customer-held trust root | Add a notary-v2 signing step to the `release-images` workflow; Kyverno policy adds the customer trust root as an allowed issuer | extension only |
+
+No redesign required. Every L6 extension is a profile flip, a module input flip or a resource-type swap behind the same module interface.
+
+### Definition of done
+
+- [x] Docs 08 (ACR-only, signing, runner image, exec-provider), 11 (Identity-and-secrets row, phase 3 ACR row), 13 (Key Vault DR unchanged), 14 (persistent-layer paragraph), ADR 0003 read.
+- [x] Every 2026-11 L6 point has a verdict.
+- [x] All blocker / high findings resolved: `L6-01` by ADR 0004; `L6-03` already by ADR 0003 (L4); `L6-04` by ADR 0006; `L6-05` by a doc fix in doc 08. Medium finding `L6-02` resolved by ADR 0005.
+- [x] One fact in one place: exec-provider config lives in ADR 0004; secrets-delivery decision in ADR 0005; ACR lifecycle in ADR 0006; every other doc points at them.
+- [x] No new euro figures — three new ADRs all €0 net.
+- [x] Path-to-Enterprise rated for every L6 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L7 — Workload contract and deployment control
 
-*Not started.*
+Docs read: [`10-workload-contract.md`](../architecture/10-workload-contract.md) (whole file), [`11-security.md`](../architecture/11-security.md) (phase-4 passwordless bullet, accepted-risks), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (Blob containers), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Managed Redis line), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) (phase 4), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (golden path and self-service surface).
+
+Session trace: Saleor pods start in phase 4 and need five things that cross the workload/platform line — a database password or a token (L7-01), a Django-behind-AGC settings set that avoids a CSRF 403 at the dashboard login (L7-02), a migration runner that doesn't race replicas and doesn't take 8 minutes on an empty database (L7-03), a chart that depends on a shared base (L7-04 — the base doesn't exist yet), somewhere to serve static files from (L7-05), and a Redis the Celery client can speak to (L7-06). All six are the first time real application concerns touch the platform docs.
+
+### Findings
+
+**L7-01 — Saleor + Entra ID PostgreSQL auth** (blocker)
+
+Agree with the 2026-11 review. Doc 11 said "Saleor may need the password path unless its database settings are adapted; that is a workload decision, not a platform one" — true but unresolved, and a blocker because it means phase 4 cannot start without deciding. The root cause is psycopg (both `psycopg2` and `psycopg[binary]`): the AAD access token is a password-shaped string valid for about one hour, and neither driver has a first-class refresh hook. A sidecar or an upstream patch would make it work; both are outside the scope of a platform that only mirrors Saleor.
+
+- **Fix:** [ADR 0007 — Saleor uses a password in Key Vault for PostgreSQL, not Entra ID](../adr/0007-saleor-postgresql-password-auth.md), **Accepted** 2026-12-04. The platform default stays Entra ID with Workload Identity; Saleor is the recorded exception, using `pg-admin-password` from Key Vault (already in `scripts/bootstrap/secrets.yaml` per ADR 0003), mounted through the Secrets Store CSI driver. Two alternatives (patching Saleor; a pgbouncer-with-token-refresh sidecar) rejected in the ADR with reasons. Doc 11's phase-4 bullet is rewritten: "Passwordless data access, where the driver supports it … Saleor is the one recorded exception today (ADR 0007)".
+- **Cost:** €0. PostgreSQL Flexible Server dual-auth mode is free; Key Vault reads are inside the free grant.
+
+**L7-02 — AGC + Django ingress contract** (high)
+
+Agree. Doc 10 said nothing about the Django-side settings a workload behind AGC needs, and the 2026-11 review walked through how the dashboard login returns 403 CSRF without them. AGC terminates TLS and forwards HTTP with `X-Forwarded-*` headers; Django 4+ refuses `CSRF_TRUSTED_ORIGINS` without the scheme, and `request.is_secure()` returns `False` without `SECURE_PROXY_SSL_HEADER`. Any Django workload on this platform (not just Saleor) hits the same contract.
+
+- **Fix:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) carries a new "Ingress contract for Django behind AGC (Saleor)" subsection naming the four settings (`ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, trusted-proxy IPs) with their exact values and the reason each one is needed. The phase-4 smoke test is extended to exercise the dashboard login end to end (TLS, CSRF, static assets) and fail the apply if it returns anything other than 200.
+- **Cost:** €0. Doc change and one extra assertion in the smoke test.
+
+**L7-03 — Migrations as PreSync hook plus a Blob seed restore** (high)
+
+Agree with both halves of the 2026-11 review. The hook contract (PreSync, weight `-1`, `BeforeHookCreation`) was implicit in doc 10's one-line "ArgoCD PreSync hook Job"; empty-DB migrations per session were accepted silently and would cost 4–8 minutes of visible session time with the Saleor sample dataset.
+
+- **Fix:** [ADR 0008 — Saleor migrations and seed data: PreSync hook plus a Blob seed restore](../adr/0008-saleor-migrations-and-seed-data.md), **Accepted** 2026-12-04. The hook annotations are explicit, the migrator runs `migrate --check` first and `migrate` only when the check fails, and the dev database bootstraps from `st-seed-<region>/seed/saleor-<version>.sql.gz` in Blob Storage (versioned, private endpoint). Expected end-to-end: about 30 seconds instead of 4–8 minutes per session. A one-time `refresh-seed` workflow rebuilds the seed when Saleor's version bumps. Two alternatives (migrations at container start; seed as a `ConfigMap`) rejected in the ADR with reasons. Doc 10's migrations row now points at the ADR.
+- **Cost:** negligible — the seed container holds a few hundred MB of versioned Blob under €0.10/month.
+
+**L7-04 — `platform-service-template` and `platform-chart` as planned, not built** (high)
+
+Agree. Doc 21 described the scaffold step, the `platform-chart` base, the self-service surface and the dashboard rows as if both artefacts existed; they do not. The Demo currently has one workload (Saleor) and its chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. A hiring manager reading doc 21 could reasonably believe the template is deployable today.
+
+- **Fix:** [`21-developer-experience.md`](../architecture/21-developer-experience.md) now carries a one-paragraph "Status — planned, not built" note under the Scaffold step, says both artefacts land in phase 4 alongside the first consuming service, and marks the two matching rows in the self-service surface table as `(planned, phase 4)`. [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) phase-4 row is rewritten to name both artefacts as phase-4 deliverables alongside ADRs 0007 and 0008 and the Django ingress contract.
+- **Cost:** €0. The work moves into phase 4; no new Azure resource.
+
+**L7-05 — Static files** (medium)
+
+Agree. Doc 10 said nothing about how Saleor serves static files. The honest Demo answer is "bake into the image and serve with WhiteNoise" — already in Saleor's middleware list. No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise upgrade.
+
+- **Fix:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) carries a one-paragraph "Static files in the Demo" note after the ingress contract: the `release-images` workflow runs `collectstatic` in the image build, WhiteNoise serves the files, the Enterprise upgrade path is Blob or Front Door.
+- **Cost:** €0 for the Demo. The static-files path adds a handful of megabytes to the image.
+
+**L7-06 — Celery + Managed Redis: non-clustered policy only on Balanced/MO** (medium)
+
+Agree. Doc 10 said "the non-clustered policy on small SKUs" — incorrect. Non-clustered is only available on the Balanced and Memory Optimized tiers of Azure Managed Redis; Flash and Compute Optimized are clustered-only. That lifts the Enterprise Redis floor from "small Standard tier" to Balanced B10 (minimum). The price line in doc 14 (`€180–400 (not confirmed)`) was understating.
+
+- **Fix:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) rewrites the Redis paragraph: non-clustered is Balanced/MO-only, Flash and CO are clustered-only, the Enterprise floor is Balanced B10. [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) rewrites the Managed Redis line to `€220–450` (Balanced B10 ~€215/mo, Balanced B20 ~€430/mo; Retail Prices API, 26 November 2026) and the Enterprise total moves from `€5,220–7,450` to `€5,260–7,500`. The over-about-3-months table and the header line are updated to match.
+- **Cost:** +€40–50/month on the Enterprise total; €0 on the Demo (in-cluster Redis).
+
+### Verdicts on the 2026-11 review points attributed to L7
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Saleor + Entra ID DB auth (psycopg has no token refresh) (#7) | Agree | `L7-01` → ADR 0007 **Accepted** |
+| AGC + Django ingress contract (#14) | Agree | `L7-02` |
+| Saleor migrations and seed dataset (#15) | Agree | `L7-03` → ADR 0008 **Accepted** |
+| `platform-service-template` and `platform-chart` as planned (#16) | Agree | `L7-04` |
+| Static files for Saleor in Demo (`M.static`) | Agree | `L7-05` |
+| Celery + Managed Redis tier and price (`M.redis`) | Agree | `L7-06` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Saleor uses a password in Key Vault (ADR 0007) | Same, until Saleor upstream or a sidecar supports AAD refresh; then Workload Identity like every other workload | Flip Helm value; drop the `SecretProviderClass` entry for the password | extension only (Saleor-specific) |
+| Django ingress contract in Helm values (ADR-less; lives in doc 10) | Same, plus Front Door origin lock (`X-Azure-FDID` check) in front of AGC | Add `ALLOWED_HOSTS` entries for the Front Door host; the ingress stack adds the FDID check; see `03-networking.md` | extension only |
+| Dev database seeded from Blob per session (ADR 0008) | Dev and QA seeded; prod bootstraps from a real restore drill (not the seed) | Flip `use_seed = false` in the prod Helm values | extension only |
+| `platform-service-template` and `platform-chart` planned for phase 4 | Same two artefacts; one shared across many teams' service repositories | Promote the chart to a Helm registry; the template repo is already shared from phase 4 | extension only |
+| Saleor static files baked into the image with WhiteNoise | Blob with static website hosting, served through Front Door's CDN | Switch to `django-storages` with the Azure backend; add a Blob container to the storage module; Front Door routes `/static/*` to Blob | extension only |
+| In-cluster Redis for Celery (Demo) | Azure Managed Redis, Balanced B10 minimum, non-clustered policy, private endpoint, Entra ID auth | Add a `redis` module to the storage stack; flip the Helm value from in-cluster to Managed Redis; match the Celery broker URL to the single endpoint | extension only |
+
+No redesign required. All L7 extensions are Helm values, module adds or chart dependency changes.
+
+### Definition of done
+
+- [x] Docs 10 (whole file), 11 (phase-4 bullet), 13 (seed container referenced), 14 (Managed Redis line and totals), 19 (phase 4 row), 21 (golden path + self-service surface) read.
+- [x] Every 2026-11 L7 point has a verdict.
+- [x] All blocker / high findings resolved: `L7-01` by ADR 0007; `L7-02` by doc 10 edit; `L7-03` by ADR 0008; `L7-04` by docs 19 + 21 edits. Medium findings `L7-05` and `L7-06` by direct doc edits.
+- [x] One fact in one place: Saleor PostgreSQL password path in ADR 0007 (doc 11 points at it); migration and seed design in ADR 0008 (doc 10 points at it); Django-behind-AGC settings in doc 10 (phase-4 smoke test references it); Managed Redis tier floor in doc 10 (doc 14 references it).
+- [x] Every euro figure added has a source and date: Balanced B10 ~€215/month and Balanced B20 ~€430/month from the Retail Prices API on 26 November 2026; Enterprise total moves to €5,260–7,500; Demo Redis is €0 (in-cluster).
+- [x] Path-to-Enterprise rated for every L7 Demo shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L8 — CI/CD and supply chain security
 
-*Not started.*
+Docs read: [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Images from ACR only", "Ordering between applications"), [`11-security.md`](../architecture/11-security.md) (Kubernetes admission row, supply-chain row, phase 4 bullets), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) (workload-only scope line).
+
+Session trace: a cluster is created, the Azure Policy add-on starts enforcing "images from ACR only" from the first pod, ArgoCD syncs the add-ons (cert-manager, Kyverno, the ALB controller, Alloy, kube-prometheus-stack) using **upstream** images mirrored into ACR by digest, Kyverno then comes up and starts enforcing *its* rules on *workload* pods. One L8 finding — the "signed-only from the first pod" claim earlier drafts carried — would break that trace: upstream platform images are not signed by this platform's `release-images` workflow, so a cluster-wide Kyverno signature policy would block every add-on from starting.
+
+### Findings
+
+**L8-01 — Kyverno enforcement scope: workloads versus platform** (blocker)
+
+Agree with the 2026-11 review. Doc 20 line 64 already had the correct scope ("Kyverno enforces signed images from ACR only for workload namespaces; platform namespaces require ACR and a digest"), but docs 08 and 11 implied a cluster-wide "signed by our pipeline" rule — which is impossible for upstream platform images that this platform only mirrors by digest. The three claims that needed rewording were doc 08's "Kyverno adds signature verification once it is running", doc 11's admission row, and doc 11's supply-chain row.
+
+- **Fix:** [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) now carries a new "Kyverno enforcement scope: workloads versus platform" subsection right after "Images from ACR only", with a two-row table naming the exempt platform namespaces (`argocd`, `kyverno`, `cert-manager`, `azure-alb-system`, `monitoring`, `alloy`, plus every `kube-*` and `gatekeeper-system`). Policy selection is by namespace label (`platform.io/trust: upstream` for platform, `platform.io/trust: workload` for workload); a namespace created without either label is rejected by a third Kyverno policy, so the default is "no admission" rather than "silently workload". The "Ordering between applications" bullet is rewritten to say Kyverno adds *workload-namespace* verification once it is running, pointing at the new subsection. Doc 11's Admission row and Supply-chain row both say "workload namespaces only" and point at doc 08. Doc 11's "Rules" bullet also records that platform images are trusted by digest, with upstream Sigstore signatures as a later phase.
+- **Cost:** €0. Doc change plus one additional Kyverno `ClusterPolicy` object (the "no label, no admission" guard); CI minutes already free.
+
+### Verdicts on the 2026-11 review points attributed to L8
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Kyverno "signed-only from the first pod" is impossible for upstream platform images (#8) | Agree | `L8-01` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Kyverno workload policy: ACR digest + Cosign signature + SBOM + SLSA provenance, keyless with GitHub OIDC | Same, plus a customer-held notary root (Notary v2 / Ratify) as a second allowed issuer | Add the notary signature step to `release-images`; Kyverno policy adds the customer trust root as an additional required issuer | extension only |
+| Kyverno platform policy: ACR digest only | Same **plus upstream Sigstore verification** for the projects that publish signatures (ArgoCD, Kyverno itself, cert-manager) — rule tightens from "digest only" to "digest + upstream signature" | Kyverno `verifyImages` block per upstream issuer (Fulcio, the project's keyless identity); staged per add-on so an un-signed upstream bump is caught | extension only |
+| Label-driven scope: `platform.io/trust: upstream` / `workload` | Same, plus a fourth tier `platform.io/trust: customer` for customer-supplied private registries | New label value plus a matching `ClusterPolicy`; existing tiers unchanged | extension only |
+| Mirror signatures travel with the digest via `cosign copy` (per [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md)) | Same | — | already Enterprise-ready |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 08 (Images from ACR only, Ordering between applications), 11 (admission row, supply-chain row, rules bullet), 20 (workload-only scope line) read.
+- [x] Every 2026-11 L8 point has a verdict.
+- [x] The one blocker finding resolved by direct doc edits (no ADR — the decision is a scope correction, not a trade-off between options).
+- [x] One fact in one place: the scope split lives in doc 08's new subsection; doc 11 points at it from the admission and supply-chain rows; doc 20's one-line summary already matched.
+- [x] No new euro figures; L8 adds no Azure cost.
+- [x] Path-to-Enterprise rated for every L8 shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L9 — Observability, SLOs, alerting, on-call
 

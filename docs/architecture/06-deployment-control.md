@@ -35,7 +35,7 @@ locals {
     zones              = ["1"]
     system_node_count  = 1
     user_node_vm_size  = "Standard_D2as_v5"
-    use_spot           = true          # PLATFORM_SPOT=false for live interview demos
+    use_spot           = true          # PLATFORM_SPOT=false for live interview demos; see spot capacity below
     postgres_sku       = "B_Standard_B1ms"
     outbound_type      = "userAssignedNATGateway"   # a NAT Gateway in every VNet
     bastion            = false         # PLATFORM_BASTION=true for a session that shows a UI
@@ -57,6 +57,20 @@ The Enterprise sizing is documented here so the gap is explicit, not so it can b
 | Environments | dev, prod | dev, qa, prod, data |
 
 `root.hcl` turns the list into a single `enabled` value for each stack (see Root configuration in [Infrastructure as Code](05-iac-terragrunt.md)), and every stack carries the same `exclude` block (see A stack with dependencies in [Infrastructure as Code](05-iac-terragrunt.md)). Excluding a stack therefore never means editing the stack.
+
+**Spot capacity in Demo.** `Standard_D2as_v5` spot in West Europe is routinely evicted and sometimes unavailable at creation; a session that waits on a flaky spot pool during a demo is worse than a session that costs €0.13/hour more. The `aks` module takes `use_spot` and `user_node_vm_size` as inputs and renders either a spot or an on-demand user pool. Two levers switch:
+
+- **Per session:** `PLATFORM_SPOT=false scripts/up.sh all` sets `use_spot = false` for that session only. This is the live-interview-demo default and is the only one that matters for the recording.
+- **Per profile:** `use_spot = true` in `demo.hcl` is the "background work" default. If spot eviction becomes a pattern across sessions (recorded in `docs/cost/sessions.md`), flip it to `false` and accept the cost delta below.
+
+The cost delta is small and is the full "fallback" path — no second node pool, no extra module logic:
+
+| User pool mode | Price per hour per node (D2as v5, West Europe) | Delta on the €1.27/hour Demo total (two user nodes) |
+| --- | --- | --- |
+| Spot (`use_spot = true`) | €0.019 (Retail Prices API, 26 November 2026; can change) | baseline |
+| On-demand (`use_spot = false`) | €0.0848 (Azure Pricing Calculator, 26 November 2026) | +€0.13/hour, about +€1.30 per 10-hour session |
+
+A session that normally runs at €1.27/hour becomes €1.40/hour on the on-demand fallback. The 10-interview worst case (€215–440 total) moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Demo breakdown.
 
 Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are written for resources tagged `profile = enterprise`. In the demo they are assigned and visible in the compliance view but never match, because the demo's prod is a promotion target, not a production copy (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
 

@@ -22,7 +22,9 @@ gh repo create <org>/<service> \
   --private --clone
 ```
 
-The new repository contains:
+> **Status — planned, not built.** `platform-service-template` and the `platform-chart` Helm library chart described below do not exist yet. They land in **phase 4** alongside the first consuming service (Saleor on this project; a greenfield team's service in an Enterprise rollout). Until then, a Saleor-shaped chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. The template and chart are tracked in [Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+
+The new repository will contain:
 
 - `Dockerfile` with a non-root UID, a minimal base image and a read-only root filesystem
 - `charts/<service>/` with `Chart.yaml` depending on `platform-chart`, and a `values.yaml` with sensible overrides
@@ -130,10 +132,10 @@ What a team can do without opening a ticket. Every item here is backed by code o
 
 | Capability | Mechanism | Lives at |
 | --- | --- | --- |
-| Create a new service | `gh repo create --template` | `<org>/platform-service-template` |
+| Create a new service | `gh repo create --template` | `<org>/platform-service-template` (planned, phase 4) |
 | Compose infra | Vended Terragrunt modules | `modules/` in the platform repo; registered in the module catalog |
 | Deploy new workload | ApplicationSet discovery | `gitops/applicationsets/workloads.yaml`; teams drop a chart under `gitops/workloads/<name>/` |
-| Chart defaults | `platform-chart` | `charts/platform-chart/`; service charts depend on it in `Chart.yaml` |
+| Chart defaults | `platform-chart` library chart | `charts/platform-chart/` (planned, phase 4); service charts depend on it in `Chart.yaml` |
 | Pre-flight checks | Same CLIs as CI | `terragrunt plan`, `conftest test`, `kyverno-cli apply` |
 | Dashboards | Pre-built Grafana panels | Generated from required labels; team adds custom panels in its own folder |
 | Alerting | SLO file → alert rules | `docs/slo/<service>.yaml` → Prometheus `AlertingRule` via a Helm sub-chart |

@@ -72,6 +72,20 @@ Normal sessions after phase 2 do not pay this wait. See [`bootstrap.md`](bootstr
 ## Should-have components
 
 - **AKS operations:** auto-upgrade channel plus planned maintenance windows, node OS upgrade channel, separate system and user node pools, the cluster autoscaler, KEDA add-on, VPA in recommendation mode. Node Auto Provisioning is not used: it does not support stopping a cluster and adds little to clusters that live a few hours. Blue/green node pool upgrades are documented for long-lived customer clusters only.
+- **AKS module — explicit inputs (never left to provider defaults).** Every cluster is created with the following set to an explicit value in the `aks` module, so a provider default change can never silently alter the posture:
+  - `kubernetes_version` — pinned to a supported minor (e.g. `"1.30"`); never `null` and never "latest". The automatic channel below handles patch upgrades.
+  - `automatic_channel_upgrade = "patch"` — patch upgrades only; minor upgrades land through a PR that bumps `kubernetes_version`.
+  - `node_os_channel_upgrade = "NodeImage"` — AKS-managed node image refresh, aligned with the maintenance window.
+  - `workload_identity_enabled = true` and `oidc_issuer_enabled = true` — both are prerequisites for the workload identities in [`10-workload-contract.md`](10-workload-contract.md) and for the ArgoCD cluster-secret bridge in [Deployment Workflow](08-deployment-workflow.md).
+  - `azure_policy_enabled = true` — the Azure Policy add-on is on from the moment the cluster exists, so the baseline initiative starts evaluating before the first workload runs ([Security](11-security.md) — Admission layer).
+  - `role_based_access_control_enabled = true` with `azure_rbac_enabled = true` and `local_account_disabled = true` — Entra ID is the only path to the API.
+  - `private_cluster_enabled = true` and `private_dns_zone_id` — set to the hub-owned zone created in `hub/01-network` ([Networking](03-networking.md) — AKS private API DNS).
+  - `network_plugin = "azure"`, `network_plugin_mode = "overlay"`, `network_dataplane = "cilium"` — the three settings together produce Azure CNI Overlay powered by Cilium. All three are required: miss any one and the cluster lands on a different CNI (`azurerm` defaults `network_plugin` to `kubenet`, which is on retirement track for 31 March 2028 and has no Cilium at all; `network_plugin = "azure"` without `network_dataplane = "cilium"` uses kube-proxy and gives no eBPF data plane). The overlay pod CIDR is set in the module alongside these (see [Networking](03-networking.md) — Azure CNI Overlay).
+  - `sku_tier = "Free"` in Demo, `"Standard"` in Enterprise; profile-driven.
+  - `outbound_type` — profile-driven (`userAssignedNATGateway` in Demo, `userDefinedRouting` in Enterprise).
+  - Node pools: `enable_host_encryption = true` and `enable_node_public_ip = false` on every pool; `ssh_access = "Disabled"` (see [Security](11-security.md) phase 3).
+
+  The module's `tests/` covers each input with a negative test (per the definition of done in [Testing](07-testing.md)).
 - **Paired-region disaster recovery (Enterprise):** geo-redundant PostgreSQL backups, ACR geo-replication, a second Front Door origin, and a written recovery target and runbook for losing the region. Strategy, region choice and phases are in [Storage, Backup and DR](13-storage-backup-dr.md); in this project regional DR is documented, not built or drilled.
 - **Defender for Containers:** switched on by the `defender` flag; security score and AKS findings reviewed in the weekly operations check.
 - **Azure-native monitoring for Azure resources:** diagnostic settings to the persistent Log Analytics workspace with cheap log plans and a daily cap, Azure Monitor alerts on PaaS metrics, Service Health and Resource Health, and a readiness alert on the management cluster. VNet flow logs with Traffic Analytics are Enterprise. Kubernetes stays on the self-hosted stack; Azure Managed Grafana is the target for one view of both. See [Observability](12-observability.md).

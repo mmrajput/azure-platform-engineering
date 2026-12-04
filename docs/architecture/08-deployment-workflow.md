@@ -108,7 +108,7 @@ resource "azurerm_role_assignment" "argocd_on_spoke" {
 
 The workload identity itself (managed identity plus federated credential) is created by Terragrunt. The ServiceAccount that uses it is created by ArgoCD. The namespace and ServiceAccount name are the contract between the two, and they are declared once, in `env.hcl`.
 
-Check the `argocd-k8s-auth azure` configuration against the pinned ArgoCD version before relying on it; the exec-provider options for AKS have changed between releases.
+The exact exec-provider stanza — including every `AZURE_*` env var, the ArgoCD version pin and the smoke test — lives in [ADR 0004](../adr/0004-argocd-exec-provider-auth.md). The exec-provider options for AKS have changed between releases, so a minor bump re-runs the smoke test and a major bump needs a re-read of the ADR.
 
 ## Private API names across VNets
 
@@ -204,14 +204,27 @@ The profile reaches Kubernetes the same way: the cluster secret carries `profile
 
 ### Images from ACR only
 
-The Azure Policy add-on allows images from ACR only, from the moment a cluster exists, but ArgoCD and every add-on are published on quay.io, ghcr.io and Docker Hub. `gitops/images.lock` lists every third-party image by digest. An `after_hook` on `hub/02-shared` imports them into ACR with `az acr import` as soon as the registry exists, so the management cluster can pull ArgoCD at bootstrap. System namespaces are excluded from the policy, because AKS's own components come from mcr.microsoft.com. Mirroring by digest also brings roadmap item 4, air-gapped delivery, most of the way.
+The Azure Policy add-on allows images from ACR only, from the moment a cluster exists, but ArgoCD and every add-on are published on quay.io, ghcr.io and Docker Hub. `gitops/images.lock` lists every third-party image by digest. ACR itself stays session-scoped; the canonical signed-and-attested copy lives in `ghcr.io/<owner>/<repo>` (free for a public repository) and the `after_hook` on `hub/02-shared` copies from ghcr.io into the session ACR with `oras cp -r` and `cosign copy` — no Docker Hub pull per session, no re-signing, signatures travel with the image. The full rationale, the flow and why ACR is not moved to the persistent layer are in [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md). System namespaces are excluded from the policy, because AKS's own components come from mcr.microsoft.com. Mirroring by digest also brings roadmap item 4, air-gapped delivery, most of the way.
+
+### Kyverno enforcement scope: workloads versus platform
+
+The "signed from the first pod" claim earlier drafts carried was wrong — upstream platform images (ArgoCD, Kyverno, cert-manager, the ALB controller, Alloy, kube-prometheus-stack) are published by their projects and are not signed by *this* platform's `release-images` workflow, so a cluster-wide "verify our signature" rule would block every add-on from starting. Two scopes instead, enforced by namespace selectors on the Kyverno policies:
+
+| Namespace set | Rule | Applies to |
+| --- | --- | --- |
+| **Workload namespaces** (`saleor`, and any future workload under `gitops/workloads/`) | Image from ACR by digest **and** keyless Cosign signature from `https://token.actions.githubusercontent.com` with our `release-images` subject **and** SBOM attestation **and** SLSA provenance attestation | In-house images built and signed by our pipeline |
+| **Platform namespaces** (`argocd`, `kyverno`, `cert-manager`, `azure-alb-system`, `monitoring`, `alloy`, plus every `kube-*` and `gatekeeper-system`) | Image from ACR by digest only | Upstream platform images, mirrored by digest from ghcr.io — our pipeline does not re-sign them |
+
+Both scopes are enforced by Kyverno `ClusterPolicy` objects with explicit `match.any[].resources.namespaceSelector` blocks; platform namespaces carry the label `platform.io/trust: upstream`, workload namespaces carry `platform.io/trust: workload`. A namespace created without either label matches neither policy and is rejected by a third Kyverno policy, so the "default" is "no admission" rather than "silently workload".
+
+Upstream Sigstore signatures (where a project does publish one — e.g. ArgoCD, Kyverno) can be verified as a *stronger* platform-namespace rule in a later phase; today the Demo trusts the digest mirror, because `oras cp` preserves it from the pipeline-authored `gitops/images.lock` through ghcr.io into the session ACR.
 
 ### Ordering between applications
 
 Sync waves order resources inside one Application. They do not order the separate Applications an ApplicationSet generates, so on a fresh cluster the add-ons and workloads start at roughly the same time. The platform handles this in three ways:
 
 - **Everything tolerates missing dependencies.** Retries with backoff and `SkipDryRunOnMissingResource` let an Application whose CRDs are not installed yet wait and try again instead of failing for good.
-- **The security baseline does not depend on order.** Kyverno may become ready after the first workload. The Azure Policy add-on for AKS enforces the baseline from the moment the cluster exists (images from ACR only, no privileged containers), and Kyverno adds signature verification once it is running.
+- **The security baseline does not depend on order.** Kyverno may become ready after the first workload. The Azure Policy add-on for AKS enforces the baseline from the moment the cluster exists (images from ACR only, no privileged containers, Pod Security Standards), and Kyverno adds *workload-namespace* signature and attestation verification once it is running. The scope split is spelled out in the next subsection.
 - **Strict ordering, if ever needed,** uses ApplicationSet progressive syncs. Check the feature's status in the pinned ArgoCD version before relying on it.
 
 ## Bootstrap order for a fresh session
@@ -279,7 +292,7 @@ flowchart LR
 | Application release | A new upstream tag (Saleor publishes images; there is no application repository here) | The `release-images` workflow: Trivy, SBOM (Syft), keyless Cosign signature and provenance attestation | A bot PR changing only the image digest; dev merged automatically, prod promoted by a reviewed PR copying the same digest | Revert the digest bump |
 
 - **GitHub Actions never runs `kubectl apply`.** For Kubernetes the merge is the deployment. CI holds no credentials for the workload clusters, so a compromised workflow cannot change them.
-- **Signing is keyless.** Cosign signs with the workflow's GitHub OIDC identity, and Kyverno checks the issuer (`https://token.actions.githubusercontent.com`) and the workflow's subject. No signing key exists to store or lose, which matters because ACR is rebuilt every session; `up.sh` re-runs `release-images` for the digests in the values files.
+- **Signing is keyless, and signed once.** Cosign signs with the workflow's GitHub OIDC identity in the one-time `release-images` run that pushes to ghcr.io; Kyverno checks the issuer (`https://token.actions.githubusercontent.com`) and the workflow's subject. No signing key exists to store or lose. Per-session rehydration uses `cosign copy` from ghcr.io, so ACR never re-signs — the signature stays bound to the image digest ([ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md)).
 - **ArgoCD reads the repository through a GitHub App or deploy key with read-only access.** A GitHub webhook to ArgoCD makes syncs near-instant instead of waiting for the poll interval.
 - **Promotion is a Git change.** Promoting to prod copies an image digest that has already run in the environment before it, and Kyverno rejects any image not signed by the pipeline.
 
@@ -296,6 +309,7 @@ All AKS API servers, Key Vaults and PostgreSQL servers are private, so GitHub-ho
 When no session is running, the hub runner does not exist. PR plans for stacks that need it are then marked "skipped: environment not running", and the apply workflow plans again before it applies.
 
 - The runner is an Azure Container Apps job in the hub VNet, created by `hub/02-shared`, scaled from zero by the GitHub runner scaler, so it costs only while a job runs.
+- **Runner image source — breaks the first-session chicken-and-egg.** The Container App pulls `ghcr.io/actions/actions-runner:<digest>` directly by digest on first creation. Container Apps is not subject to the AKS "images from ACR only" Azure Policy (that policy scopes to AKS clusters), so pulling from a public registry is allowed. This means `hub/02-shared` can create the runner in the same apply that creates ACR, without the runner needing to exist to populate ACR first. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity, but no resource depends on that mirror in the Demo.
 - Jobs select it with `runs-on: [self-hosted, hub]`.
 - The repository is public, so the runner never runs workflows from forks: it serves only `main`, `workflow_dispatch` from `main`, and pull requests from branches of the repository itself, and workflows from outside contributors require approval.
 - The runner's managed identity holds nothing except AcrPull. Each job signs in with the OIDC identity of the environment it works on, exactly as on a GitHub-hosted runner. Each environment identity holds Azure Kubernetes Service RBAC Writer on the management cluster's `argocd` namespace, so it can write its own cluster secret.
