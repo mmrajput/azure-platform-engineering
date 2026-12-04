@@ -221,7 +221,7 @@ The `_global` layer already exists. The order matters only within a session; aft
 ```mermaid
 flowchart TB
     S0[Persistent layer<br/>resource groups, identities, policy, Log Analytics]
-    S1[Hub foundation<br/>GitHub-hosted runner: network, Key Vault, ACR + image mirror, hub runner]
+    S1[Hub foundation<br/>GitHub-hosted runner: network, Key Vault PE, ACR + image mirror, hub runner]
     S2[Management cluster<br/>hub runner: AKS, then ArgoCD and the root app, once]
     S3[Root app syncs<br/>ArgoCD: manages itself, monitoring stack on the mgmt cluster]
     S4[Dev spoke<br/>hub runner: network, AKS, ingress, PostgreSQL, identities]
@@ -236,7 +236,7 @@ flowchart TB
     class S3,S6 cd
 ```
 
-1. **Hub foundation.** `01-network` and `02-shared` create the network, Key Vault, ACR, private DNS zones and the hub runner; the `02-shared` hook mirrors the images.
+1. **Hub foundation.** `01-network` and `02-shared` create the network, the hub Key Vault's private endpoint and DNS-zone link (the vault resource itself is persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)), ACR, session-scoped private DNS zones and the hub runner; the `02-shared` hook mirrors the images.
 2. **Management cluster.** `03-mgmt-cluster` creates the AKS cluster, then installs ArgoCD and the root Application with the Helm provider.
 3. **Root app syncs.** ArgoCD takes over its own configuration and installs the monitoring stack on the management cluster.
 4. **Dev spoke.** `dev/network`, `dev/aks`, `dev/ingress`, `dev/postgres` and `dev/storage` create the spoke. Connection details and identities go to Key Vault.

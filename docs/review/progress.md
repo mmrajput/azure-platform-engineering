@@ -13,7 +13,7 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 
 - **ADR 0001 — Enterprise modules in the repository.** Accepted 2026-12-03. Doc 06 guards table, doc 07 Enterprise module tests, doc 19 Enterprise-authored-alongside-Demo line all landed in L4.
 - **ADR 0002 — Prod approval gate for an engineer.** **Accepted** 2026-12-03: no approval gate on the prod environment; the PR review on `main` is the one real checkpoint. Rationale: in the portfolio / small-consultancy / small-company contexts this platform targets, one engineer owns the infrastructure end to end; a second GitHub account they also own is a speed bump without a second brain. Required reviewers come back on at the first team member — a repository-settings change plus a CODEOWNERS edit, no Terraform change. Docs 04, 06, 11 updated.
-- **ADR 0003 — Key Vault in the persistent layer.** Proposed 2026-12-04 (superseding a 2026-12-03 draft of a session-scoped vault with `az keyvault purge` at teardown). Key Vault moves into `_global/foundation`, purge protection on everywhere; `scripts/bootstrap/secrets.yaml` is the single inventory, `seed-vault.sh` generates platform-generated secrets create-if-missing and skips `external: true` entries (Grafana OIDC client secret, ArgoCD GitHub auth — engineer sets by hand once, dependent pods fail loudly if absent). Terraform reads via `data "azurerm_key_vault_secret"`, never writes. Docs 06, 11, 13, 14 and 20 still describe the superseded state; they will be rewritten on acceptance.
+- **ADR 0003 — Key Vault in the persistent layer.** **Accepted** 2026-12-04 (superseding a 2026-12-03 draft of a session-scoped vault with `az keyvault purge` at teardown). Key Vault lives in `_global/foundation`, purge protection on everywhere, PEs session-scoped in hub/02-shared + dev/network + prod/network. `scripts/bootstrap/secrets.yaml` is the single inventory; `seed-vault.sh` (phase 3, from the hub runner) generates platform-generated secrets create-if-missing and skips `external: true` entries. Rotation by new version. Downstream docs 03, 05, 06, 08, 11, 13, 14, 20 updated.
 
 ## Carried forward to later layers
 
@@ -39,10 +39,8 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L4 beyond the ADR decisions below.
+None from L1–L4.
 
 ## ADRs waiting for a decision
 
-1. **[ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md)** (Proposed 2026-12-04, from L4). Key Vault moves into `_global/foundation` (persistent), one vault per environment, 90-day soft delete and purge protection on in both Demo and Enterprise. Network split: the KV resources and the `privatelink.vaultcore.azure.net` DNS zone are persistent, each environment's PE and VNet link are session-scoped. One inventory file (`scripts/bootstrap/secrets.yaml`), one script (`seed-vault.sh` — runs from the hub runner in phase 3 after the first PE exists): the script generates random values create-if-missing for platform-generated entries and skips `external: true` entries (Grafana OIDC, ArgoCD GitHub auth — engineer sets by hand once per vault lifetime). Rotation is by new version (Azure KV supports multiple versions per secret); the platform never deletes secrets. Terraform reads via `data "azurerm_key_vault_secret"`, never writes. Supersedes a 2026-12-03 draft of a session-scoped vault with `az keyvault purge` at teardown; docs 06, 11, 13, 14 and 20 still describe the superseded state and will be rewritten on acceptance.
-
-ADRs 0001 and 0002 are Accepted. The scope ADR drafted in L12 is the most important and must be decided before the delivery plan changes.
+ADRs 0001, 0002 and 0003 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.

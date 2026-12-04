@@ -43,7 +43,7 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 | Identity | Stolen passwords, standing admin rights, secrets in code | Entra ID with MFA; Conditional Access and PIM (P2); managed identities and workload identity federation; GitHub OIDC with no stored secrets; a Reader-only identity for Claude Code; two break-glass accounts |
 | Governance | Insecure resources, mistakes spreading | Management groups; Azure Policy deny and audit per level, with exemptions recorded and expiring; RBAC scoped to resource groups; delete locks on prod data; all of it in the persistent layer |
 | Network | Internet exposure, lateral movement, exfiltration | Hub and spoke; NSGs; NAT Gateway for egress; private endpoints with public network access disabled; private AKS API. Enterprise: Azure Firewall for egress, Front Door with WAF |
-| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault with purge protection (Enterprise; Demo vaults carry seven-day soft delete and are purged at teardown — see [ADR 0003](../adr/0003-persistent-key-vault.md)); PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
+| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault in the persistent layer with 90-day soft delete and purge protection on in both Demo and Enterprise (see [ADR 0003](../adr/0003-persistent-key-vault.md)); PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
 | Workload | Vulnerable or misconfigured compute | Defender for Cloud: free foundational CSPM always, Defender for Containers in sessions that switch on the `defender` flag |
 | Detection and response | Attacks that get through | Activity Log and Entra logs in the persistent Log Analytics workspace; Defender alerts; security alert rules in Azure Monitor that work between sessions; a security incident runbook |
 
@@ -113,6 +113,17 @@ Every CI job authenticates to Azure with a GitHub Actions OIDC token exchanged f
 - **GitHub private-repo environment soft-limit (~5 environments) does not apply.** This repository is public, so GitHub allows unlimited environments and no GitHub Pro licence is needed.
 - **Every subject matches a workflow that declares `environment:` with the same name.** A workflow missing the `environment:` block fails the token exchange with a 400 `AADSTS700016` from the exact subject mismatch; the CI templates in `.github/workflows/` carry a `concurrency:` group named after the environment so a forgotten block fails obviously.
 - **`sp-claude-reader` is never at subscription scope.** Both the Reader and Cost Management Reader role assignments are at individual resource-group scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription.
+
+## Secrets catalogue
+
+Every secret the platform depends on is listed in [`scripts/bootstrap/secrets.yaml`](../../scripts/bootstrap/secrets.yaml); that file is the source of truth, reviewable in PRs, greppable for new workloads. The design is in [ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md).
+
+Two kinds of entry:
+
+- **Platform-generated** (no `external` field) — `scripts/bootstrap/seed-vault.sh` generates `openssl rand -base64 32` and sets the secret if it is absent in the named vault; idempotent on every later run. The random value never lands in Terraform state. Rotation: `seed-vault.sh --rotate <name>` writes a new version. Downstream propagation is per-consumer (Secrets Store CSI driver poll plus a pod restart for workload-read secrets; a `terragrunt apply` on the `postgres` stack for the PostgreSQL admin password).
+- **External** (`external: true`) — `seed-vault.sh` does not touch these; the engineer runs `az keyvault secret set` by hand once per vault lifetime, with the source noted in the YAML comment. Rotation is a repeat of the same command. The dependent pod fails loudly at startup with "secret not found" from the CSI driver if the secret is absent, so a missing value is impossible to miss.
+
+Key Vault supports multiple versions per secret; rotation always writes a new `latest` version and the platform never deletes secrets (purge protection reserves the name for 90 days anyway). On compromise, disable the old version: `az keyvault secret set-attributes --name <s> --version <old-id> --enabled false`. Every `SecretSet` call lands in the persistent Log Analytics workspace through the diagnostic settings in `_global/monitoring`; the audit trail is the KV log.
 
 ## Posture
 

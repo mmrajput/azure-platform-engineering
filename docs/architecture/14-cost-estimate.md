@@ -13,7 +13,7 @@ Only Demo components are deployed (see the catalog in [Overview](01-overview.md)
 
 - Billing starts when a resource is created, not when traffic flows. An idle NAT Gateway or Bastion costs the same as a busy one.
 - Destroy instead of stopping. Stopped databases and clusters still bill for storage and disks. `down.sh` removes everything except `terraform/bootstrap` and the `_global` layer.
-- Delete locks on prod data, Key Vault purge protection and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles all three — removing prod locks, calling `az keyvault purge` after each Demo vault is destroyed (Demo vaults run with purge protection off; see [ADR 0003](../adr/0003-persistent-key-vault.md)), and running the Backup vault with soft delete off — and fails loudly if anything is left.
+- Delete locks on prod data and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles both — removing prod locks and running the Backup vault with soft delete off — and fails loudly if anything is left. Key Vault is in the persistent layer and never reached by `terragrunt destroy` (see [ADR 0003](../adr/0003-persistent-key-vault.md)).
 
 ## Cost per hour and per session (Demo)
 
@@ -70,7 +70,7 @@ The largest lines are the two Application Gateway for Containers instances (the 
 
 **Identity licence:** PIM and Conditional Access need Microsoft Entra ID P2, about $9 per user per month (US list price, annual commitment). PIM approval needs a second admin identity, so keeping PIM after the free trial means two licences, about $18 a month. The plan is the free P2 trial during phase 2, then either the licences or the free fallback described in [Security](11-security.md). It is billed outside Azure and not included in the figures here.
 
-**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free.
+**Persistent layer between sessions:** about €3–8 per month for the state storage account (100 GB of Blob costs €2.77), the public DNS zone, the cost export storage and the capped Log Analytics workspace, which ingests little when no session runs. Activity Log data in Log Analytics is free. The three Key Vaults ([ADR 0003](../adr/0003-persistent-key-vault.md)) bill per operation, not per hour; idle between sessions they add close to €0.
 
 ## Scenarios
 

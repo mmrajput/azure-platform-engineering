@@ -172,16 +172,16 @@ The AKS private API has no public endpoint. The API server FQDN resolves to a pr
 
 ## Private DNS zones
 
-All private DNS zones are owned by the hub and linked to every VNet that needs to resolve them. Creating zones once in the hub and sharing by link avoids split-horizon resolution and DNS drift.
+Private DNS zones are owned in one of two places: zones for resources whose lifecycle is session-scoped live in `hub/01-network`, and zones for resources whose lifecycle is persistent live in `_global/foundation`. In both cases the zone is linked to every VNet that needs to resolve it, so resolution is uniform across VNets.
 
-| Zone | Purpose | Linked to |
-| --- | --- | --- |
-| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | Hub, dev, prod, QA, data (Enterprise) |
-| `privatelink.vaultcore.azure.net` | Key Vault | Hub, dev, prod, QA |
-| `privatelink.azurecr.io` | ACR | Hub, dev, prod, QA |
-| `privatelink.blob.core.windows.net` | Blob Storage | Hub, dev, prod, QA, data (Enterprise) |
-| `privatelink.<region>.azmk8s.io` | AKS private API server | Hub and all spokes that run AKS clusters |
-| `privatelink.servicebus.windows.net` | Service Bus (future) | Hub |
+| Zone | Purpose | Owner | Linked to |
+| --- | --- | --- | --- |
+| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise) |
+| `privatelink.vaultcore.azure.net` | Key Vault (persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)) | `_global/foundation` | Hub, dev, prod, QA |
+| `privatelink.azurecr.io` | ACR | `hub/01-network` | Hub, dev, prod, QA |
+| `privatelink.blob.core.windows.net` | Blob Storage | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise) |
+| `privatelink.<region>.azmk8s.io` | AKS private API server | `hub/01-network` | Hub and all spokes that run AKS clusters |
+| `privatelink.servicebus.windows.net` | Service Bus (future) | `hub/01-network` | Hub |
 
 **Who creates the AKS zone:** `hub/01-network` creates `privatelink.<region>.azmk8s.io` once and links it to every VNet (hub and all spokes). Every AKS cluster is created with `private_dns_zone_id` pointing at that zone, so ArgoCD and the hub runner — which sit in the hub VNet — can resolve each spoke's private API name without the zone being linked per-cluster. **Ordering, enforced by Terragrunt dependencies:** the zone exists and the cluster's user-assigned identity holds Private DNS Zone Contributor on the zone and Network Contributor on its subnet **before** the cluster is created. Both role assignments are part of the `aks` module and its tests; the ordering is the single source of truth and lives in [Deployment Workflow](08-deployment-workflow.md).
 
