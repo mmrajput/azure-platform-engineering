@@ -67,10 +67,10 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | fixed in docs (10) |
 | L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | fixed in docs (10 + 14 lines and totals) |
 | L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | fixed in docs (08 new scope subsection + 11 admission/supply-chain rows) |
-| L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | open |
-| L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | open |
-| L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | open |
-| L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | open |
+| L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | **ADR 0009 — Accepted** (docs 12 + 21 updated) |
+| L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | fixed in docs (12 — between-session-state table) |
+| L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | fixed in docs (12 — redirect URI + root_url + external secret) |
+| L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | fixed in docs (14 — Dashboards row disambiguated) |
 | L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | open |
 | L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | open |
 | L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | open |
@@ -638,7 +638,71 @@ No redesign required.
 
 ## L9 — Observability, SLOs, alerting, on-call
 
-*Not started.*
+Docs read: [`12-observability.md`](../architecture/12-observability.md) (whole file), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (FinOps / dashboards row), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (SLO self-service row).
+
+Session trace: ArgoCD installs kube-prometheus-stack on the management cluster, Prometheus scrapes everything, Grafana reads Prometheus and Loki and Tempo, engineers reach Grafana over `kubectl port-forward` because there is no ingress, and the Demo claims SLOs without saying how they are measured. Four findings — one tool to name (L9-01), one between-session-state question to answer honestly (L9-02), one Entra-redirect-URI to write out (L9-03), and one doc-to-doc consistency fix (L9-04).
+
+### Findings
+
+**L9-01 — SLO tool name and Saleor instrumentation** (high)
+
+Agree with the 2026-11 review. Doc 12 said "SLO burn rates" but never named the tool; doc 21 pointed at `docs/slo/<service>.yaml` without saying what processes it. Three honest options — Sloth, Pyrra, OpenSLO — and the review called out that the Demo cannot measure the SLOs it declares without one. Saleor also emits no Prometheus metrics by default (Django doesn't), so even a perfect SLO tool would have no input.
+
+- **Fix:** [ADR 0009 — SLO tool is Sloth; Saleor instruments with django-prometheus](../adr/0009-slo-tool-sloth-and-saleor-instrumentation.md), **Accepted** 2026-12-05. Sloth renders `docs/slo/<service>.yaml` to `PrometheusRule` at CI time (`.github/workflows/slo.yaml`) and the committed output lives in `gitops/addons/observability/slo/`; ArgoCD applies it like any other `PrometheusRule`. Saleor adds `django-prometheus` to the chart's image (`release-images` workflow installs the package; settings add it to `INSTALLED_APPS` and middleware) and exposes `/metrics`; a `ServiceMonitor` scrapes it. Celery uses `prometheus-client` with the multiprocess collector on a sidecar port. Two alternatives rejected in the ADR (Pyrra for its controller-plus-CRD overhead, raw OpenSLO without a renderer). Docs 12 and 21 point at the ADR.
+- **Cost:** €0. Sloth is a CLI run in CI; django-prometheus adds about 5 MB to the Saleor image.
+
+**L9-02 — Loki and Tempo state between sessions** (high)
+
+Agree. Doc 12 said "long-term data in Blob Storage" at two places but never broke down what actually survives teardown versus what is lost. A session that destroyed the management cluster and brought it up again would have Grafana show partial data for a window with no warning; a reviewer could reasonably assume all three stores are durable because "Blob" is mentioned.
+
+- **Fix:** [`12-observability.md`](../architecture/12-observability.md) carries a new "What survives teardown for the self-hosted stores" table, one row per store (Prometheus, Loki, Tempo), with three columns: what is in Blob (persists), what is lost on teardown, and the first-query behaviour of a new session. The honest headline: **metrics are session-scoped, logs and traces persist across sessions through Blob with a known-small loss window.** Loki's boltdb-shipper index and chunks both land in `st-obs-<region>/loki/` (schema v13); Tempo's blocks land in `st-obs-<region>/tempo/`; WAL in both stores is lost at destroy. Blob versioning is on so a corrupt object can be reverted. This matches the restore-test discipline in [Storage, Backup and DR](../architecture/13-storage-backup-dr.md) — no change to that doc was needed because the storage account is already in its data inventory; only doc 12 was ambiguous.
+- **Cost:** €0. Blob already in the Demo cost table; the extra Loki index objects are small (tens of MB per session).
+
+**L9-03 — Grafana sign-in redirect URI and root_url** (medium)
+
+Agree. Doc 12 said "Sign-in uses Grafana's native Entra ID (`azuread`) provider" and nothing else. Entra requires an exact redirect URI; getting that wrong is a 30-minute debug session on first sign-in. The two Demo access paths — `kubectl port-forward` and `az aks bastion` + `kubectl port-forward` — both bind `localhost:3000`, so one redirect URI covers both.
+
+- **Fix:** [`12-observability.md`](../architecture/12-observability.md) now specifies, right under the Grafana bullet: `root_url = http://localhost:3000/` with `serve_from_sub_path = false`; the Entra app lists exactly one redirect URI (`http://localhost:3000/login/azuread`) registered as a "Web" platform (the one that accepts `localhost`); `grafana-oidc-client-secret` sits in Key Vault as an `external: true` entry per [ADR 0003](../adr/0003-persistent-key-vault.md); client ID, tenant ID and group claims live in the Helm values. Bastion-tunnel access uses the same URI because `kubectl port-forward` still binds `localhost:3000` whether or not a Bastion tunnel is layered underneath.
+- **Cost:** €0. Entra app registration is free; one more entry in the externally-provided secrets list.
+
+**L9-04 — Doc 12 vs doc 14: Grafana data sources** (low)
+
+Agree, with a smaller correction than the headline suggested. Doc 12 said "Grafana has no Azure Monitor data source in this stage"; doc 14 FinOps row said "A Grafana dashboard from OpenCost per environment and namespace; Azure Cost Analysis views saved per `env` tag". The two are not actually contradictory — OpenCost emits Prometheus metrics and Grafana scrapes Prometheus, and Azure Cost Analysis views sit in the portal, not in Grafana — but the wording let a reader believe Grafana reads Azure cost directly.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) Dashboards row now reads: "A Grafana dashboard from OpenCost per environment and namespace (OpenCost emits Prometheus metrics; Grafana scrapes Prometheus, not Azure Monitor directly); Azure Cost Analysis views saved per `env` tag **in the Azure portal** (Cost Management, not Grafana); daily cost exports to persistent Blob Storage".
+- **Cost:** €0.
+
+### Verdicts on the 2026-11 review points attributed to L9
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| SLO tool not named and Saleor not instrumented (#13 — SLO half) | Agree | `L9-01` → ADR 0009 **Accepted** |
+| Loki/Tempo state on a platform destroyed every session (#13 — observability-state half) | Agree | `L9-02` |
+| Grafana sign-in redirect URI and root_url (#17) | Agree | `L9-03` |
+| Doc 12 vs doc 14 Grafana/Cost dashboards (L.grafana) | Agree with the readability fix, disagree with the "contradiction" framing — the two were consistent, just worded ambiguously | `L9-04` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| SLOs as YAML rendered by Sloth at CI time (ADR 0009) | Same; same tool, same files, same `PrometheusRule` output | — | already Enterprise-ready |
+| Saleor emits metrics via django-prometheus; ServiceMonitor scrapes | Same | — | already Enterprise-ready |
+| Metrics are session-scoped (Prometheus not configured for remote-write) | Managed Prometheus or Prometheus with remote-write to a persistent VM / Grafana Cloud when metrics must span the Enterprise migration | Add `remote_write` block to Prometheus values; the persistent target is an ADR of its own | extension only |
+| Grafana sign-in over `kubectl port-forward` to `localhost:3000` with one Entra redirect URI | Azure Managed Grafana with Entra ID built in and the same Entra groups (`grp-grafana-viewers`, `grp-grafana-editors`, `grp-grafana-admins`) mapped to Managed Grafana roles — no redirect URI to manage | Already in doc 12's Target stage; migration path is documented there | extension only |
+| Loki boltdb-shipper + chunks in Blob; WAL loss window at teardown | Same, plus a Private Link Service in front of the stores so Managed Grafana can read them | One `ServiceType: LoadBalancer` annotation per store; module change is already captured in doc 12's Migration path | extension only |
+| OpenCost dashboards in Grafana; Azure Cost Analysis in the portal | Same, plus the AKS cost analysis add-on on Standard-tier clusters | Flip the add-on on in the `aks` module per profile | extension only |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 12 (whole file), 14 (Dashboards row), 21 (SLO row) read.
+- [x] Every 2026-11 L9 point has a verdict.
+- [x] All high findings resolved: `L9-01` by ADR 0009; `L9-02` by a doc 12 edit. Medium `L9-03` and low `L9-04` by direct doc edits.
+- [x] One fact in one place: SLO tool lives in ADR 0009; the between-session-state table lives in doc 12; the Grafana sign-in URI lives in doc 12; the OpenCost / Azure Cost Analysis split lives in doc 14 with a pointer at doc 12.
+- [x] No new euro figures; L9 adds no Azure cost.
+- [x] Path-to-Enterprise rated for every L9 shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L10 — Backup, DR, storage
 
