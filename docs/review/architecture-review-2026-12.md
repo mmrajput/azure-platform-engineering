@@ -71,7 +71,7 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | fixed in docs (12 — between-session-state table) |
 | L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | fixed in docs (12 — redirect URI + root_url + external secret) |
 | L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | fixed in docs (14 — Dashboards row disambiguated) |
-| L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | open |
+| L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | fixed in docs (13 — new "The restore test session" subsection + Proving recovery + Demo build + Phases + Rules) |
 | L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | open |
 | L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | open |
 | L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | open |
@@ -706,7 +706,52 @@ No redesign required.
 
 ## L10 — Backup, DR, storage
 
-*Not started.*
+Docs read: [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (whole file), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Backup for AKS line — carried forward to L12-08 for the scenarios table).
+
+Session trace: in a normal session the platform is destroyed at the end, so point-in-time restore, Azure Backup for AKS and the weekly `pg_dump` all run against resources that do not exist long enough for any backup to take, retain, or be restored from across sessions. Doc 13 described these as if they were real ongoing operations, which read like an overstatement to anyone who noticed the one-session-at-a-time cadence. The L10 fix is to be explicit: cross-session proofs run in a dedicated **restore test session** and nowhere else.
+
+### Findings
+
+**L10-01 — Backup and restore require a dedicated session** (high)
+
+Agree with the 2026-11 review. The three concrete claims that read as wrong on a per-night-destroy platform:
+
+- "7-day point-in-time restore" — technically true on the server, but PITR data is deleted with the server, so no PITR from yesterday's session exists today.
+- "Weekly `pg_dump`" — prod lives a few hours a day; "weekly" is literally impossible.
+- "Azure Backup for AKS, prod, 3 namespaces" (doc 14 cost line) — the vault lives inside the session; one forced backup proves the mechanism but not the cross-session durability.
+
+- **Fix:** [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) carries a new "The restore test session" subsection (right after the "Proving recovery" table) describing a dedicated two-hour session scheduled monthly: seed PostgreSQL, record `t0`, wait 10 min for PITR history to build, simulate a bad migration (DROP TABLE), trigger PITR to a new server, switch the connection secret and verify, run one `pg_dump` to Blob, force one Azure Backup for AKS cycle plus a namespace restore, exercise blob-versioning recovery, record every RPO/RTO, destroy. Four honest caveats are written down so the results file does not overstate: the PITR window tested is the 10 min between seed and bad-migration (not 7 days), the vault lifetime is one session (not cross-session like Enterprise), `pg_dump` runs "once per restore test session" (not weekly), and the whole playbook runs from the hub runner. The "Proving recovery" table marks every cross-session test with "(restore test session)". "In the Demo build" and the phase 6 row in the Phases table are rewritten accordingly; the Rules bullet now says cross-session backups are proven in a restore test session, not in normal sessions. Cost per restore test session is about **€2.50–3.00** (two hours at €1.27/hour); carried forward to L12 for the Cost Estimate scenarios table (L12-08).
+- **Cost:** +€2.50–3.00 per scheduled run; well inside the Demo budget.
+
+### Verdicts on the 2026-11 review points attributed to L10
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Azure Backup for AKS restore drill, PostgreSQL PITR and weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" (#18) | Agree | `L10-01` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Backup vault per build, soft-delete off, created and destroyed in each restore test session | Persistent Backup vault with locked immutability, geo-redundant storage, cross-region restore | Move `prod/backup` from session-scoped to persistent (`_global` or a `prod-persistent` stack); flip soft-delete to `AlwaysOn` and apply the immutability lock in the Enterprise profile | extension only |
+| PITR tested over a 10-minute window in one session | PITR tested over the real 7-day window across two sessions days apart | Same test script, different schedule — a two-part restore test session sequence (produce today, restore in six days) | extension only |
+| `pg_dump` runs once per restore test session, not weekly | `pg_dump` runs as a real weekly `CronJob` in the `prod/backup` namespace | Add the `CronJob` to the Enterprise Helm values; no module change | extension only |
+| Azure Backup for AKS forced-cycle restore in-session | Daily scheduled backups with 35-day retention, vaulted and cross-region | Flip the backup policy's schedule and retention inputs in the Enterprise profile | extension only |
+| Dev/prod media LRS with versioning + soft delete | Prod media RA-GZRS with versioning + PITR for block blobs + change feed | Profile flip on the storage module's `redundancy` input | extension only |
+| Geo-redundant backup off for Demo PostgreSQL (can only be chosen at creation) | On for Enterprise prod at creation | Profile flip; one of the few "rebuild from code" seams already called out in ADR 0001 | extension only (server rebuild) |
+| In-region DR drill only (same-session restore) | Regional DR drill with `hub-dr` + `prod-dr` + geo-restored PostgreSQL + Front Door cut-over | Build `hub-dr` / `prod-dr` stacks per ADR 0001; run the drill under the gated workflow | extension only |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Doc 13 (whole file) and doc 14 (Backup for AKS line) read.
+- [x] Every 2026-11 L10 point has a verdict.
+- [x] The one high finding resolved by direct doc edits (no ADR — the fix is an operational pattern, not a trade-off between options).
+- [x] One fact in one place: the restore test session lives in doc 13; "In the Demo build" and Phase 6 both point at it; the Rules bullet names it; L12-08 is the carry-forward for the cost scenarios table in doc 14.
+- [x] Every euro figure added has a source and date: €2.50–3.00 per restore test session derived from the existing €1.27/hour Demo rate (26 November 2026 pricing).
+- [x] Path-to-Enterprise rated for every L10 shortcut; all **extension only** (one requires a server rebuild — same PostgreSQL seam already called out in ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L11 — Security posture and compliance mapping
 

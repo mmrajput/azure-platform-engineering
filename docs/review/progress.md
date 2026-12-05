@@ -5,8 +5,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l9-l12`
-- **Current step:** L9 complete. Next: L10 on the same branch.
-- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 landed on `main` in PR 2 (merge commit `af7c306`). L9 is on `docs/review-l9-l12`.
+- **Current step:** L10 complete. Next: L11 on the same branch.
+- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 landed on `main` in PR 2 (merge commit `af7c306`). L9 and L10 are on `docs/review-l9-l12`.
 - **PR status:** PR 2 merged 2026-12-05. PR 3 (`docs/review-l9-l12`) will cover L9–L12; opened after L12.
 
 ## ADRs drafted
@@ -28,6 +28,7 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 - **`policy/profile.rego` and the Azure Policy Deny on `profile = enterprise`:** write in phase 2 (both are called out in the delivery plan now).
 - **`scripts/bootstrap/secrets.yaml`:** write in phase 1b (v0.1b), per ADR 0003; one inventory of every secret, one line per entry, `external: true` marker on secrets the engineer sets by hand.
 - **`scripts/bootstrap/seed-vault.sh`:** write in **phase 3** (not phase 1b — until then the vaults have no PE and the engineer's laptop has no path to the data plane), per ADR 0003. The script runs from the hub runner, iterates the YAML, creates-if-missing with a random value for platform-generated entries and skips `external: true` entries. Idempotent on later runs. Also supports `--rotate <name>` for scheduled or emergency rotation.
+- **Restore test session cost line** (L10-01, carried into L12-08): add a row for the monthly restore test session at €2.50–3.00 per run to the `14-cost-estimate.md` scenarios table when L12 is written.
 
 ## Plan
 
@@ -45,7 +46,7 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L9.
+None from L1–L10.
 
 ## ADRs waiting for a decision
 
