@@ -1,7 +1,7 @@
 # ADR 0003 — Key Vault in the persistent layer
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-04
+- **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L4 (persistent layer, teardown behaviour), L6 (platform services), L11 (threat table)
 
 ## Decision

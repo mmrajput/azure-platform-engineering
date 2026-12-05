@@ -1,7 +1,7 @@
 # ADR 0009 — SLO tool is Sloth; Saleor instruments with django-prometheus
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-05
+- **Decided by:** Mahmood Rajput, 2026-12-05
 - **Applies to:** L9 (observability), [`12-observability.md`](../architecture/12-observability.md) (alerting), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (SLO declaration), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (metrics endpoint)
 
 ## Decision

@@ -1,7 +1,7 @@
 # ADR 0011 — The hub is rebuilt per session; `_global` is the only persistent layer
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-05
+- **Decided by:** Mahmood Rajput, 2026-12-05
 - **Applies to:** L12 (scope vs budget), [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (bootstrap order), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (persistent-layer paragraph)
 
 ## Decision

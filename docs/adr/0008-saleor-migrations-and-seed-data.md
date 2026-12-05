@@ -1,7 +1,7 @@
 # ADR 0008 — Saleor migrations and seed data: PreSync hook plus a Blob seed restore
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-04
+- **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L7 (workload contract), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (migrations), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (seed bucket)
 
 ## Decision
