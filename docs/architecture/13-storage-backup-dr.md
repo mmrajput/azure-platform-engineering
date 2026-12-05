@@ -231,20 +231,54 @@ Outbound data over the VPN is billed as data transfer; the nightly dump is the m
 
 ## Proving recovery
 
-A backup counts only once a restore from it has been timed.
+A backup counts only once a restore from it has been timed. Because the platform is destroyed every evening, most backups cannot live between sessions — so most restore tests run **inside one session**, purposely designed for that. The next subsection names the session that does this.
 
 | Test | Proves | When |
 | --- | --- | --- |
 | `up` workflow duration, logged every session | The real platform RTO for tier 2 | Every session, automatically |
-| Point-in-time restore of dev PostgreSQL to a new server, then switch the connection | The bad-migration runbook | Phase 4, then monthly |
+| Point-in-time restore of dev PostgreSQL to a new server, then switch the connection | The bad-migration runbook | Phase 4, then in every **restore test session** (below) |
 | Forced HA failover of prod PostgreSQL | Zone RTO, application reconnect behaviour | Enterprise; not run, recorded as "not tested" |
 | Restart of the Demo PostgreSQL server under load | Application reconnect behaviour | Phase 6 game-day |
-| Delete and restore media blobs through versioning and soft delete | Accidental deletion recovery | Phase 5 |
-| Restore a namespace from Azure Backup for AKS into a fresh cluster | Workload backup works at all | Phase 6 |
+| Delete and restore media blobs through versioning and soft delete | Accidental deletion recovery | Phase 5; re-run in every **restore test session** |
+| Restore a namespace from Azure Backup for AKS into a fresh cluster | Workload backup works at all | Phase 6; only in a **restore test session** |
 | Region DR drill: build `hub-dr` and `prod-dr` from code, geo-restore PostgreSQL, cut over Front Door | Regional RTO and RPO end to end | **Not run in this project**; documented for customers, recorded as "not tested" in the results file |
-| Restore Terraform state from an earlier blob version | Tier 0 recovery | Phase 1, then each release |
+| Restore Terraform state from an earlier blob version | Tier 0 recovery | Phase 1, then each release (state is persistent, so this one is cross-session) |
 
 Each test writes its measured RPO and RTO into `docs/dr/results.md`. A target that has never been measured is marked as such.
+
+### The restore test session
+
+Point-in-time restore, Azure Backup for AKS and weekly `pg_dump` all assume the backed-up resource is running when the backup is taken *and* when the restore is tried. In the Demo the platform is destroyed every evening, so none of those three runs between sessions. A dedicated **restore test session**, scheduled monthly (or before any release that changes a backup setting), is the one place these tests are run end to end. It is a normal `up.sh all` session with a different playbook and a longer wall clock:
+
+```mermaid
+flowchart TB
+    R1[up.sh all<br/>about 10 min]
+    R2[Seed PostgreSQL<br/>known fixture dataset, 2 min]
+    R3[Record t0 for PITR]
+    R4[Wait 10 min<br/>enough for PITR history]
+    R5[Simulate a bad migration<br/>DROP TABLE, 1 min]
+    R6[Trigger PITR to a new server<br/>at t0, 5–10 min]
+    R7[Switch connection secret<br/>verify app recovers, 5 min]
+    R8[pg_dump prod to Blob<br/>once per restore-test session, 2 min]
+    R9[Azure Backup for AKS<br/>force one backup + namespace restore, 20–30 min]
+    R10[Media: delete, restore via versioning + soft delete, 2 min]
+    R11[Record every RPO/RTO<br/>docs/dr/results.md]
+    R12[down.sh]
+
+    R1 --> R2 --> R3 --> R4 --> R5 --> R6 --> R7 --> R8 --> R9 --> R10 --> R11 --> R12
+
+    classDef step fill:#e6f1fb,stroke:#185fa5
+    class R1,R2,R3,R4,R5,R6,R7,R8,R9,R10,R11,R12 step
+```
+
+Honest caveats, written down so the results file does not overstate:
+
+- **The PITR window tested is not 7 days.** In a restore test session the PITR window tested is the 10 minutes between `R3` and `R5`, not the 7-day retention. "PITR works at the API level" is the claim; "PITR data survives 7 days" is a vendor claim on top.
+- **The Backup vault lifetime is one session.** The vault is created and destroyed in the same session, with one forced backup and one restore, so the test proves the mechanism and the `prod/backup` stack; it does not prove cross-session persistence. The Enterprise vault would be persistent (geo-redundant, immutable, locked) and the same test would run across two sessions days apart — that is the customer upgrade path, not a Demo gap.
+- **`pg_dump` is "once per restore test session", not weekly.** The Demo does not have a prod that lives through a week. The dump runs during the restore test session only, and `docs/dr/results.md` records the date — a reviewer seeing the gap between runs understands why. In the Enterprise prod the dump is a real weekly cron (`CronJob` in the `prod/backup` namespace).
+- **The hub runner does all of it.** The session runs from the hub runner's workflow; no interactive steps, so the whole playbook can be re-run by replaying the workflow.
+
+Cost per restore test session is about one normal session at €1.27/hour for roughly 2 hours (the extra 20–30 min for the Backup-for-AKS cycle is the slowest part), so about €2.50–3.00 per run, well inside the Demo budget.
 
 ## Monitoring backups
 
@@ -254,10 +288,11 @@ Each test writes its measured RPO and RTO into `docs/dr/results.md`. A target th
 
 ## In the Demo build
 
-- Demo data is synthetic and recreated each session, so the demo needs protection against mistakes within a session, not across sessions. Built-in backups are deleted with their resources at teardown, which is acceptable.
-- The Backup vault and the `prod/backup` stack are excluded from the demo deployment list, except in sessions that demonstrate backup and restore.
+- Demo data is synthetic and recreated each session, so most sessions need protection against mistakes **within a session**, not across sessions. Built-in backups are deleted with their resources at teardown, which is acceptable.
+- Cross-session proofs — PITR, Azure Backup for AKS, weekly `pg_dump` — run in a dedicated **restore test session** (see Proving recovery) that is scheduled monthly and lasts about 2 hours. The Backup vault and the `prod/backup` stack are excluded from the Demo deployment list on normal sessions and included only in a restore test session.
 - **Vault soft delete is off in the demo and immutability is never locked.** Soft-deleted backup data cannot be purged before its retention ends, and a locked immutable vault cannot be deleted until its retention runs out; either would keep billing and make `down.sh` fail. The vault name carries a per-build suffix. Soft delete "On" or "AlwaysOn" and locked immutability are the Enterprise settings, documented in the runbook.
 - Geo-redundant backup is off for Demo databases; geo-restore is part of the Enterprise DR design.
+- `pg_dump` runs during the restore test session only, not on a weekly `CronJob` — the Demo has no prod that lives through a week. The Enterprise prod runs it on a real weekly `CronJob` in the `prod/backup` namespace.
 
 ## Phases
 
@@ -268,7 +303,7 @@ Each test writes its measured RPO and RTO into `docs/dr/results.md`. A target th
 | 3 | Key Vault soft delete and purge protection; ACR Premium; monitoring storage ZRS with lifecycle rules; audit storage with an immutability policy; the `up` workflow logs its duration | First measured platform RTO |
 | 4 | Dev PostgreSQL with 7-day point-in-time restore; dev media soft delete; `Premium_ZRS` storage class for stateful volumes | First restore: dev PostgreSQL to a new server |
 | 5 | Prod PostgreSQL (Burstable, 7-day point-in-time restore); delete locks; prod media with versioning, soft delete and point-in-time restore; Backup vault (immutability not locked, soft delete off) | Media deletion recovery |
-| 6 | Azure Backup for AKS for stateful namespaces; weekly `pg_dump`; backup alerts; restore game-day inside the region with postmortem. Documented only: the region failover runbook, the `hub-dr` and `prod-dr` design and the `dr` profile | Namespace restore into a fresh cluster; all in-region targets measured |
+| 6 | Azure Backup for AKS for stateful namespaces (vault created and destroyed in the restore test session); `pg_dump` script and the restore test session playbook; backup alerts; one full restore test session end to end with postmortem. Documented only: the region failover runbook, the `hub-dr` and `prod-dr` design and the `dr` profile | Namespace restore into a fresh cluster; all in-region targets measured in one restore test session |
 
 ## Rules
 
@@ -279,7 +314,7 @@ Each test writes its measured RPO and RTO into `docs/dr/results.md`. A target th
 - Azure Backup for AKS is the only Kubernetes backup tool, and only for stateful namespaces.
 - Persistent volumes in Enterprise prod use zone-redundant disks.
 - No Backup vault runs with always-on soft delete or locked immutability in this project.
-- A recovery target counts only after a timed restore; results go into `docs/dr/results.md`.
+- A recovery target counts only after a timed restore; results go into `docs/dr/results.md`. Cross-session backups (PITR, Backup for AKS, `pg_dump`) are proven in a dedicated restore test session, not in normal sessions.
 - Regional DR is designed and documented, not built or drilled in this project; its targets are marked as design targets.
 
 **Interview answer:** "How do you do backup and disaster recovery for this platform?" By separating code from data. Everything in Git, from clusters to dashboards, is rebuilt by Terragrunt and ArgoCD, and every session measures how long that takes, so the platform's recovery time is a number, not a hope. In the build, data gets point-in-time restore for PostgreSQL, versioned Blob storage with soft delete, a geo-redundant Terraform state account and Azure Backup for AKS, and every one of those targets is backed by a timed restore in the DR results file. The Enterprise design adds zone-redundant HA, geo-redundant backup set at creation and immutable vaulted backups against ransomware. Regional DR is designed as backup and restore: a `dr` profile would build the hub and prod in the paired region from the same code, geo-restore the database and switch Front Door. I documented it rather than building it, to keep the project inside its budget, and I wrote down the one trap a customer must not miss: geo-redundant backup can only be chosen when the server is created. I chose West Europe and North Europe because Germany West Central's pair is a restricted region, and I checked that my subscription could actually create each service there before committing.

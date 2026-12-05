@@ -26,6 +26,16 @@ The stores, collectors and alert rules are identical in both stages. The migrati
 
 **The workspace is persistent.** It lives in `_global/monitoring` (see [Infrastructure as Code](05-iac-terragrunt.md)), so every diagnostic setting has a fixed target, security alerts keep working between sessions, and no soft-deleted workspace name blocks the next build. Every Azure resource module creates a diagnostic setting pointing at it, with the workspace ID from a `dependency` on `_global/monitoring`. The tenant-root policy "audit missing diagnostic settings" (see [Governance](04-governance-enterprise-layer.md)) catches any resource that was created without one. The daily cap (1 GB to start) keeps a noisy session from spending the budget.
 
+**What survives teardown for the self-hosted stores.** Prometheus, Loki and Tempo run inside the management cluster, which is destroyed every evening. The split is explicit so a stale query does not silently return partial data in the next session:
+
+| Store | What is in Blob (persists) | What is lost on teardown | Behaviour on first query of a new session |
+| --- | --- | --- | --- |
+| Prometheus (kube-prometheus-stack) | Nothing — Prometheus is not configured for remote-write in the Demo | Metrics older than the current session | Fresh series only |
+| Loki | Chunks and the boltdb-shipper index are both uploaded to `st-obs-<region>/loki/` (schema v13); per-ingester WAL is lost | WAL entries not yet flushed at destroy; compactor state | Historical logs query correctly after the ingester finishes its first periodic index-shipper sync (~15 min) |
+| Tempo | Blocks are uploaded to `st-obs-<region>/tempo/`; WAL is lost | Traces from the last ~10 s of the previous session (unflushed WAL) | Historical traces queryable immediately; TraceID lookups work across sessions |
+
+In short: **metrics are session-scoped; logs and traces persist across sessions through Blob, with a known-small loss window at teardown.** Blob versioning is on so a corrupt object can be reverted without losing the rest of the history (see [Storage, Backup and DR](13-storage-backup-dr.md)).
+
 ## Now: Azure Monitor plus self-hosted Grafana
 
 ```mermaid
@@ -73,6 +83,10 @@ flowchart LR
 ```
 
 - **Grafana** runs on the management cluster, deployed by ArgoCD with the kube-prometheus-stack chart (`gitops/addons/observability/`). Sign-in uses Grafana's native Entra ID (`azuread`) provider, with the same Entra groups that later map to Managed Grafana roles. Dashboards come from Git through the chart's dashboard sidecar.
+  - **Grafana `root_url` is `http://localhost:3000/`** and `server.serve_from_sub_path = false`, because engineers reach Grafana over `kubectl port-forward svc/grafana 3000:80` (no ingress; see Access below). With that, the OAuth callback that Grafana constructs is `http://localhost:3000/login/azuread`.
+  - **The Entra application registration for Grafana lists exactly one redirect URI: `http://localhost:3000/login/azuread`**, registered as a "Web" platform (the platform that permits `localhost` as a reply URL; Entra only allows `http://` on `localhost`, every other host must be `https://`). The Grafana OIDC client secret is `grafana-oidc-client-secret` in Key Vault, flagged `external: true` in `secrets.yaml` per [ADR 0003](../adr/0003-persistent-key-vault.md) — the engineer sets it once per vault when the app is first registered.
+  - **Bastion-tunnel sessions use the same URI.** `az aks bastion` opens a local TCP tunnel to the management cluster API; `kubectl port-forward` on top still binds `localhost:3000`, so the browser still sees `http://localhost:3000` and Entra accepts the same redirect. No separate Entra app per access path.
+  - The Entra app's client ID, tenant ID and group-claim settings are set in the Helm values and referenced in the chart's `grafana.ini` block; the client secret is mounted from Key Vault by the Secrets Store CSI driver.
 - **Azure resources** are watched in the Azure portal: Azure Monitor metrics charts, Log Analytics queries (KQL) and Azure Monitor alerts. Grafana has no Azure Monitor data source in this stage, which keeps it free of Azure credentials.
 - **Access:** Grafana and ArgoCD have no ingress at all. In a session that needs a UI (started with `PLATFORM_BASTION=true`), engineers open Azure Bastion's native tunnel to the management cluster API with `az aks bastion` and use `kubectl port-forward`. Otherwise `az aks command invoke` is enough. The decision and its alternatives (a point-to-site VPN, a public ingress limited to one IP address) are recorded in the phase 3 access ADR.
 
@@ -82,7 +96,7 @@ Two engines, each alerting on what it sees best, both sending to the same receiv
 
 | Engine | Alerts on | Defined in |
 | --- | --- | --- |
-| Alertmanager | Pods, nodes, workload errors and latency, SLO burn rates, clusters that stop reporting | PrometheusRule objects in `gitops/` |
+| Alertmanager | Pods, nodes, workload errors and latency, SLO burn rates, clusters that stop reporting | PrometheusRule objects in `gitops/`; SLO burn-rate rules are generated from `docs/slo/<service>.yaml` by Sloth at CI time ([ADR 0009](../adr/0009-slo-tool-sloth-and-saleor-instrumentation.md)) |
 | Azure Monitor alerts | PostgreSQL and gateway metrics; Service Health; Resource Health; failed or missing backups; **management cluster node and pod readiness** | `hub/04-observability` (Terraform) |
 | Azure Monitor alerts, persistent | Log Analytics daily cap reached; security alerts (role assignments outside CI, break-glass sign-in, Conditional Access changes) | `_global/monitoring` (Terraform) |
 

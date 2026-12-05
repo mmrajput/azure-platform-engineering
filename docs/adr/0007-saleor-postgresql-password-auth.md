@@ -1,7 +1,7 @@
 # ADR 0007 — Saleor uses a password in Key Vault for PostgreSQL, not Entra ID
 
 - **Status:** Accepted
-- **Decided by:** engineer, 2026-12-04
+- **Decided by:** Platform engineer, 2026-12-04
 - **Applies to:** L7 (workload contract), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (data services), [`11-security.md`](../architecture/11-security.md) (phase 4 passwordless-data bullet)
 
 ## Decision

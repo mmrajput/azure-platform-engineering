@@ -159,6 +159,20 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | 6 | **Security incident runbook:** contain (revoke tokens, disable the identity, isolate the namespace), investigate (Activity Log, Entra logs, Loki), recover, postmortem | `docs/runbooks/` |
 | 7 | **Guard the remediation agent against prompt injection.** Logs contain attacker-controlled text, such as request paths and user agents. The agent's proposed actions are checked by a policy outside the model (OPA) against the allow-list in [Automated Remediation](16-automated-remediation.md), and never derived from log content alone | Agent configuration |
 
+## Enterprise claims and their proof
+
+The Enterprise design is *in the repository, never deployed in this project* (see [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)). Three categories of claim with different provability, written here so no doc says more than it can show:
+
+| Claim | How it is proved today | What this project does **not** prove |
+| --- | --- | --- |
+| Enterprise module logic (input validation, resource shape, policy condition matches) | `terraform test` with `mock_provider "azurerm"` on every PR; Conftest against the Enterprise policy rules | That Azure accepts the apply — quotas, SKU availability, service limits are not exercised |
+| Enterprise policy rules (zone-redundant SKUs, geo-backup, 35-day retention, `require-*` rules) | Conftest tests with both compliant and non-compliant sample plans; Azure Policy with effect **Deny** assigned at mg-prod with the `profile = enterprise` condition | That the rules fire in Azure — Guard 4 rejects the tag at the subscription scope, so mg-prod rules never match in the Demo |
+| Enterprise component interaction (Firewall UDR, Front Door origin lock, DDoS plan, DNS Private Resolver) | The same Terragrunt dependency graph composes them in `enterprise.hcl`; CI runs `terragrunt run --all -- plan` against mocks | That the plan applies — no real Azure apply happens for Enterprise stacks |
+| Regional DR (`hub-dr`, `prod-dr`, ACR geo-replication, Front Door failover) | Shape in Terragrunt; Conftest rules; the runbook in [`13-storage-backup-dr.md`](13-storage-backup-dr.md) | The RTO/RPO — regional DR is marked "not tested" in `docs/dr/results.md` |
+| Zone-redundant HA on PostgreSQL and Managed Redis | Module inputs with validation; profile flip | The failover behaviour — zone DR is marked "not tested" in `docs/dr/results.md` |
+
+The docs say **"validated, never deployed"** for Enterprise everywhere; **"deployed and validated"** for Demo components; and **"not tested"** in `docs/dr/results.md` for the DR / zone-failover scenarios that cannot be drilled inside the Demo budget. Those three phrases are the project's honest vocabulary — any doc that says "tested in Azure" about an Enterprise component is a bug.
+
 ## Enterprise controls not built (accepted risks)
 
 | Control not built | Why accepted | What a regulated customer would get |
@@ -171,7 +185,38 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | DDoS Network Protection | Expensive; Front Door's built-in protection would cover the public entry point in the Enterprise design | Enabled on the hub VNet |
 | Egress filtering, WAF and origin lock | NAT Gateways allow all outbound traffic and the gateway is public without Front Door; the Enterprise design documents the firewall, Front Door WAF and the `X-Azure-FDID` origin lock | Firewall and WAF in every environment |
 | Public endpoint on the Terraform state account | Needed by GitHub-hosted runners and the engineer; Entra-only authentication, a policy exemption with expiry, and data access for named identities only | State account behind a private endpoint, reached only from self-hosted runners |
-| BSI IT-Grundschutz mapping | Not required for a portfolio | One page mapping controls to modules, with Defender's compliance view as evidence |
+| BSI IT-Grundschutz mapping (certification) | Not required for a portfolio | One page mapping controls to modules, with Defender's compliance view as evidence; see "Compliance mapping" below |
+
+## Compliance mapping (informational, no certification claim)
+
+A short map of the three frameworks a German customer most commonly asks about. **No certification is claimed** for this project; the table names which platform control satisfies which clause so an auditor's first question has an answer. Defender for Cloud's regulatory-compliance dashboard emits most of the Microsoft-side evidence automatically; this table is for the parts that are design decisions rather than toggles.
+
+| Framework | Clause area | Platform control |
+| --- | --- | --- |
+| **DSGVO (GDPR)** | Art. 5(1)(f) — integrity and confidentiality | Private endpoints on every PaaS service, Entra-only auth on state, TLS 1.2 minimum, default-deny NetworkPolicy, Kyverno at admission |
+| | Art. 25 — data protection by design and by default | Workload Identity (no stored secrets), Secrets Store CSI driver, platform-managed keys in Demo (CMK is an accepted risk; the Enterprise upgrade is in the table above) |
+| | Art. 30 — records of processing activities | Activity Log in the persistent Log Analytics workspace, retention per audit calendar, tag-based ownership |
+| | Art. 32 — restore after an incident | Timed restores in `docs/dr/results.md`, PITR on PostgreSQL, Blob versioning + soft delete, see [Storage, Backup and DR](13-storage-backup-dr.md) |
+| | Art. 33 — breach notification | Security alerts in Azure Monitor (role assignments outside CI, break-glass sign-in, Conditional Access changes, Key Vault access denied) route to the receivers in [Observability](12-observability.md) |
+| | Art. 44–49 — third-country transfers | West Europe + North Europe primary + DR; data stays in the EU |
+| **ISO 27001 (A controls, 2022 edition)** | A.5.15 Access control | Entra ID with MFA, PIM, Azure RBAC for Kubernetes, local accounts disabled |
+| | A.5.23 Information security for cloud services | Management groups, Azure Policy at mg level, break-glass accounts, provider under a signed DPA |
+| | A.5.25 Assessment of information security events | Defender for Cloud CSPM + Defender for Containers (sessions that demo it); runbook in `docs/runbooks/` |
+| | A.5.30 ICT readiness for business continuity | The restore test session in [Storage, Backup and DR](13-storage-backup-dr.md); regional DR design |
+| | A.8.2 Privileged access rights | PIM with approver, time limit, two break-glass accounts monitored |
+| | A.8.9 Configuration management | Everything in Git; Azure Policy enforces; Conftest tests policy rules |
+| | A.8.24 Use of cryptography | TLS 1.2 minimum; platform-managed keys in Demo, CMK in Enterprise |
+| | A.8.28 Secure coding | Supply chain: Trivy + Syft + Cosign + SLSA provenance verified by Kyverno for workload namespaces |
+| **BSI IT-Grundschutz** | ISMS.1 — Security management | CLAUDE.md standing rules, ADRs for every architecture decision, review discipline (`docs/review/`) |
+| | OPS.1.1.3 — Patch and change management | Auto-upgrade channel on AKS, Renovate/Dependabot on the repo, provider pin bumped by PR |
+| | OPS.1.1.5 — Logging | Diagnostic settings on every Azure resource module; persistent Log Analytics; audit storage with immutability |
+| | OPS.1.2.2 — Archival | Audit storage Cool → Archive lifecycle; retention per audit calendar |
+| | OPS.1.2.5 — General remote maintenance | Private AKS API, Bastion for sessions that need a UI, no SSH to nodes |
+| | SYS.1.5 — Virtualisation | AKS add-on policies, Pod Security Standards "restricted", default-deny NetworkPolicy |
+| | SYS.4.5 — Removable media and portable storage | Out of scope for a cloud platform |
+| | DER.2 — Backup | PITR, Blob versioning + soft delete, Azure Backup for AKS, restore test session |
+
+This mapping is a starting point for an auditor conversation, not a conformance statement. BaFin-regulated and healthcare customers would additionally need customer-managed keys, Sentinel and a signed DPA with Microsoft — all in the accepted-risks table above.
 
 ## Rules
 

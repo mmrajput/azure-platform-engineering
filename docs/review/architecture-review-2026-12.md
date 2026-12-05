@@ -67,22 +67,22 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L7-05 | medium | L7 | Static files: say how Saleor serves static files in the Demo (bake into image) | 2026-11 M.static | fixed in docs (10) |
 | L7-06 | medium | L7 | Celery + Managed Redis: non-clustered policy only on Balanced/MO; prices in 14 do not reflect this | 2026-11 M.redis | fixed in docs (10 + 14 lines and totals) |
 | L8-01 | blocker | L8 | Kyverno "signed-only from the first pod" is impossible for upstream platform images; make 11 and 08 match 20's workload-only scope and list exempt platform namespaces | 2026-11 #8 | fixed in docs (08 new scope subsection + 11 admission/supply-chain rows) |
-| L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | open |
-| L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | open |
-| L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | open |
-| L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | open |
-| L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | open |
-| L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | open |
-| L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | open |
-| L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | open |
-| L12-01 | blocker | L12 | **Scope vs budget ADR (most important):** write `docs/adr/NNNN-delivery-scope.md` with options A (stop after phase 4), B (1–3 built, 4+ documented with recorded demo), C (thinner phase 3 with ArgoCD on the dev cluster) | 2026-11 #1, prompt L12 | open |
-| L12-02 | blocker | L12 | Hub: persistent or rebuilt per session? ADR before phase 3 | 2026-11 #9 | open |
-| L12-03 | high | L12 | Cost estimate omissions: GitHub Actions minutes, Log Analytics bursts, partial-hour billing on failed destroys, Docker Hub limits, NAT data processing — add "Not priced, watch for" section | 2026-11 #12 | open |
-| L12-04 | high | L12 | Strengthen the leftover-resources safeguard with an Azure-side alert (works even if GitHub Actions does not run); price it | 2026-11 #12, prompt L12 | open |
-| L12-05 | medium | L12 | Kickoff prompt (20) too long: cut to ~25 lines; move CIDRs/SKUs to `_profiles/demo.hcl` | 2026-11 M.kickoff-length | open |
-| L12-06 | low | L12 | Data platform (15): mark unverified claims ("€0 extra" VNet data gateway, Fabric free up to 2 TB) as not verified, or check them | 2026-11 L.data-platform | open |
-| L12-07 | low | L12 | Portfolio page is a cross-repo single point of failure — vendor into `diagram/` or add a CI check | 2026-11 L.portfolio | open |
-| L12-08 | medium | L12 | Add "restore test session" from L10 to the cost scenarios | 2026-11 #18 | open |
+| L9-01 | high | L9 | SLO tool not named (Sloth, Pyrra, OpenSLO) and Saleor not instrumented — Demo cannot measure the SLOs it declares | 2026-11 #13 | **ADR 0009 — Accepted** (docs 12 + 21 updated) |
+| L9-02 | high | L9 | Loki/Tempo state on a platform destroyed every night: either keep index in Blob or state openly that observability lasts one session | 2026-11 #13 | fixed in docs (12 — between-session-state table) |
+| L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | fixed in docs (12 — redirect URI + root_url + external secret) |
+| L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | fixed in docs (14 — Dashboards row disambiguated) |
+| L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | fixed in docs (13 — new "The restore test session" subsection + Proving recovery + Demo build + Phases + Rules) |
+| L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | fixed in docs (11 — new "Compliance mapping" section) |
+| L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | fixed in docs (11 — new "Enterprise claims and their proof" section + 04 mg-prod rules paragraph) |
+| L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | fixed in docs (16 approval row + triage step 5) |
+| L12-01 | blocker | L12 | **Scope vs budget ADR (most important):** write `docs/adr/NNNN-delivery-scope.md` with options A (stop after phase 4), B (1–3 built, 4+ documented with recorded demo), C (thinner phase 3 with ArgoCD on the dev cluster) | 2026-11 #1, prompt L12 | **Proposed ADR 0010** — recommended Option A, waiting on engineer decision |
+| L12-02 | blocker | L12 | Hub: persistent or rebuilt per session? ADR before phase 3 | 2026-11 #9 | **ADR 0011 — Accepted** (rebuilt per session) |
+| L12-03 | high | L12 | Cost estimate omissions: GitHub Actions minutes, Log Analytics bursts, partial-hour billing on failed destroys, Docker Hub limits, NAT data processing — add "Not priced, watch for" section | 2026-11 #12 | fixed in docs (14 — new "Not priced, watch for" section) |
+| L12-04 | high | L12 | Strengthen the leftover-resources safeguard with an Azure-side alert (works even if GitHub Actions does not run); price it | 2026-11 #12, prompt L12 | fixed in docs (14 — Azure Monitor log alert ~€1.50/mo) |
+| L12-05 | medium | L12 | Kickoff prompt (20) too long: cut to ~25 lines; move CIDRs/SKUs to `_profiles/demo.hcl` | 2026-11 M.kickoff-length | fixed in docs (20 — 97 → 25 lines) |
+| L12-06 | low | L12 | Data platform (15): mark unverified claims ("€0 extra" VNet data gateway, Fabric free up to 2 TB) as not verified, or check them | 2026-11 L.data-platform | fixed in docs (15 — "Not verified" notes with Learn URLs) |
+| L12-07 | low | L12 | Portfolio page is a cross-repo single point of failure — vendor into `diagram/` or add a CI check | 2026-11 L.portfolio | fixed in docs (README — portfolio-link-check workflow named) |
+| L12-08 | medium | L12 | Add "restore test session" from L10 to the cost scenarios | 2026-11 #18 | fixed in docs (14 Scenarios table; new total €240–475) |
 
 ## Blueprint-related findings
 
@@ -638,16 +638,275 @@ No redesign required.
 
 ## L9 — Observability, SLOs, alerting, on-call
 
-*Not started.*
+Docs read: [`12-observability.md`](../architecture/12-observability.md) (whole file), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (FinOps / dashboards row), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (SLO self-service row).
+
+Session trace: ArgoCD installs kube-prometheus-stack on the management cluster, Prometheus scrapes everything, Grafana reads Prometheus and Loki and Tempo, engineers reach Grafana over `kubectl port-forward` because there is no ingress, and the Demo claims SLOs without saying how they are measured. Four findings — one tool to name (L9-01), one between-session-state question to answer honestly (L9-02), one Entra-redirect-URI to write out (L9-03), and one doc-to-doc consistency fix (L9-04).
+
+### Findings
+
+**L9-01 — SLO tool name and Saleor instrumentation** (high)
+
+Agree with the 2026-11 review. Doc 12 said "SLO burn rates" but never named the tool; doc 21 pointed at `docs/slo/<service>.yaml` without saying what processes it. Three honest options — Sloth, Pyrra, OpenSLO — and the review called out that the Demo cannot measure the SLOs it declares without one. Saleor also emits no Prometheus metrics by default (Django doesn't), so even a perfect SLO tool would have no input.
+
+- **Fix:** [ADR 0009 — SLO tool is Sloth; Saleor instruments with django-prometheus](../adr/0009-slo-tool-sloth-and-saleor-instrumentation.md), **Accepted** 2026-12-05. Sloth renders `docs/slo/<service>.yaml` to `PrometheusRule` at CI time (`.github/workflows/slo.yaml`) and the committed output lives in `gitops/addons/observability/slo/`; ArgoCD applies it like any other `PrometheusRule`. Saleor adds `django-prometheus` to the chart's image (`release-images` workflow installs the package; settings add it to `INSTALLED_APPS` and middleware) and exposes `/metrics`; a `ServiceMonitor` scrapes it. Celery uses `prometheus-client` with the multiprocess collector on a sidecar port. Two alternatives rejected in the ADR (Pyrra for its controller-plus-CRD overhead, raw OpenSLO without a renderer). Docs 12 and 21 point at the ADR.
+- **Cost:** €0. Sloth is a CLI run in CI; django-prometheus adds about 5 MB to the Saleor image.
+
+**L9-02 — Loki and Tempo state between sessions** (high)
+
+Agree. Doc 12 said "long-term data in Blob Storage" at two places but never broke down what actually survives teardown versus what is lost. A session that destroyed the management cluster and brought it up again would have Grafana show partial data for a window with no warning; a reviewer could reasonably assume all three stores are durable because "Blob" is mentioned.
+
+- **Fix:** [`12-observability.md`](../architecture/12-observability.md) carries a new "What survives teardown for the self-hosted stores" table, one row per store (Prometheus, Loki, Tempo), with three columns: what is in Blob (persists), what is lost on teardown, and the first-query behaviour of a new session. The honest headline: **metrics are session-scoped, logs and traces persist across sessions through Blob with a known-small loss window.** Loki's boltdb-shipper index and chunks both land in `st-obs-<region>/loki/` (schema v13); Tempo's blocks land in `st-obs-<region>/tempo/`; WAL in both stores is lost at destroy. Blob versioning is on so a corrupt object can be reverted. This matches the restore-test discipline in [Storage, Backup and DR](../architecture/13-storage-backup-dr.md) — no change to that doc was needed because the storage account is already in its data inventory; only doc 12 was ambiguous.
+- **Cost:** €0. Blob already in the Demo cost table; the extra Loki index objects are small (tens of MB per session).
+
+**L9-03 — Grafana sign-in redirect URI and root_url** (medium)
+
+Agree. Doc 12 said "Sign-in uses Grafana's native Entra ID (`azuread`) provider" and nothing else. Entra requires an exact redirect URI; getting that wrong is a 30-minute debug session on first sign-in. The two Demo access paths — `kubectl port-forward` and `az aks bastion` + `kubectl port-forward` — both bind `localhost:3000`, so one redirect URI covers both.
+
+- **Fix:** [`12-observability.md`](../architecture/12-observability.md) now specifies, right under the Grafana bullet: `root_url = http://localhost:3000/` with `serve_from_sub_path = false`; the Entra app lists exactly one redirect URI (`http://localhost:3000/login/azuread`) registered as a "Web" platform (the one that accepts `localhost`); `grafana-oidc-client-secret` sits in Key Vault as an `external: true` entry per [ADR 0003](../adr/0003-persistent-key-vault.md); client ID, tenant ID and group claims live in the Helm values. Bastion-tunnel access uses the same URI because `kubectl port-forward` still binds `localhost:3000` whether or not a Bastion tunnel is layered underneath.
+- **Cost:** €0. Entra app registration is free; one more entry in the externally-provided secrets list.
+
+**L9-04 — Doc 12 vs doc 14: Grafana data sources** (low)
+
+Agree, with a smaller correction than the headline suggested. Doc 12 said "Grafana has no Azure Monitor data source in this stage"; doc 14 FinOps row said "A Grafana dashboard from OpenCost per environment and namespace; Azure Cost Analysis views saved per `env` tag". The two are not actually contradictory — OpenCost emits Prometheus metrics and Grafana scrapes Prometheus, and Azure Cost Analysis views sit in the portal, not in Grafana — but the wording let a reader believe Grafana reads Azure cost directly.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) Dashboards row now reads: "A Grafana dashboard from OpenCost per environment and namespace (OpenCost emits Prometheus metrics; Grafana scrapes Prometheus, not Azure Monitor directly); Azure Cost Analysis views saved per `env` tag **in the Azure portal** (Cost Management, not Grafana); daily cost exports to persistent Blob Storage".
+- **Cost:** €0.
+
+### Verdicts on the 2026-11 review points attributed to L9
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| SLO tool not named and Saleor not instrumented (#13 — SLO half) | Agree | `L9-01` → ADR 0009 **Accepted** |
+| Loki/Tempo state on a platform destroyed every session (#13 — observability-state half) | Agree | `L9-02` |
+| Grafana sign-in redirect URI and root_url (#17) | Agree | `L9-03` |
+| Doc 12 vs doc 14 Grafana/Cost dashboards (L.grafana) | Agree with the readability fix, disagree with the "contradiction" framing — the two were consistent, just worded ambiguously | `L9-04` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| SLOs as YAML rendered by Sloth at CI time (ADR 0009) | Same; same tool, same files, same `PrometheusRule` output | — | already Enterprise-ready |
+| Saleor emits metrics via django-prometheus; ServiceMonitor scrapes | Same | — | already Enterprise-ready |
+| Metrics are session-scoped (Prometheus not configured for remote-write) | Managed Prometheus or Prometheus with remote-write to a persistent VM / Grafana Cloud when metrics must span the Enterprise migration | Add `remote_write` block to Prometheus values; the persistent target is an ADR of its own | extension only |
+| Grafana sign-in over `kubectl port-forward` to `localhost:3000` with one Entra redirect URI | Azure Managed Grafana with Entra ID built in and the same Entra groups (`grp-grafana-viewers`, `grp-grafana-editors`, `grp-grafana-admins`) mapped to Managed Grafana roles — no redirect URI to manage | Already in doc 12's Target stage; migration path is documented there | extension only |
+| Loki boltdb-shipper + chunks in Blob; WAL loss window at teardown | Same, plus a Private Link Service in front of the stores so Managed Grafana can read them | One `ServiceType: LoadBalancer` annotation per store; module change is already captured in doc 12's Migration path | extension only |
+| OpenCost dashboards in Grafana; Azure Cost Analysis in the portal | Same, plus the AKS cost analysis add-on on Standard-tier clusters | Flip the add-on on in the `aks` module per profile | extension only |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 12 (whole file), 14 (Dashboards row), 21 (SLO row) read.
+- [x] Every 2026-11 L9 point has a verdict.
+- [x] All high findings resolved: `L9-01` by ADR 0009; `L9-02` by a doc 12 edit. Medium `L9-03` and low `L9-04` by direct doc edits.
+- [x] One fact in one place: SLO tool lives in ADR 0009; the between-session-state table lives in doc 12; the Grafana sign-in URI lives in doc 12; the OpenCost / Azure Cost Analysis split lives in doc 14 with a pointer at doc 12.
+- [x] No new euro figures; L9 adds no Azure cost.
+- [x] Path-to-Enterprise rated for every L9 shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.
 
 ## L10 — Backup, DR, storage
 
-*Not started.*
+Docs read: [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (whole file), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Backup for AKS line — carried forward to L12-08 for the scenarios table).
+
+Session trace: in a normal session the platform is destroyed at the end, so point-in-time restore, Azure Backup for AKS and the weekly `pg_dump` all run against resources that do not exist long enough for any backup to take, retain, or be restored from across sessions. Doc 13 described these as if they were real ongoing operations, which read like an overstatement to anyone who noticed the one-session-at-a-time cadence. The L10 fix is to be explicit: cross-session proofs run in a dedicated **restore test session** and nowhere else.
+
+### Findings
+
+**L10-01 — Backup and restore require a dedicated session** (high)
+
+Agree with the 2026-11 review. The three concrete claims that read as wrong on a per-night-destroy platform:
+
+- "7-day point-in-time restore" — technically true on the server, but PITR data is deleted with the server, so no PITR from yesterday's session exists today.
+- "Weekly `pg_dump`" — prod lives a few hours a day; "weekly" is literally impossible.
+- "Azure Backup for AKS, prod, 3 namespaces" (doc 14 cost line) — the vault lives inside the session; one forced backup proves the mechanism but not the cross-session durability.
+
+- **Fix:** [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) carries a new "The restore test session" subsection (right after the "Proving recovery" table) describing a dedicated two-hour session scheduled monthly: seed PostgreSQL, record `t0`, wait 10 min for PITR history to build, simulate a bad migration (DROP TABLE), trigger PITR to a new server, switch the connection secret and verify, run one `pg_dump` to Blob, force one Azure Backup for AKS cycle plus a namespace restore, exercise blob-versioning recovery, record every RPO/RTO, destroy. Four honest caveats are written down so the results file does not overstate: the PITR window tested is the 10 min between seed and bad-migration (not 7 days), the vault lifetime is one session (not cross-session like Enterprise), `pg_dump` runs "once per restore test session" (not weekly), and the whole playbook runs from the hub runner. The "Proving recovery" table marks every cross-session test with "(restore test session)". "In the Demo build" and the phase 6 row in the Phases table are rewritten accordingly; the Rules bullet now says cross-session backups are proven in a restore test session, not in normal sessions. Cost per restore test session is about **€2.50–3.00** (two hours at €1.27/hour); carried forward to L12 for the Cost Estimate scenarios table (L12-08).
+- **Cost:** +€2.50–3.00 per scheduled run; well inside the Demo budget.
+
+### Verdicts on the 2026-11 review points attributed to L10
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Azure Backup for AKS restore drill, PostgreSQL PITR and weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" (#18) | Agree | `L10-01` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Backup vault per build, soft-delete off, created and destroyed in each restore test session | Persistent Backup vault with locked immutability, geo-redundant storage, cross-region restore | Move `prod/backup` from session-scoped to persistent (`_global` or a `prod-persistent` stack); flip soft-delete to `AlwaysOn` and apply the immutability lock in the Enterprise profile | extension only |
+| PITR tested over a 10-minute window in one session | PITR tested over the real 7-day window across two sessions days apart | Same test script, different schedule — a two-part restore test session sequence (produce today, restore in six days) | extension only |
+| `pg_dump` runs once per restore test session, not weekly | `pg_dump` runs as a real weekly `CronJob` in the `prod/backup` namespace | Add the `CronJob` to the Enterprise Helm values; no module change | extension only |
+| Azure Backup for AKS forced-cycle restore in-session | Daily scheduled backups with 35-day retention, vaulted and cross-region | Flip the backup policy's schedule and retention inputs in the Enterprise profile | extension only |
+| Dev/prod media LRS with versioning + soft delete | Prod media RA-GZRS with versioning + PITR for block blobs + change feed | Profile flip on the storage module's `redundancy` input | extension only |
+| Geo-redundant backup off for Demo PostgreSQL (can only be chosen at creation) | On for Enterprise prod at creation | Profile flip; one of the few "rebuild from code" seams already called out in ADR 0001 | extension only (server rebuild) |
+| In-region DR drill only (same-session restore) | Regional DR drill with `hub-dr` + `prod-dr` + geo-restored PostgreSQL + Front Door cut-over | Build `hub-dr` / `prod-dr` stacks per ADR 0001; run the drill under the gated workflow | extension only |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Doc 13 (whole file) and doc 14 (Backup for AKS line) read.
+- [x] Every 2026-11 L10 point has a verdict.
+- [x] The one high finding resolved by direct doc edits (no ADR — the fix is an operational pattern, not a trade-off between options).
+- [x] One fact in one place: the restore test session lives in doc 13; "In the Demo build" and Phase 6 both point at it; the Rules bullet names it; L12-08 is the carry-forward for the cost scenarios table in doc 14.
+- [x] Every euro figure added has a source and date: €2.50–3.00 per restore test session derived from the existing €1.27/hour Demo rate (26 November 2026 pricing).
+- [x] Path-to-Enterprise rated for every L10 shortcut; all **extension only** (one requires a server rebuild — same PostgreSQL seam already called out in ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L11 — Security posture and compliance mapping
 
-*Not started.*
+Docs read: [`11-security.md`](../architecture/11-security.md) (whole file), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (mg-prod rules paragraph), [`16-automated-remediation.md`](../architecture/16-automated-remediation.md) (what the agent may do; database connection problems).
+
+Session trace: the posture is already strong on the Demo side; the L11 work is about honesty and recognition. Honesty: the Enterprise code is validated by CI with a mocked provider and Conftest, not applied to Azure — no doc should read like it was tested in a cluster. Recognition: a German customer's first security-conversation question is usually "which clauses of DSGVO / ISO 27001 / BSI IT-Grundschutz do you cover?" — the platform maps to most of them, and that map should exist on one page without claiming certification. One small but visible correction: the remediation agent's approval list mentioned "fail over PostgreSQL", which is a drill, not a remediation.
+
+### Findings
+
+**L11-01 — Compliance mapping, informational** (medium)
+
+Agree with the 2026-11 review. The platform already satisfies most of the clauses a German customer asks about — private networking, least-privilege identity, audit logging, restore discipline — but nowhere in the docs maps the controls to the frameworks. A reviewer or auditor's first question is "which clauses?" and a doc that says "we're careful about security" is not an answer.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) carries a new "Compliance mapping (informational, no certification claim)" section after the accepted-risks table, with one row per framework clause: **DSGVO** (Art. 5(1)(f), 25, 30, 32, 33, 44–49), **ISO 27001:2022** (A.5.15, A.5.23, A.5.25, A.5.30, A.8.2, A.8.9, A.8.24, A.8.28), **BSI IT-Grundschutz** (ISMS.1, OPS.1.1.3, OPS.1.1.5, OPS.1.2.2, OPS.1.2.5, SYS.1.5, SYS.4.5, DER.2). Each row names the platform control that satisfies the clause — the identity model, private endpoints, PITR, the restore test session, Defender CSPM, policy-as-code, and so on. An explicit "no certification is claimed" opener; a closing paragraph names what BaFin and healthcare customers additionally need (CMK, Sentinel, a signed DPA with Microsoft) — all already in the accepted-risks table above. The BSI row in that table now points at the new section.
+- **Cost:** €0. Doc change.
+
+**L11-02 — Enterprise claims and their proof** (high)
+
+Agree, with one caveat: no doc says "tested in Azure" about an Enterprise component anywhere in the current state, but doc 04 did carry the phrase "real, tested code" in the mg-prod rules paragraph, which a careless read could stretch into the wrong claim. The 2026-11 review was right that the project needs *one explicit place* that pins the "validated, never deployed" vocabulary and names what is proved versus what is not.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) carries a new "Enterprise claims and their proof" section before the accepted-risks table, with a five-row table: Enterprise module logic (proved by `terraform test` + Conftest; not proved for Azure acceptance); Enterprise policy rules (proved by Conftest + Azure Policy assignment; not proved because Guard 4 keeps the tag out of the Demo subscription); Enterprise component interaction (proved by Terragrunt `run --all -- plan` against mocks; not proved by a real apply); regional DR (shape proved, RTO/RPO not tested — marked in `docs/dr/results.md`); zone-redundant HA (inputs proved, failover not tested — marked in results). The section fixes the project vocabulary in one place: **"validated, never deployed"** for Enterprise, **"deployed and validated"** for Demo, **"not tested"** for DR and zone-failover scenarios. [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) mg-prod-rules paragraph rewritten: drops "real, tested code" and replaces it with a more careful sentence that names the Conftest tests and the Azure Policy assignment, plus a pointer at the new doc 11 section.
+- **Cost:** €0. Doc change.
+
+**L11-03 — Remediation agent must not fail over PostgreSQL** (low)
+
+Agree. [`16-automated-remediation.md`](../architecture/16-automated-remediation.md) listed "fail over PostgreSQL" among approval-needed actions. Zone-redundant HA (Enterprise) does failover by itself; a manual failover is a drill, not a reactive remediation; the agent's role in a Demo PostgreSQL (single-zone) outage is to wait and retry, not to act.
+
+- **Fix:** doc 16's "Needs approval" row rewritten to list only PR-based rollback and PgBouncer restart; adds "**PostgreSQL failover is not on this list:** zone-redundant HA handles zone failover automatically and a forced manual failover is a drill, not a reactive remediation". The connection-problems triage list now reads "the agent never *triggers* a failover, it only observes" in step 5.
+- **Cost:** €0. Doc change.
+
+### Verdicts on the 2026-11 review points attributed to L11
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (prompt L11) | Agree | `L11-01` |
+| Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" (#20) | Agree | `L11-02` |
+| `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (L.remediation) | Agree | `L11-03` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Compliance mapping is informational, no certification claim | Same mapping, with Microsoft under a signed DPA, customer attestation (ISO 27001 SoA, BSI IT-Grundschutz certification, BaFin / BAIT evidence) | Signed DPA; customer procures the audit; the mapping table in doc 11 is the starting document | extension only |
+| "Validated, never deployed" for Enterprise modules | "Deployed and validated" once a one-off validation deploy of the highest-risk components runs in `rg-ci-test` or a disposable subscription | Add a `tests-integration/` run to the firewall, DNS Private Resolver and Front Door modules; cost is measured and recorded in results.md | extension only, with a one-off cost line |
+| Remediation agent not deployed (Enterprise anyway) | Agent runs continuously, with tuned alerts and the policy outside the model | Separate ADR per [`16-automated-remediation.md`](../architecture/16-automated-remediation.md) | extension only |
+| PostgreSQL in Demo is single-zone (Burstable) | Zone-redundant HA on Enterprise prod | ADR 0001 seam: inputs already in the module; rebuild from code at creation | extension only (server rebuild) |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 04 (mg-prod rules paragraph), 11 (whole file), 16 (approval row and triage) read.
+- [x] Every 2026-11 L11 point has a verdict.
+- [x] All high findings resolved: `L11-02` by direct doc edits (new section in doc 11 + tightening in doc 04). Medium `L11-01` and low `L11-03` by direct doc edits.
+- [x] One fact in one place: the project's "validated, never deployed / deployed and validated / not tested" vocabulary lives in doc 11's new "Enterprise claims and their proof" section; the compliance mapping lives in doc 11's new "Compliance mapping" section; both are linked from doc 04.
+- [x] No new euro figures; L11 adds no Azure cost.
+- [x] Path-to-Enterprise rated for every L11 shortcut; all **extension only** (one requires a server rebuild — same PostgreSQL seam already in ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L12 — Cost, governance, data platform, roadmap
 
-*Not started.*
+Docs read: [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (whole file), [`15-data-platform.md`](../architecture/15-data-platform.md) (price lines), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) (phases), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md), [`README.md`](../architecture/README.md) (portfolio page section + per-phase file list). Eight findings in L12 — two are blockers (one drafted here as a Proposed ADR pending engineer decision; one Accepted), four are high/medium, two are low.
+
+Session trace: a reviewer who has read L1–L11 sees a technically coherent platform and asks the three remaining questions — "what's actually built versus documented?", "will any of this run if the engineer stops looking?", "what happens if the portfolio page moves?" — plus one question about honest cost reporting. L12 answers all four, and ties off the two carry-forward items from earlier layers (L10's restore test session, L12's scope ADR).
+
+### Findings
+
+**L12-01 — Scope vs budget ADR** (blocker)
+
+Agree, and this is the one still-open ADR in the review. The three options (stop after phase 4; build 1–3, document 4+; collapse mgmt into dev) are all honest responses to the €500 budget. The recommendation is **Option A — stop after phase 4**, with phases 5–6 as design + one recorded promotion-demo session.
+
+- **Fix:** [ADR 0010 — Delivery scope against the €500 budget](../adr/0010-delivery-scope.md), **Proposed** and pending Platform engineer decision. All three options laid out with costs, portfolio consequences and risks; Option A recommended because the budget supports it and the "does it work?" question is only answered by seeing a workload run. Option B saves €70–210 at the cost of a running application; Option C saves ~€30–50 at the cost of the mgmt/workload-cluster separation the architecture is built around.
+- **Cost:** Option A estimate is €240–475 (updated in doc 14 after adding the monthly restore test session and the one-off promotion demo session, both L10/L12-08 carry-forwards).
+- **Waiting on:** engineer's decision on ADR 0010.
+
+**L12-02 — Hub persistent vs rebuilt per session** (blocker)
+
+Agree the question needs recording, disagree that both options need a full trade-off: a persistent hub would carry ~€290/month in meters that are not demonstrated (NAT ×3, ACR Premium, mgmt-cluster node pool, Bastion if left on) — more than half the project budget to **not** rebuild the hub. The 30–40 minute `up.sh` start is the cost paid in session wall time; it is cheap against the budget.
+
+- **Fix:** [ADR 0011 — The hub is rebuilt per session; `_global` is the only persistent layer](../adr/0011-hub-rebuilt-per-session.md), **Accepted** 2026-12-05. Locks in the pattern: `_global/foundation`, `_global/governance`, `_global/monitoring` + Key Vaults (ADR 0003) + ghcr.io canonical store (ADR 0006) + the state account. Everything else is rebuilt. Two alternatives rejected (persistent hub; persistent mgmt cluster only). The ADR exists mainly to stop a future session from drifting toward "leave the mgmt cluster running overnight".
+- **Cost:** €0. Current design already assumes this.
+
+**L12-03 — "Not priced, watch for" section in doc 14** (high)
+
+Agree. The hourly figure is honest for meters-on-the-clock items but hides five classes of "would hit the bill if conditions change": GitHub Actions minutes (free today because the repo is public), Log Analytics past the daily cap, partial-hour billing on a failed destroy, Docker Hub rate limits (mostly resolved by ADR 0006's ghcr.io path; kept as a brace), NAT Gateway data processing past 100 GB/month.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) carries a new "Not priced, watch for" section after the Scenarios table, with one row per item: why it isn't in the hourly line, and the specific condition that would move it onto the bill. The section is explicitly written so a reviewer sees the shape of the bill, not only the hourly line.
+- **Cost:** €0. Doc change.
+
+**L12-04 — Azure-side leftover alert** (high)
+
+Agree. The existing "evening leftover-resources workflow" runs on GitHub Actions; if Actions is disabled, the workflow is broken or the engineer is on holiday, nothing fires.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) now names an Azure Monitor **log-based alert rule** in `_global/monitoring` that runs every 4 hours and matches any resource outside the persistent allow-list (`rg-shared-tfstate`, `rg-global-*`, `rg-ci-test`) that has existed for more than 2 hours. Routes to the same Teams webhook as the security alerts. Priced at ~€1.50/month in West Europe (26 November 2026 list price, alert rules bill per rule per month, not per fire). Budget alerts remain a second rail. Both are notify-only.
+- **Cost:** +€1.50/month in the persistent layer; folded into the "Persistent layer between sessions" paragraph.
+
+**L12-05 — Kickoff prompt trimmed to 25 lines** (medium)
+
+Agree. The 97-line prompt duplicated content that now lives in `CLAUDE.md` (standing rules), in `docs/adr/` (every decision), in the architecture docs themselves (component catalogs, repository layout, every convention), and in `docs/review/progress.md` (ongoing review state). A long kickoff prompt gets ignored by the agent and is annoying to scan for humans.
+
+- **Fix:** [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) rewritten to 25 lines. Keeps: how the agent and engineer work, which files hold the facts (docs/architecture/, docs/adr/, docs/review/progress.md, delivery plan), scope rule (Demo only, Enterprise never deployed), where per-session variables live (`_profiles/demo.hcl`; `PLATFORM_SPOT` and `PLATFORM_BASTION` are the two per-session overrides). Drops: the full repository-layout tree, the per-phase bullet list, every convention duplicated from doc 05/07/08/11/13 (now linked instead), the CIDR and SKU values (now where they belong — in `demo.hcl`). The one new instruction is to read `docs/review/progress.md` first when continuing a review session.
+- **Cost:** €0. Doc change.
+
+**L12-06 — Data platform unverified claims** (low)
+
+Agree. Two price lines in doc 15 — "Mirroring €0" and "VNet data gateway €0 extra" — were not independently verified against the current Microsoft pricing pages, and the file already carried hedging language on one of them ("Confirm before quoting"). A reviewer catching an unverified €0 reads the rest of the price table with suspicion.
+
+- **Fix:** [`15-data-platform.md`](../architecture/15-data-platform.md) Mirroring row and VNet-data-gateway row both now carry an explicit **"Not verified"** note with the exact Microsoft Learn URL to check (`learn.microsoft.com/fabric/database/mirrored-database` and `learn.microsoft.com/fabric/security/security-vnet-data-gateway-overview` respectively). The verification is a few-minutes task before a customer quote; today the honest state is "unverified".
+- **Cost:** €0. Doc change; a later verification session may raise either line and should update the Enterprise total.
+
+**L12-07 — Portfolio page cross-repo SPOF** (low)
+
+Agree. The README prominently links `mmrajput.github.io/project-portfolio/projects/azure-platform-engineering` — a path owned by a *different* repository. A renamed project folder or a deleted file on that side silently breaks every inbound link, and the drift shows up only through a cold recruiter click.
+
+- **Fix:** [`README.md`](../architecture/README.md) now carries a "Cross-repo link check" paragraph naming `.github/workflows/portfolio-link-check.yaml` as a scheduled daily + on-main-push workflow that `curl --head --fail`s the portfolio URL and fails on anything other than HTTP 200. The drift lands in this repository's Actions tab, not through a broken recruiter link.
+- **Cost:** €0. GitHub Actions on a public repo is free.
+
+**L12-08 — Restore test session in the cost scenarios** (medium, carried from L10)
+
+Agree. L10 introduced the monthly restore test session at ~€2.50–3.00 per run; doc 14's Scenarios table had no row for it.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) Scenarios table gains two new rows: "Restore test sessions" (one per month during the build, two during interviews, €10–20 total) and "Promotion demo session" (one recorded 10-hour session with Bastion and Defender on, €13–16, per ADR 0010 Option A). The total band moves from €215–440 to €240–475. The doc 14 header line, the "Demo build on demand" line in the over-3-months table, the README and the doc 06 spot-fallback paragraph are updated to match.
+- **Cost:** the new figures land inside the €500 hard limit. The top of the band (€475) leaves only €25 of margin, matching the honest statement in the doc.
+
+### Verdicts on the 2026-11 review points attributed to L12
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Scope vs budget ADR (most important) (#1, prompt L12) | Agree; recommend Option A | `L12-01` → ADR 0010 **Proposed** |
+| Hub persistent or rebuilt per session (#9) | Agree; rebuilt — the trade-off is not actually close | `L12-02` → ADR 0011 **Accepted** |
+| Cost omissions (#12 — first half) | Agree | `L12-03` |
+| Leftover-resources safeguard (#12 — second half, prompt L12) | Agree | `L12-04` |
+| Kickoff prompt too long (`M.kickoff-length`) | Agree | `L12-05` |
+| Data platform unverified claims (L.data-platform) | Agree | `L12-06` |
+| Portfolio page SPOF (L.portfolio) | Agree | `L12-07` |
+| Restore test session in cost scenarios (#18, L10 carry-forward) | Agree | `L12-08` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Rebuild hub per session (ADR 0011) | Persistent hub in the hub subscription, Firewall-based egress, mgmt cluster running continuously, Azure Managed Grafana as the primary dashboard tool | Terragrunt move from `hub/*` to `_global/hub/*` with `prevent_destroy`; follow the Managed Grafana migration in [Observability](../architecture/12-observability.md); the mgmt-cluster separation stays | extension only |
+| €500 hard budget with on-demand sessions | Customer-funded, 24/7, €5,260–7,500/month (see Enterprise reference in doc 14) | Business decision; the code is already profile-driven | extension only |
+| Kickoff prompt + `CLAUDE.md` for one engineer | Team onboarding doc + CODEOWNERS + required-reviewers (ADR 0002 extension) | Add CODEOWNERS; flip required-reviewers on the prod environment; expand the kickoff into an onboarding page | extension only |
+| Portfolio page in a separate GitHub Pages repository | Vendored into this repo under `diagram/` *or* hosted under the customer's domain | Move the HTML in or set up a custom-domain CNAME; the CI link check already exists | extension only |
+| Monthly restore test session (€2.50–3.00/run) | Weekly or bi-weekly drill with the Enterprise persistent Backup vault, geo-restore to the DR region | Schedule flips; the playbook in doc 13 is the same | extension only |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 06 (spot-fallback paragraph), 14 (whole file — scenarios, FinOps, Not-priced-watch-for, persistent-layer paragraph), 15 (price lines), 19 (phase 4 row), 20 (kickoff prompt), README (portfolio paragraph + Demo cost header) read.
+- [x] Every 2026-11 L12 point has a verdict.
+- [x] All blocker / high findings resolved: `L12-01` by Proposed ADR 0010 pending decision; `L12-02` by Accepted ADR 0011; `L12-03` and `L12-04` by doc 14 edits. Medium `L12-05` and `L12-08` by direct doc edits; low `L12-06` and `L12-07` by direct doc edits.
+- [x] One fact in one place: the scope options live in ADR 0010; the hub-lifecycle decision lives in ADR 0011; the "not priced, watch for" list lives in doc 14; the portfolio link check lives in README; the restore test session cost line lives in doc 14 with a pointer at doc 13.
+- [x] Every euro figure added has a source and date: Azure Monitor log alert rule ~€1.50/month in West Europe (26 November 2026 list price); NAT Gateway data processing €0.045/GB beyond 100 GB/month (same source); every other new figure is derived from existing €1.27/hour Demo rate or €0.019/hour spot rate already in the doc.
+- [x] Path-to-Enterprise rated for every L12 shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.

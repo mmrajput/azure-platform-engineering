@@ -43,7 +43,7 @@ flowchart LR
 | Level | Examples |
 | --- | --- |
 | Automatic | Restart a stuck pod, scale within fixed limits, move work off a broken node, refresh a secret |
-| Needs approval | Roll back a release (as a Git pull request, so ArgoCD keeps control), restart the built-in PgBouncer or fail over PostgreSQL (both Azure operations, run by a runbook with its own scoped identity) |
+| Needs approval | Roll back a release (as a Git pull request, so ArgoCD keeps control); restart the built-in PgBouncer (an Azure operation, run by a runbook with its own scoped identity). **PostgreSQL failover is not on this list:** zone-redundant HA (Enterprise) handles zone failover automatically and a forced manual failover is a drill, not a reactive remediation. |
 | Never | Delete data, change the database schema, run Terraform, change access rights |
 
 ## Database connection problems
@@ -54,7 +54,7 @@ The agent checks the usual causes in order:
 2. **Network:** is port 5432 (or 6432 for PgBouncer) reachable, or is a network policy or the firewall blocking it?
 3. **Login:** did a password or identity token expire? If so, reload the secret from Key Vault and restart the pods.
 4. **Too many connections:** is the pool full? If so, propose scaling down the busiest service or restarting PgBouncer, for approval.
-5. **Database itself:** is Azure doing a failover? If so, wait and retry, otherwise call an engineer.
+5. **Database itself:** is Azure doing a failover? If so, wait and retry — the agent never *triggers* a failover, it only observes. Zone-redundant HA (Enterprise) does its own failover; otherwise call an engineer.
 
 **Safety rules:** the agent has read-only access except for the listed actions, may act only a few times per hour, stops if errors rise after a fix, and can be switched off with one setting. Start in read-only mode and allow automatic fixes only once its diagnoses prove reliable.
 

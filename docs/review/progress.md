@@ -4,10 +4,10 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 
 ## Current state
 
-- **Branch:** `docs/review-l5-l8`
-- **Current step:** L8 complete. Next: open PR 2 (`docs/review-l5-l8`), then start a fresh branch `docs/review-l9-l12` from `main` after PR 2 merges.
-- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 are on `docs/review-l5-l8`.
-- **PR status:** PR 1 merged 2026-12-03. PR 2 (`docs/review-l5-l8`) covers L5–L8 and is ready to open.
+- **Branch:** `docs/review-l9-l12`
+- **Current step:** **L12 complete — review done end to end.** Next: open PR 3, engineer decides ADR 0010.
+- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 landed on `main` in PR 2 (merge commit `af7c306`). L9–L12 are on `docs/review-l9-l12`.
+- **PR status:** PR 2 merged 2026-12-05. PR 3 (`docs/review-l9-l12`) covers L9–L12 and is ready to open.
 
 ## ADRs drafted
 
@@ -19,6 +19,9 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 - **ADR 0006 — ACR stays session-scoped; ghcr.io is the persistent upstream.** **Accepted** 2026-12-04. ACR Premium stays session-scoped (€0.07/hour while a session runs, €0 between). `ghcr.io/<owner>/<repo>` holds the canonical signed-and-attested images for free (public repo). Per-session `after_hook` on `hub/02-shared` uses `oras cp` + `cosign copy` from ghcr.io, not `az acr import` from Docker Hub — no re-signing, no Docker Hub rate limit. Docs 08, 11, 14 updated.
 - **ADR 0007 — Saleor uses a password in Key Vault for PostgreSQL, not Entra ID.** **Accepted** 2026-12-04. Platform default stays Entra ID with Workload Identity; Saleor is the recorded exception because psycopg has no first-class AAD token refresh. `pg-admin-password` sits in Key Vault (ADR 0003), mounted through the Secrets Store CSI driver. Doc 11 phase-4 bullet updated.
 - **ADR 0008 — Saleor migrations and seed data: PreSync hook plus a Blob seed restore.** **Accepted** 2026-12-04. PreSync hook with `hook-weight: "-1"` and `hook-delete-policy: BeforeHookCreation`; dev DB bootstraps from `st-seed-<region>/seed/saleor-<version>.sql.gz`. Expected ~30 seconds per session instead of 4–8 minutes. Doc 10 migrations row updated.
+- **ADR 0009 — SLO tool is Sloth; Saleor instruments with django-prometheus.** **Accepted** 2026-12-05. SLOs as YAML in `docs/slo/<service>.yaml`; Sloth renders to `PrometheusRule` at CI time. Saleor adds django-prometheus to the chart image; Celery uses prometheus-client multiprocess collector on a sidecar. Docs 12 and 21 updated.
+- **ADR 0010 — Delivery scope against the €500 budget.** **Proposed** 2026-12-05, recommended Option A (stop after phase 4; phases 5–6 as design + one recorded promotion demo). Options B (build 1–3, document 4+) and C (collapse mgmt into dev) rejected with reasons. **Pending Platform engineer decision.**
+- **ADR 0011 — The hub is rebuilt per session; `_global` is the only persistent layer.** **Accepted** 2026-12-05. Records the pattern already in the design; a persistent hub would burn ~€290/month on meters that are not demonstrated. Two alternatives rejected (persistent hub; persistent mgmt cluster only).
 
 ## Carried forward to later layers
 
@@ -27,6 +30,7 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 - **`policy/profile.rego` and the Azure Policy Deny on `profile = enterprise`:** write in phase 2 (both are called out in the delivery plan now).
 - **`scripts/bootstrap/secrets.yaml`:** write in phase 1b (v0.1b), per ADR 0003; one inventory of every secret, one line per entry, `external: true` marker on secrets the engineer sets by hand.
 - **`scripts/bootstrap/seed-vault.sh`:** write in **phase 3** (not phase 1b — until then the vaults have no PE and the engineer's laptop has no path to the data plane), per ADR 0003. The script runs from the hub runner, iterates the YAML, creates-if-missing with a random value for platform-generated entries and skips `external: true` entries. Idempotent on later runs. Also supports `--rotate <name>` for scheduled or emergency rotation.
+- **Restore test session cost line** (L10-01, carried into L12-08): add a row for the monthly restore test session at €2.50–3.00 per run to the `14-cost-estimate.md` scenarios table when L12 is written.
 
 ## Plan
 
@@ -44,8 +48,8 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L8.
+**ADR 0010 — Delivery scope against the €500 budget** is Proposed. Pick A (stop after phase 4, recommended), B (build 1–3, document 4+), or C (collapse mgmt into dev). Flip the ADR to Accepted once chosen.
 
 ## ADRs waiting for a decision
 
-ADRs 0001–0008 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.
+ADRs 0001–0009 and 0011 are Accepted. **ADR 0010 (delivery scope) is Proposed** — the only ADR still waiting on an engineer decision; it must be decided before the delivery plan changes.
