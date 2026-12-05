@@ -1,12 +1,12 @@
 # ADR 0010 — Delivery scope against the €500 budget
 
-- **Status:** Proposed
-- **Decided by:** _pending Platform engineer decision_
+- **Status:** Accepted
+- **Decided by:** Platform engineer, 2026-12-05
 - **Applies to:** L12 (scope vs budget), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Scenarios)
 
 ## Decision
 
-Pick one of A, B, C. **Recommended: Option A — stop after phase 4**, with phases 5–6 kept in the repository as design only (ADRs, docs, module seams) and shown through the walkthrough plus one recorded demo of a live prod cutover done inside a single "promotion demo session" that destroys prod at the end.
+**Option A — stop after phase 4.** Build phases 1–4 end to end; keep phases 5–6 in the repository as design only (ADRs, docs, module seams) and show them through the walkthrough plus one recorded "promotion demo session". Options B and C below are recorded as rejected.
 
 ### Option A — Stop after phase 4 (recommended)
 
