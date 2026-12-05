@@ -1,7 +1,7 @@
 # ADR 0002 — Prod approval gate for an engineer
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-03
+- **Decided by:** Mahmood Rajput, 2026-12-03
 - **Applies to:** L3 (identity and access), L4 (prod apply/destroy workflows), [`11-security.md`](../architecture/11-security.md) (GitHub OIDC table), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (GitHub Actions row)
 
 ## Decision

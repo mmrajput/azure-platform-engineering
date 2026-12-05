@@ -1,7 +1,7 @@
 # ADR 0001 — Enterprise modules live in the repository, never deployed
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-03
+- **Decided by:** Mahmood Rajput, 2026-12-03
 - **Applies to:** L1 (policy baseline), L2 (network module variables), L4 (folder tree, guards, check-units), L6 (deployment control), L7–L10 (per-component Enterprise modules)
 
 ## Decision

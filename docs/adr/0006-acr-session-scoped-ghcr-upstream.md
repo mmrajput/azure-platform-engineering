@@ -1,7 +1,7 @@
 # ADR 0006 — ACR stays session-scoped; ghcr.io is the persistent upstream
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-04
+- **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Images from ACR only"), [`11-security.md`](../architecture/11-security.md) (supply-chain row), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR line)
 
 ## Decision

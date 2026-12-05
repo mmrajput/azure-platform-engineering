@@ -1,7 +1,7 @@
 # ADR 0010 — Delivery scope against the €500 budget
 
 - **Status:** Accepted
-- **Decided by:** Platform engineer, 2026-12-05
+- **Decided by:** Mahmood Rajput, 2026-12-05
 - **Applies to:** L12 (scope vs budget), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Scenarios)
 
 ## Decision
