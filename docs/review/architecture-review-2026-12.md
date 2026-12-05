@@ -75,14 +75,14 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | fixed in docs (11 — new "Compliance mapping" section) |
 | L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | fixed in docs (11 — new "Enterprise claims and their proof" section + 04 mg-prod rules paragraph) |
 | L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | fixed in docs (16 approval row + triage step 5) |
-| L12-01 | blocker | L12 | **Scope vs budget ADR (most important):** write `docs/adr/NNNN-delivery-scope.md` with options A (stop after phase 4), B (1–3 built, 4+ documented with recorded demo), C (thinner phase 3 with ArgoCD on the dev cluster) | 2026-11 #1, prompt L12 | open |
-| L12-02 | blocker | L12 | Hub: persistent or rebuilt per session? ADR before phase 3 | 2026-11 #9 | open |
-| L12-03 | high | L12 | Cost estimate omissions: GitHub Actions minutes, Log Analytics bursts, partial-hour billing on failed destroys, Docker Hub limits, NAT data processing — add "Not priced, watch for" section | 2026-11 #12 | open |
-| L12-04 | high | L12 | Strengthen the leftover-resources safeguard with an Azure-side alert (works even if GitHub Actions does not run); price it | 2026-11 #12, prompt L12 | open |
-| L12-05 | medium | L12 | Kickoff prompt (20) too long: cut to ~25 lines; move CIDRs/SKUs to `_profiles/demo.hcl` | 2026-11 M.kickoff-length | open |
-| L12-06 | low | L12 | Data platform (15): mark unverified claims ("€0 extra" VNet data gateway, Fabric free up to 2 TB) as not verified, or check them | 2026-11 L.data-platform | open |
-| L12-07 | low | L12 | Portfolio page is a cross-repo single point of failure — vendor into `diagram/` or add a CI check | 2026-11 L.portfolio | open |
-| L12-08 | medium | L12 | Add "restore test session" from L10 to the cost scenarios | 2026-11 #18 | open |
+| L12-01 | blocker | L12 | **Scope vs budget ADR (most important):** write `docs/adr/NNNN-delivery-scope.md` with options A (stop after phase 4), B (1–3 built, 4+ documented with recorded demo), C (thinner phase 3 with ArgoCD on the dev cluster) | 2026-11 #1, prompt L12 | **Proposed ADR 0010** — recommended Option A, waiting on engineer decision |
+| L12-02 | blocker | L12 | Hub: persistent or rebuilt per session? ADR before phase 3 | 2026-11 #9 | **ADR 0011 — Accepted** (rebuilt per session) |
+| L12-03 | high | L12 | Cost estimate omissions: GitHub Actions minutes, Log Analytics bursts, partial-hour billing on failed destroys, Docker Hub limits, NAT data processing — add "Not priced, watch for" section | 2026-11 #12 | fixed in docs (14 — new "Not priced, watch for" section) |
+| L12-04 | high | L12 | Strengthen the leftover-resources safeguard with an Azure-side alert (works even if GitHub Actions does not run); price it | 2026-11 #12, prompt L12 | fixed in docs (14 — Azure Monitor log alert ~€1.50/mo) |
+| L12-05 | medium | L12 | Kickoff prompt (20) too long: cut to ~25 lines; move CIDRs/SKUs to `_profiles/demo.hcl` | 2026-11 M.kickoff-length | fixed in docs (20 — 97 → 25 lines) |
+| L12-06 | low | L12 | Data platform (15): mark unverified claims ("€0 extra" VNet data gateway, Fabric free up to 2 TB) as not verified, or check them | 2026-11 L.data-platform | fixed in docs (15 — "Not verified" notes with Learn URLs) |
+| L12-07 | low | L12 | Portfolio page is a cross-repo single point of failure — vendor into `diagram/` or add a CI check | 2026-11 L.portfolio | fixed in docs (README — portfolio-link-check workflow named) |
+| L12-08 | medium | L12 | Add "restore test session" from L10 to the cost scenarios | 2026-11 #18 | fixed in docs (14 Scenarios table; new total €240–475) |
 
 ## Blueprint-related findings
 
@@ -813,4 +813,100 @@ No redesign required.
 
 ## L12 — Cost, governance, data platform, roadmap
 
-*Not started.*
+Docs read: [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (whole file), [`15-data-platform.md`](../architecture/15-data-platform.md) (price lines), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) (phases), [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md), [`README.md`](../architecture/README.md) (portfolio page section + per-phase file list). Eight findings in L12 — two are blockers (one drafted here as a Proposed ADR pending engineer decision; one Accepted), four are high/medium, two are low.
+
+Session trace: a reviewer who has read L1–L11 sees a technically coherent platform and asks the three remaining questions — "what's actually built versus documented?", "will any of this run if the engineer stops looking?", "what happens if the portfolio page moves?" — plus one question about honest cost reporting. L12 answers all four, and ties off the two carry-forward items from earlier layers (L10's restore test session, L12's scope ADR).
+
+### Findings
+
+**L12-01 — Scope vs budget ADR** (blocker)
+
+Agree, and this is the one still-open ADR in the review. The three options (stop after phase 4; build 1–3, document 4+; collapse mgmt into dev) are all honest responses to the €500 budget. The recommendation is **Option A — stop after phase 4**, with phases 5–6 as design + one recorded promotion-demo session.
+
+- **Fix:** [ADR 0010 — Delivery scope against the €500 budget](../adr/0010-delivery-scope.md), **Proposed** and pending Platform engineer decision. All three options laid out with costs, portfolio consequences and risks; Option A recommended because the budget supports it and the "does it work?" question is only answered by seeing a workload run. Option B saves €70–210 at the cost of a running application; Option C saves ~€30–50 at the cost of the mgmt/workload-cluster separation the architecture is built around.
+- **Cost:** Option A estimate is €240–475 (updated in doc 14 after adding the monthly restore test session and the one-off promotion demo session, both L10/L12-08 carry-forwards).
+- **Waiting on:** engineer's decision on ADR 0010.
+
+**L12-02 — Hub persistent vs rebuilt per session** (blocker)
+
+Agree the question needs recording, disagree that both options need a full trade-off: a persistent hub would carry ~€290/month in meters that are not demonstrated (NAT ×3, ACR Premium, mgmt-cluster node pool, Bastion if left on) — more than half the project budget to **not** rebuild the hub. The 30–40 minute `up.sh` start is the cost paid in session wall time; it is cheap against the budget.
+
+- **Fix:** [ADR 0011 — The hub is rebuilt per session; `_global` is the only persistent layer](../adr/0011-hub-rebuilt-per-session.md), **Accepted** 2026-12-05. Locks in the pattern: `_global/foundation`, `_global/governance`, `_global/monitoring` + Key Vaults (ADR 0003) + ghcr.io canonical store (ADR 0006) + the state account. Everything else is rebuilt. Two alternatives rejected (persistent hub; persistent mgmt cluster only). The ADR exists mainly to stop a future session from drifting toward "leave the mgmt cluster running overnight".
+- **Cost:** €0. Current design already assumes this.
+
+**L12-03 — "Not priced, watch for" section in doc 14** (high)
+
+Agree. The hourly figure is honest for meters-on-the-clock items but hides five classes of "would hit the bill if conditions change": GitHub Actions minutes (free today because the repo is public), Log Analytics past the daily cap, partial-hour billing on a failed destroy, Docker Hub rate limits (mostly resolved by ADR 0006's ghcr.io path; kept as a brace), NAT Gateway data processing past 100 GB/month.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) carries a new "Not priced, watch for" section after the Scenarios table, with one row per item: why it isn't in the hourly line, and the specific condition that would move it onto the bill. The section is explicitly written so a reviewer sees the shape of the bill, not only the hourly line.
+- **Cost:** €0. Doc change.
+
+**L12-04 — Azure-side leftover alert** (high)
+
+Agree. The existing "evening leftover-resources workflow" runs on GitHub Actions; if Actions is disabled, the workflow is broken or the engineer is on holiday, nothing fires.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) now names an Azure Monitor **log-based alert rule** in `_global/monitoring` that runs every 4 hours and matches any resource outside the persistent allow-list (`rg-shared-tfstate`, `rg-global-*`, `rg-ci-test`) that has existed for more than 2 hours. Routes to the same Teams webhook as the security alerts. Priced at ~€1.50/month in West Europe (26 November 2026 list price, alert rules bill per rule per month, not per fire). Budget alerts remain a second rail. Both are notify-only.
+- **Cost:** +€1.50/month in the persistent layer; folded into the "Persistent layer between sessions" paragraph.
+
+**L12-05 — Kickoff prompt trimmed to 25 lines** (medium)
+
+Agree. The 97-line prompt duplicated content that now lives in `CLAUDE.md` (standing rules), in `docs/adr/` (every decision), in the architecture docs themselves (component catalogs, repository layout, every convention), and in `docs/review/progress.md` (ongoing review state). A long kickoff prompt gets ignored by the agent and is annoying to scan for humans.
+
+- **Fix:** [`20-kickoff-prompt.md`](../architecture/20-kickoff-prompt.md) rewritten to 25 lines. Keeps: how the agent and engineer work, which files hold the facts (docs/architecture/, docs/adr/, docs/review/progress.md, delivery plan), scope rule (Demo only, Enterprise never deployed), where per-session variables live (`_profiles/demo.hcl`; `PLATFORM_SPOT` and `PLATFORM_BASTION` are the two per-session overrides). Drops: the full repository-layout tree, the per-phase bullet list, every convention duplicated from doc 05/07/08/11/13 (now linked instead), the CIDR and SKU values (now where they belong — in `demo.hcl`). The one new instruction is to read `docs/review/progress.md` first when continuing a review session.
+- **Cost:** €0. Doc change.
+
+**L12-06 — Data platform unverified claims** (low)
+
+Agree. Two price lines in doc 15 — "Mirroring €0" and "VNet data gateway €0 extra" — were not independently verified against the current Microsoft pricing pages, and the file already carried hedging language on one of them ("Confirm before quoting"). A reviewer catching an unverified €0 reads the rest of the price table with suspicion.
+
+- **Fix:** [`15-data-platform.md`](../architecture/15-data-platform.md) Mirroring row and VNet-data-gateway row both now carry an explicit **"Not verified"** note with the exact Microsoft Learn URL to check (`learn.microsoft.com/fabric/database/mirrored-database` and `learn.microsoft.com/fabric/security/security-vnet-data-gateway-overview` respectively). The verification is a few-minutes task before a customer quote; today the honest state is "unverified".
+- **Cost:** €0. Doc change; a later verification session may raise either line and should update the Enterprise total.
+
+**L12-07 — Portfolio page cross-repo SPOF** (low)
+
+Agree. The README prominently links `mmrajput.github.io/project-portfolio/projects/azure-platform-engineering` — a path owned by a *different* repository. A renamed project folder or a deleted file on that side silently breaks every inbound link, and the drift shows up only through a cold recruiter click.
+
+- **Fix:** [`README.md`](../architecture/README.md) now carries a "Cross-repo link check" paragraph naming `.github/workflows/portfolio-link-check.yaml` as a scheduled daily + on-main-push workflow that `curl --head --fail`s the portfolio URL and fails on anything other than HTTP 200. The drift lands in this repository's Actions tab, not through a broken recruiter link.
+- **Cost:** €0. GitHub Actions on a public repo is free.
+
+**L12-08 — Restore test session in the cost scenarios** (medium, carried from L10)
+
+Agree. L10 introduced the monthly restore test session at ~€2.50–3.00 per run; doc 14's Scenarios table had no row for it.
+
+- **Fix:** [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) Scenarios table gains two new rows: "Restore test sessions" (one per month during the build, two during interviews, €10–20 total) and "Promotion demo session" (one recorded 10-hour session with Bastion and Defender on, €13–16, per ADR 0010 Option A). The total band moves from €215–440 to €240–475. The doc 14 header line, the "Demo build on demand" line in the over-3-months table, the README and the doc 06 spot-fallback paragraph are updated to match.
+- **Cost:** the new figures land inside the €500 hard limit. The top of the band (€475) leaves only €25 of margin, matching the honest statement in the doc.
+
+### Verdicts on the 2026-11 review points attributed to L12
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Scope vs budget ADR (most important) (#1, prompt L12) | Agree; recommend Option A | `L12-01` → ADR 0010 **Proposed** |
+| Hub persistent or rebuilt per session (#9) | Agree; rebuilt — the trade-off is not actually close | `L12-02` → ADR 0011 **Accepted** |
+| Cost omissions (#12 — first half) | Agree | `L12-03` |
+| Leftover-resources safeguard (#12 — second half, prompt L12) | Agree | `L12-04` |
+| Kickoff prompt too long (`M.kickoff-length`) | Agree | `L12-05` |
+| Data platform unverified claims (L.data-platform) | Agree | `L12-06` |
+| Portfolio page SPOF (L.portfolio) | Agree | `L12-07` |
+| Restore test session in cost scenarios (#18, L10 carry-forward) | Agree | `L12-08` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Rebuild hub per session (ADR 0011) | Persistent hub in the hub subscription, Firewall-based egress, mgmt cluster running continuously, Azure Managed Grafana as the primary dashboard tool | Terragrunt move from `hub/*` to `_global/hub/*` with `prevent_destroy`; follow the Managed Grafana migration in [Observability](../architecture/12-observability.md); the mgmt-cluster separation stays | extension only |
+| €500 hard budget with on-demand sessions | Customer-funded, 24/7, €5,260–7,500/month (see Enterprise reference in doc 14) | Business decision; the code is already profile-driven | extension only |
+| Kickoff prompt + `CLAUDE.md` for one engineer | Team onboarding doc + CODEOWNERS + required-reviewers (ADR 0002 extension) | Add CODEOWNERS; flip required-reviewers on the prod environment; expand the kickoff into an onboarding page | extension only |
+| Portfolio page in a separate GitHub Pages repository | Vendored into this repo under `diagram/` *or* hosted under the customer's domain | Move the HTML in or set up a custom-domain CNAME; the CI link check already exists | extension only |
+| Monthly restore test session (€2.50–3.00/run) | Weekly or bi-weekly drill with the Enterprise persistent Backup vault, geo-restore to the DR region | Schedule flips; the playbook in doc 13 is the same | extension only |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 06 (spot-fallback paragraph), 14 (whole file — scenarios, FinOps, Not-priced-watch-for, persistent-layer paragraph), 15 (price lines), 19 (phase 4 row), 20 (kickoff prompt), README (portfolio paragraph + Demo cost header) read.
+- [x] Every 2026-11 L12 point has a verdict.
+- [x] All blocker / high findings resolved: `L12-01` by Proposed ADR 0010 pending decision; `L12-02` by Accepted ADR 0011; `L12-03` and `L12-04` by doc 14 edits. Medium `L12-05` and `L12-08` by direct doc edits; low `L12-06` and `L12-07` by direct doc edits.
+- [x] One fact in one place: the scope options live in ADR 0010; the hub-lifecycle decision lives in ADR 0011; the "not priced, watch for" list lives in doc 14; the portfolio link check lives in README; the restore test session cost line lives in doc 14 with a pointer at doc 13.
+- [x] Every euro figure added has a source and date: Azure Monitor log alert rule ~€1.50/month in West Europe (26 November 2026 list price); NAT Gateway data processing €0.045/GB beyond 100 GB/month (same source); every other new figure is derived from existing €1.27/hour Demo rate or €0.019/hour spot rate already in the doc.
+- [x] Path-to-Enterprise rated for every L12 shortcut; all **extension only**.
+- [x] Findings index and `progress.md` updated.

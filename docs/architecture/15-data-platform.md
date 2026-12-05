@@ -125,8 +125,8 @@ Recovery needs no backup of the data platform itself: everything is rebuilt from
 | Line | Per month | Source and assumptions |
 | --- | --- | --- |
 | Fabric capacity F2 | €288 | €0.1975 per capacity-unit hour × 2 × 730 hours (Retail Prices API). F4 doubles it to €577 |
-| Mirroring | €0 | Replication is not listed as a capacity charge; storage is free up to 2 TB on F2. Queries on the mirror use the F2 capacity |
-| VNet data gateway | €0 extra | Assumed to run on the F2 capacity, not as a separate charge. Confirm before quoting |
+| Mirroring | €0 | Replication is not listed as a capacity charge; storage is free up to 2 TB on F2. Queries on the mirror use the F2 capacity. **Not independently verified against the Microsoft pricing page for this subscription's tenancy; re-check at `learn.microsoft.com/fabric/database/mirrored-database` before quoting.** |
+| VNet data gateway | €0 extra *(not verified)* | Assumed to run on the F2 capacity, not as a separate charge. **Not verified: the on-prem data gateway is explicitly listed as free, but the VNet data gateway's pricing page did not confirm this for a non-trial capacity at the time of writing.** Confirm at `learn.microsoft.com/fabric/security/security-vnet-data-gateway-overview` before quoting a customer. |
 | OneLake storage, silver and gold, tens of GB | under €5 | Hot-tier price not confirmed |
 | Purview Unified Catalog: about 100 governed assets | €44 | €0.0148 per governed asset per day (Retail Prices API) |
 | Purview data quality: 2–5 processing units a month | €27–67 | €13.47 per Basic data governance processing unit (Retail Prices API); optional |

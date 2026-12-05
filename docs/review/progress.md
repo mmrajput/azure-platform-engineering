@@ -5,9 +5,9 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 ## Current state
 
 - **Branch:** `docs/review-l9-l12`
-- **Current step:** L11 complete. Next: L12 on the same branch.
-- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 landed on `main` in PR 2 (merge commit `af7c306`). L9, L10 and L11 are on `docs/review-l9-l12`.
-- **PR status:** PR 2 merged 2026-12-05. PR 3 (`docs/review-l9-l12`) will cover L9–L12; opened after L12.
+- **Current step:** **L12 complete — review done end to end.** Next: open PR 3, engineer decides ADR 0010.
+- **Layers done:** Step 0, L1–L4 landed on `main` in PR 1 (merge commit `b356c3b`). L5–L8 landed on `main` in PR 2 (merge commit `af7c306`). L9–L12 are on `docs/review-l9-l12`.
+- **PR status:** PR 2 merged 2026-12-05. PR 3 (`docs/review-l9-l12`) covers L9–L12 and is ready to open.
 
 ## ADRs drafted
 
@@ -20,6 +20,8 @@ The work in [`architecture-review-2026-12.md`](architecture-review-2026-12.md) i
 - **ADR 0007 — Saleor uses a password in Key Vault for PostgreSQL, not Entra ID.** **Accepted** 2026-12-04. Platform default stays Entra ID with Workload Identity; Saleor is the recorded exception because psycopg has no first-class AAD token refresh. `pg-admin-password` sits in Key Vault (ADR 0003), mounted through the Secrets Store CSI driver. Doc 11 phase-4 bullet updated.
 - **ADR 0008 — Saleor migrations and seed data: PreSync hook plus a Blob seed restore.** **Accepted** 2026-12-04. PreSync hook with `hook-weight: "-1"` and `hook-delete-policy: BeforeHookCreation`; dev DB bootstraps from `st-seed-<region>/seed/saleor-<version>.sql.gz`. Expected ~30 seconds per session instead of 4–8 minutes. Doc 10 migrations row updated.
 - **ADR 0009 — SLO tool is Sloth; Saleor instruments with django-prometheus.** **Accepted** 2026-12-05. SLOs as YAML in `docs/slo/<service>.yaml`; Sloth renders to `PrometheusRule` at CI time. Saleor adds django-prometheus to the chart image; Celery uses prometheus-client multiprocess collector on a sidecar. Docs 12 and 21 updated.
+- **ADR 0010 — Delivery scope against the €500 budget.** **Proposed** 2026-12-05, recommended Option A (stop after phase 4; phases 5–6 as design + one recorded promotion demo). Options B (build 1–3, document 4+) and C (collapse mgmt into dev) rejected with reasons. **Pending Platform engineer decision.**
+- **ADR 0011 — The hub is rebuilt per session; `_global` is the only persistent layer.** **Accepted** 2026-12-05. Records the pattern already in the design; a persistent hub would burn ~€290/month on meters that are not demonstrated. Two alternatives rejected (persistent hub; persistent mgmt cluster only).
 
 ## Carried forward to later layers
 
@@ -46,8 +48,8 @@ Three PRs, each small enough to review properly:
 
 ## Open questions for the engineer
 
-None from L1–L11.
+**ADR 0010 — Delivery scope against the €500 budget** is Proposed. Pick A (stop after phase 4, recommended), B (build 1–3, document 4+), or C (collapse mgmt into dev). Flip the ADR to Accepted once chosen.
 
 ## ADRs waiting for a decision
 
-ADRs 0001–0009 are all Accepted. The scope ADR drafted in L12 is the most important still-open one and must be decided before the delivery plan changes.
+ADRs 0001–0009 and 0011 are Accepted. **ADR 0010 (delivery scope) is Proposed** — the only ADR still waiting on an engineer decision; it must be decided before the delivery plan changes.

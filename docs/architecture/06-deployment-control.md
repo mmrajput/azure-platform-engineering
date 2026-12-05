@@ -70,7 +70,7 @@ The cost delta is small and is the full "fallback" path — no second node pool,
 | Spot (`use_spot = true`) | €0.019 (Retail Prices API, 26 November 2026; can change) | baseline |
 | On-demand (`use_spot = false`) | €0.0848 (Azure Pricing Calculator, 26 November 2026) | +€0.13/hour, about +€1.30 per 10-hour session |
 
-A session that normally runs at €1.27/hour becomes €1.40/hour on the on-demand fallback. The 10-interview worst case (€215–440 total) moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Demo breakdown.
+A session that normally runs at €1.27/hour becomes €1.40/hour on the on-demand fallback. The 10-interview worst case (€240–475 total) moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Demo breakdown.
 
 Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are written for resources tagged `profile = enterprise`. In the demo they are assigned and visible in the compliance view but never match, because the demo's prod is a promotion target, not a production copy (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
 

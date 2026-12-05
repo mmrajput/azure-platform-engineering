@@ -1,6 +1,6 @@
 # Azure Platform Cost Estimate (EUR)
 
-Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it and running 10 to 20 interview demos costs roughly **€215–440 in Azure charges**, inside a hard limit of €500, though the top of that range leaves little margin. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,260–7,500 per month running 24/7.
+Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion-demo session and running 10 to 20 interview demos costs roughly **€240–475 in Azure charges**, inside the €500 hard limit with margin at the bottom of the band and little at the top. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,260–7,500 per month running 24/7.
 
 ## Assumptions
 
@@ -40,7 +40,12 @@ The rates below are for a session with hub, dev and prod all deployed, one month
 
 Log Analytics is billed per GB, not per hour, and the first 5 GB a month are free, so the hourly figure is conservative for on-demand use. ACR is billed per day. Backup for AKS only exists once prod does.
 
-The last rows are why the platform has budget alerts, a `down` workflow that fails when resources are left, and an evening leftover-resources check (see [Deployment Control](06-deployment-control.md)). Budget alerts only notify; they do not stop spending.
+The last rows are why the platform has budget alerts, a `down` workflow that fails when resources are left, an evening leftover-resources check (see [Deployment Control](06-deployment-control.md)), and an **Azure-side leftover alert** that works even when GitHub Actions does not run:
+
+- An Azure Monitor **log-based alert rule** in `_global/monitoring` queries the Activity Log / ARM every 4 hours for any resource outside the persistent allow-list (`rg-shared-tfstate`, `rg-global-*`, `rg-ci-test`) that has existed for more than 2 hours, and fires on any match. Routes to the same Teams webhook as the security alerts (no SMS; the alert is informational, not urgent). Cost: one log alert rule, about €1.50/month at West Europe list prices (26 November 2026). Alert rules are billed per rule per month, not per fire.
+- A **subscription budget alert** at 50/80/100% of €450 adds a second rail. Budget alerts are free.
+
+Both alerts are notify-only; neither stops spending. The point of the Azure-side rule is that if GitHub Actions is down, the engineer is on holiday, or the workflow is disabled, Azure itself still raises the flag. Budget alerts only notify; they do not stop spending.
 
 ### Demo running 24/7, line by line
 
@@ -84,8 +89,10 @@ The largest lines are the two Application Gateway for Containers instances (the 
 | Persistent layer for about 3 months | €10–25 |
 | **Build and recording total** | **€145–230** |
 | Interview demos: 10 to 20 interviews, each 3–4 hours of demo plus about 2 hours to apply and destroy (5–6 billed hours at €1.27–1.62) | €65–195 |
+| Restore test sessions: one every month during the build, two during interviews (€2.50–3.00 per 2-hour run, see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session) | €10–20 |
+| Promotion demo session: one recorded 10-hour session that stands up prod, runs one dev→prod digest promotion, tears down (see [ADR 0010](../adr/0010-delivery-scope.md), Option A) | €13–16 |
 | Persistent layer for about 2 more months | €6–16 |
-| **Total** | **€215–440** |
+| **Total** | **€240–475** |
 
 The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the range (20 interviews, Bastion and Defender on every time) the total is close to the hard limit of €500, so the plan keeps Bastion and Defender off unless a demo needs them, demonstrates dev only when prod is not the point (about €4–5 per interview instead of €6–10), and destroys straight after the demo. No Enterprise component is ever created, so no single 10-hour session costs more than about €16.
 
@@ -93,11 +100,25 @@ The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the
 | --- | --- |
 | Enterprise design, 24/7 (reference below) | €15,780–22,500 |
 | Demo build, 24/7 | €2,780–3,540 |
-| **Demo build on demand, as above** | **€215–440** |
+| **Demo build on demand, as above** | **€240–475** |
 
 Recruiters see the architecture docs, the project page and a recording. A live environment is only needed during an interview demo.
 
 **Free account credit:** a new free account gives $200 for 30 days and cannot get quota increases. Phases 1–2 deploy almost nothing, so most of the credit will expire unused; that is accepted. Upgrade to Pay-As-You-Go before phase 3 (see [Security](11-security.md)).
+
+## Not priced, watch for
+
+The lines above are everything that is priced; these are the things that could still move the real bill and are deliberately not in the per-hour numbers because they do not meter on the clock:
+
+| Item | Why it is not in the per-hour figure | What to watch |
+| --- | --- | --- |
+| GitHub Actions minutes | The repository is public, so GitHub-hosted runners are **unlimited free**; the hub runner on Container Apps bills per job-second against the cost line above | If the repository ever goes private, the free tier is 2,000 minutes/month and the `release-images` plus session apply/destroy workflows would exceed it. Check the "Billing & Plans" page before any visibility change |
+| Log Analytics ingestion past the daily cap | The cap (1 GB/day) truncates ingestion once hit; the hourly figure assumes the cap holds | A session that bursts policy-eval or Defender findings hits the cap and emits an Azure Monitor alert (already in `_global/monitoring`); raising the cap raises the bill. Review before raising |
+| Partial-hour billing on a failed destroy | `down.sh` fails loudly if any resource is left; the hourly figure assumes clean teardown | A destroy that stops at a delete lock keeps the per-hour meter running on NAT, AGC, OS disks and Backup vault until the next session resolves it. The Azure-side leftover alert (below) covers the case where the engineer does not notice |
+| Docker Hub rate limits | [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md) moved the per-session image pull to `ghcr.io`, which has no anonymous-pull limit | If a workload bypasses `gitops/images.lock` and pulls directly from Docker Hub, a NAT Gateway's shared egress IP can rate-limit the next session's imports. Kyverno's "images from ACR only" policy already rejects such pods; this is the belt to that braces |
+| NAT Gateway data processing | The hourly €0.13 line covers three gateways' fixed hourly charge plus 100 GB/month processed; the first 100 GB is included, so the Demo pays only fixed | A session that uploads many GB (seed data refresh, cluster image rebuilds via Docker Hub, prolonged egress) can exceed the 100 GB allowance on one gateway; €0.045 per additional GB. Verify the monthly total after any session that pushes data egress above ordinary |
+
+None of these is priced into the €1.27/hour figure. They sit here so a reviewer sees the shape of the bill, not only the hourly line.
 
 ## FinOps practice
 
