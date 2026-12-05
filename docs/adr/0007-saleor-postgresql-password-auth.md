@@ -10,7 +10,7 @@ Saleor connects to its PostgreSQL Flexible Server with a **username and password
 
 The reason is upstream Saleor runs Django with `psycopg` (`psycopg2`/`psycopg[binary]`), and neither has a first-class hook for AAD access-token refresh: the token is a password-shaped string valid for about one hour, after which every pooled connection fails. Making it work would mean a sidecar or an application patch that runs `az account get-access-token` and rewrites the connection string on expiry — a workload-side change the platform cannot ship for an upstream image it only mirrors.
 
-The clearest interview answer: *"Platform default is passwordless with Workload Identity. Saleor is the recorded exception because psycopg can't refresh AAD tokens; its password sits in Key Vault, mounted by the CSI driver, rotated by writing a new version."*
+Short summary: *"Platform default is passwordless with Workload Identity. Saleor is the recorded exception because psycopg can't refresh AAD tokens; its password sits in Key Vault, mounted by the CSI driver, rotated by writing a new version."*
 
 The two alternatives — patching Saleor's database layer to refresh the token, or running a connection-proxy sidecar (pgbouncer with a token-refreshing wrapper) — are rejected: the patch forks an upstream image this project only mirrors, and the proxy adds a stateful hop the Demo does not otherwise have. Both are revisited if Saleor upstream adopts first-class AAD refresh or the platform grows a workload that genuinely needs the sidecar.
 

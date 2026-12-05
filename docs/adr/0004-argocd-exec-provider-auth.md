@@ -28,7 +28,7 @@ ArgoCD authenticates to every private AKS spoke with `argocd-k8s-auth azure` in 
 
 ArgoCD is pinned to **v2.12.x** in `gitops/root/argocd.yaml`; the exec-provider env-var passthrough was fixed in 2.10 and is stable in the pinned line. A minor bump re-runs the smoke test; a major bump re-reads this ADR.
 
-The clearest interview answer: *"ArgoCD reaches every private spoke with its own workload identity, exchanged for an AKS bearer token by `argocd-k8s-auth`. No stored secret, no local account, no bearer token in a Kubernetes Secret."*
+Short summary: *"ArgoCD reaches every private spoke with its own workload identity, exchanged for an AKS bearer token by `argocd-k8s-auth`. No stored secret, no local account, no bearer token in a Kubernetes Secret."*
 
 The four rejected alternatives — local accounts, service principal with a client secret in Key Vault, `kubelogin azurecli`, `kubelogin msi` — each break one of: no local accounts (doc 04), no long-lived secrets (doc 11), interactive-only, not scopable per workload.
 

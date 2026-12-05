@@ -10,7 +10,7 @@
 
 **AKS still pulls only from ACR.** The Azure Policy "images from ACR only" rule is untouched; ghcr.io is not a cluster pull source. This ADR changes the rehydration path, not the runtime path.
 
-The clearest interview answer: *"ACR is session-scoped to keep ~€45/month off the budget. Images live signed and attested in ghcr.io — free for a public repo — and every session copies them into the session ACR with `oras cp` and `cosign copy`. No Docker Hub pull per session, no re-signing, no rate-limit."*
+Short summary: *"ACR is session-scoped to keep ~€45/month off the budget. Images live signed and attested in ghcr.io — free for a public repo — and every session copies them into the session ACR with `oras cp` and `cosign copy`. No Docker Hub pull per session, no re-signing, no rate-limit."*
 
 The five rejected alternatives — keeping Docker Hub as the per-session upstream, moving ACR Premium persistent, splitting ACR tier, pointing AKS at ghcr.io directly, ACR Connected Registry — each break one of: cost, Docker Hub rate limits, ACR-Premium-only features on Basic, the "images from ACR only" policy, or Demo-scope.
 

@@ -12,7 +12,7 @@ The reason is cost. A persistent hub would carry the per-hour meters of NAT Gate
 
 Against that, rebuild-per-session costs session start time: `up.sh all` takes about 30–40 minutes on a cold start (hub network ~5 min, management cluster ~10–15 min, images mirrored from ghcr.io by `oras cp` ~3–5 min, dev cluster + add-ons ~10–15 min). An interview demo opens with this wait, which is its cost. The restore test session ([Storage, Backup and DR](../architecture/13-storage-backup-dr.md)) amortises that start over 2 hours of actual testing; a normal 10-hour session amortises it over 10 hours of work.
 
-The clearest interview answer: *"Only `_global` and the Key Vaults persist. The hub, every spoke and the management cluster come up from code at the start of a session and go away at the end. The 30–40 minute `up.sh` start is the real cost; the €500 project budget is the reason."*
+Short summary: *"Only `_global` and the Key Vaults persist. The hub, every spoke and the management cluster come up from code at the start of a session and go away at the end. The 30–40 minute `up.sh` start is the real cost; the €500 project budget is the reason."*
 
 The two rejected alternatives — a persistent hub (burns ~€290/month on meters that are not demo'd) and a persistent management cluster only (keeps the slowest 10–15 minutes, still costs ~€0.15/hour of node, still rebuilds the hub VNet every session so the Private Link PEs need recreating anyway) — both lose cost to no-one's benefit on a single-engineer portfolio.
 

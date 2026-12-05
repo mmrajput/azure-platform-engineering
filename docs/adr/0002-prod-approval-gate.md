@@ -12,7 +12,7 @@ In the contexts this platform is designed for — a portfolio project, a small c
 
 **Note for Enterprise, or even a small team.** As soon as there is a second engineer on the platform, required reviewers come back on — the PR-review-only story stops being enough the moment "I wrote it, I approved it" can be split across two people. In an Enterprise rollout the approver is a GitHub team with `require review from code owners` on `terraform/live/prod/**`, and the required-reviewer setting is flipped back on at the prod environment. This is a settings change on the repository plus one `.github/CODEOWNERS` edit; no Terraform change.
 
-The clearest interview answer: *"Prod has no approval gate in the Demo because one engineer owns it end to end; a second account the same engineer owns would be theatre. The moment a team exists, required reviewers come back on as a repository-settings change — the workflow itself is unchanged."*
+Short summary: *"Prod has no approval gate in the Demo because one engineer owns it end to end; a second account the same engineer owns would be theatre. The moment a team exists, required reviewers come back on as a repository-settings change — the workflow itself is unchanged."*
 
 ## Consequences
 

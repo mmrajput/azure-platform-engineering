@@ -10,7 +10,7 @@ Saleor's database migrations run as an ArgoCD **PreSync hook Job** with `hook-we
 
 On every session, the database starts empty. Running the full Saleor migration from scratch plus the sample dataset Saleor ships takes 4–8 minutes of visible session time. To make sessions fast and demos repeatable, a **seed dataset lives in Blob Storage** (`st-seed-<region>/seed/saleor-<version>.sql.gz`, Blob versioning on, per [Storage, Backup and DR](../architecture/13-storage-backup-dr.md)) and the PreSync hook restores it with `pg_restore` before `migrate --check` runs. The restore is idempotent: `pg_restore --clean --if-exists` wipes and reloads. Expected end-to-end: about 30 seconds for the restore plus a no-op `migrate --check`, instead of 4–8 minutes of fresh migrations and manual seeding.
 
-The clearest interview answer: *"Migrations are a PreSync hook with hook-weight -1 so they run once, before the app. The dev database starts from a Blob seed dump, not from scratch — 30 seconds instead of 4 minutes per session."*
+Short summary: *"Migrations are a PreSync hook with hook-weight -1 so they run once, before the app. The dev database starts from a Blob seed dump, not from scratch — 30 seconds instead of 4 minutes per session."*
 
 Two rejected alternatives: running migrations at container start (races between replicas; the 2026-11 review called it out), and shipping the seed as a Helm `ConfigMap` (seed is tens of megabytes compressed, well past the 1 MiB `ConfigMap` limit).
 

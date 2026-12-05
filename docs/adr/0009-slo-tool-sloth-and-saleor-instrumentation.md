@@ -10,7 +10,7 @@ SLO definitions live in `docs/slo/<service>.yaml` per [Developer Experience](../
 
 Saleor emits the metrics its SLO consumes through **`django-prometheus`** — added to the Saleor Helm chart's base image (`release-images` workflow installs the package; `settings.py` adds `django_prometheus` to `INSTALLED_APPS` and the middleware). The chart exposes `/metrics` on the service port per the workload contract; `ServiceMonitor` in `gitops/workloads/saleor/` scrapes it. For Celery, `prometheus-client` with the multiprocess collector exposes worker metrics on a sidecar port.
 
-The clearest interview answer: *"SLOs are YAML per service, Sloth renders them to PrometheusRule at CI time. No controller in the cluster, no new CRD, and the rules sit next to every other alert. Saleor gets Prometheus metrics from django-prometheus; Celery gets them from the prometheus-client sidecar."*
+Short summary: *"SLOs are YAML per service, Sloth renders them to PrometheusRule at CI time. No controller in the cluster, no new CRD, and the rules sit next to every other alert. Saleor gets Prometheus metrics from django-prometheus; Celery gets them from the prometheus-client sidecar."*
 
 Two rejected alternatives: Pyrra (runs a controller with its own CRD and UI — more moving parts for one engineer to upgrade), and raw OpenSLO without a renderer (a spec, not a tool — no PrometheusRule generator means hand-writing burn-rate maths).
 

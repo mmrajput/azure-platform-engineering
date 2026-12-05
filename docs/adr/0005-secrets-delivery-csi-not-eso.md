@@ -15,7 +15,7 @@ Four reasons CSI wins for this platform:
 3. **Fail-loud on a missing secret.** CSI blocks pod start if the mount fails; a missing value is a visible startup error, matching the rotation design in [ADR 0003](0003-persistent-key-vault.md). ESO materialises an empty `Secret` and the pod runs with stale or empty data.
 4. **Per-workload scope.** `SecretProviderClass` names the workload identity and the specific secrets; ESO's `ClusterSecretStore` is cluster-wide by default.
 
-The clearest interview answer: *"Pods read Key Vault through the AKS Secrets Store CSI driver with Workload Identity. No long-lived `Secret` object, no cluster-wide reconciler, and a missing secret fails the pod loudly."*
+Short summary: *"Pods read Key Vault through the AKS Secrets Store CSI driver with Workload Identity. No long-lived `Secret` object, no cluster-wide reconciler, and a missing secret fails the pod loudly."*
 
 ESO would win only for workloads that need a cluster-wide reconciler view across many clusters, or non-Azure secret backends. Neither applies here.
 

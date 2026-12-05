@@ -39,7 +39,7 @@ Collapse the management cluster into the dev cluster: one AKS cluster per sessio
 - **The one recorded cutover replaces live phase-5 availability.** It is the smallest honest step from "built dev, documented prod" to "built dev, shown prod".
 - **Option C is a false saving.** The mgmt-cluster separation is called out in the architecture, in doc 11's ArgoCD hardening, in doc 12's observability split, and in the cluster-secret bridge of doc 08. Collapsing it rewrites those stories.
 
-The clearest interview answer: *"I stopped the live build after phase 4, kept the design for 5–6, and recorded one prod cutover. Phases 5–6 are credible because the module seams, the Conftest rules and the restore test session all exist. The €500 budget gets spent on 'running dev', not on 'running prod 24/7'."*
+Short summary: *"I stopped the live build after phase 4, kept the design for 5–6, and recorded one prod cutover. Phases 5–6 are credible because the module seams, the Conftest rules and the restore test session all exist. The €500 budget gets spent on 'running dev', not on 'running prod 24/7'."*
 
 ## Consequences
 

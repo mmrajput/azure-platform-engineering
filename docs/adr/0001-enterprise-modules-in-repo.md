@@ -10,7 +10,7 @@ Every Enterprise component in [`01-overview.md`](../architecture/01-overview.md)
 
 Docs say "**validated, never deployed**" — mock-provider tests do not prove Azure accepts the apply (quotas, SKU availability, service limits). A one-off validation deploy of the highest-risk components is tracked as L11-02.
 
-The clearest interview answer: *"Every Enterprise component is in the tree with tests and a stack folder, tagged `profile = enterprise`. The Demo never applies them. Switching a Demo subscription to Enterprise is a profile flip, not a rewrite — operational procedure in `enterprise-rollout.md`."*
+Short summary: *"Every Enterprise component is in the tree with tests and a stack folder, tagged `profile = enterprise`. The Demo never applies them. Switching a Demo subscription to Enterprise is a profile flip, not a rewrite — operational procedure in `enterprise-rollout.md`."*
 
 ## Guards
 
