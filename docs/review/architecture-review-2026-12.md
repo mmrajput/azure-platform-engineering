@@ -72,9 +72,9 @@ Status legend: `open` — not yet triaged; `fixed in docs` — resolved by a dir
 | L9-03 | medium | L9 | Grafana sign-in with Entra ID through port-forward or Bastion tunnel: document redirect URI and `root_url` | 2026-11 #17 | fixed in docs (12 — redirect URI + root_url + external secret) |
 | L9-04 | low | L9 | Doc 12 vs doc 14: Grafana "no Azure Monitor data source" vs OpenCost + Azure Cost dashboards | 2026-11 L.grafana | fixed in docs (14 — Dashboards row disambiguated) |
 | L10-01 | high | L10 | Azure Backup for AKS restore drill, PostgreSQL PITR, weekly `pg_dump` all assume the platform exists between sessions — rewrite as a dedicated "restore test session" | 2026-11 #18 | fixed in docs (13 — new "The restore test session" subsection + Proving recovery + Demo build + Phases + Rules) |
-| L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | open |
-| L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | open |
-| L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | open |
+| L11-01 | medium | L11 | Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (one table; no certification claim) | prompt L11 | fixed in docs (11 — new "Compliance mapping" section) |
+| L11-02 | high | L11 | Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" — docs must say the former | 2026-11 #20 | fixed in docs (11 — new "Enterprise claims and their proof" section + 04 mg-prod rules paragraph) |
+| L11-03 | low | L11 | `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (Azure HA handles it) | 2026-11 L.remediation | fixed in docs (16 approval row + triage step 5) |
 | L12-01 | blocker | L12 | **Scope vs budget ADR (most important):** write `docs/adr/NNNN-delivery-scope.md` with options A (stop after phase 4), B (1–3 built, 4+ documented with recorded demo), C (thinner phase 3 with ArgoCD on the dev cluster) | 2026-11 #1, prompt L12 | open |
 | L12-02 | blocker | L12 | Hub: persistent or rebuilt per session? ADR before phase 3 | 2026-11 #9 | open |
 | L12-03 | high | L12 | Cost estimate omissions: GitHub Actions minutes, Log Analytics bursts, partial-hour billing on failed destroys, Docker Hub limits, NAT data processing — add "Not priced, watch for" section | 2026-11 #12 | open |
@@ -755,7 +755,61 @@ No redesign required.
 
 ## L11 — Security posture and compliance mapping
 
-*Not started.*
+Docs read: [`11-security.md`](../architecture/11-security.md) (whole file), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (mg-prod rules paragraph), [`16-automated-remediation.md`](../architecture/16-automated-remediation.md) (what the agent may do; database connection problems).
+
+Session trace: the posture is already strong on the Demo side; the L11 work is about honesty and recognition. Honesty: the Enterprise code is validated by CI with a mocked provider and Conftest, not applied to Azure — no doc should read like it was tested in a cluster. Recognition: a German customer's first security-conversation question is usually "which clauses of DSGVO / ISO 27001 / BSI IT-Grundschutz do you cover?" — the platform maps to most of them, and that map should exist on one page without claiming certification. One small but visible correction: the remediation agent's approval list mentioned "fail over PostgreSQL", which is a drill, not a remediation.
+
+### Findings
+
+**L11-01 — Compliance mapping, informational** (medium)
+
+Agree with the 2026-11 review. The platform already satisfies most of the clauses a German customer asks about — private networking, least-privilege identity, audit logging, restore discipline — but nowhere in the docs maps the controls to the frameworks. A reviewer or auditor's first question is "which clauses?" and a doc that says "we're careful about security" is not an answer.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) carries a new "Compliance mapping (informational, no certification claim)" section after the accepted-risks table, with one row per framework clause: **DSGVO** (Art. 5(1)(f), 25, 30, 32, 33, 44–49), **ISO 27001:2022** (A.5.15, A.5.23, A.5.25, A.5.30, A.8.2, A.8.9, A.8.24, A.8.28), **BSI IT-Grundschutz** (ISMS.1, OPS.1.1.3, OPS.1.1.5, OPS.1.2.2, OPS.1.2.5, SYS.1.5, SYS.4.5, DER.2). Each row names the platform control that satisfies the clause — the identity model, private endpoints, PITR, the restore test session, Defender CSPM, policy-as-code, and so on. An explicit "no certification is claimed" opener; a closing paragraph names what BaFin and healthcare customers additionally need (CMK, Sentinel, a signed DPA with Microsoft) — all already in the accepted-risks table above. The BSI row in that table now points at the new section.
+- **Cost:** €0. Doc change.
+
+**L11-02 — Enterprise claims and their proof** (high)
+
+Agree, with one caveat: no doc says "tested in Azure" about an Enterprise component anywhere in the current state, but doc 04 did carry the phrase "real, tested code" in the mg-prod rules paragraph, which a careless read could stretch into the wrong claim. The 2026-11 review was right that the project needs *one explicit place* that pins the "validated, never deployed" vocabulary and names what is proved versus what is not.
+
+- **Fix:** [`11-security.md`](../architecture/11-security.md) carries a new "Enterprise claims and their proof" section before the accepted-risks table, with a five-row table: Enterprise module logic (proved by `terraform test` + Conftest; not proved for Azure acceptance); Enterprise policy rules (proved by Conftest + Azure Policy assignment; not proved because Guard 4 keeps the tag out of the Demo subscription); Enterprise component interaction (proved by Terragrunt `run --all -- plan` against mocks; not proved by a real apply); regional DR (shape proved, RTO/RPO not tested — marked in `docs/dr/results.md`); zone-redundant HA (inputs proved, failover not tested — marked in results). The section fixes the project vocabulary in one place: **"validated, never deployed"** for Enterprise, **"deployed and validated"** for Demo, **"not tested"** for DR and zone-failover scenarios. [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) mg-prod-rules paragraph rewritten: drops "real, tested code" and replaces it with a more careful sentence that names the Conftest tests and the Azure Policy assignment, plus a pointer at the new doc 11 section.
+- **Cost:** €0. Doc change.
+
+**L11-03 — Remediation agent must not fail over PostgreSQL** (low)
+
+Agree. [`16-automated-remediation.md`](../architecture/16-automated-remediation.md) listed "fail over PostgreSQL" among approval-needed actions. Zone-redundant HA (Enterprise) does failover by itself; a manual failover is a drill, not a reactive remediation; the agent's role in a Demo PostgreSQL (single-zone) outage is to wait and retry, not to act.
+
+- **Fix:** doc 16's "Needs approval" row rewritten to list only PR-based rollback and PgBouncer restart; adds "**PostgreSQL failover is not on this list:** zone-redundant HA handles zone failover automatically and a forced manual failover is a drill, not a reactive remediation". The connection-problems triage list now reads "the agent never *triggers* a failover, it only observes" in step 5.
+- **Cost:** €0. Doc change.
+
+### Verdicts on the 2026-11 review points attributed to L11
+
+| 2026-11 point | Verdict | Where resolved |
+| --- | --- | --- |
+| Add a short compliance mapping for DSGVO, ISO 27001 and BSI IT-Grundschutz (prompt L11) | Agree | `L11-01` |
+| Enterprise claims not provable: "validated, never deployed" vs "tested in Azure" (#20) | Agree | `L11-02` |
+| `automated-remediation.md`: drop "fail over PostgreSQL" from approval list (L.remediation) | Agree | `L11-03` |
+
+### Path to Enterprise (per Demo shortcut in this layer)
+
+| Demo shortcut | Enterprise counterpart | Change required | Rating |
+| --- | --- | --- | --- |
+| Compliance mapping is informational, no certification claim | Same mapping, with Microsoft under a signed DPA, customer attestation (ISO 27001 SoA, BSI IT-Grundschutz certification, BaFin / BAIT evidence) | Signed DPA; customer procures the audit; the mapping table in doc 11 is the starting document | extension only |
+| "Validated, never deployed" for Enterprise modules | "Deployed and validated" once a one-off validation deploy of the highest-risk components runs in `rg-ci-test` or a disposable subscription | Add a `tests-integration/` run to the firewall, DNS Private Resolver and Front Door modules; cost is measured and recorded in results.md | extension only, with a one-off cost line |
+| Remediation agent not deployed (Enterprise anyway) | Agent runs continuously, with tuned alerts and the policy outside the model | Separate ADR per [`16-automated-remediation.md`](../architecture/16-automated-remediation.md) | extension only |
+| PostgreSQL in Demo is single-zone (Burstable) | Zone-redundant HA on Enterprise prod | ADR 0001 seam: inputs already in the module; rebuild from code at creation | extension only (server rebuild) |
+
+No redesign required.
+
+### Definition of done
+
+- [x] Docs 04 (mg-prod rules paragraph), 11 (whole file), 16 (approval row and triage) read.
+- [x] Every 2026-11 L11 point has a verdict.
+- [x] All high findings resolved: `L11-02` by direct doc edits (new section in doc 11 + tightening in doc 04). Medium `L11-01` and low `L11-03` by direct doc edits.
+- [x] One fact in one place: the project's "validated, never deployed / deployed and validated / not tested" vocabulary lives in doc 11's new "Enterprise claims and their proof" section; the compliance mapping lives in doc 11's new "Compliance mapping" section; both are linked from doc 04.
+- [x] No new euro figures; L11 adds no Azure cost.
+- [x] Path-to-Enterprise rated for every L11 shortcut; all **extension only** (one requires a server rebuild — same PostgreSQL seam already in ADR 0001).
+- [x] Findings index and `progress.md` updated.
 
 ## L12 — Cost, governance, data platform, roadmap
 
