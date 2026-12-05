@@ -1,7 +1,7 @@
 # ADR 0004 — ArgoCD exec-provider auth to private AKS clusters
 
 - **Status:** Accepted
-- **Decided by:** engineer, 2026-12-04
+- **Decided by:** Platform engineer, 2026-12-04
 - **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (cluster-secret bridge), [`11-security.md`](../architecture/11-security.md) (ArgoCD workload identity)
 
 ## Decision

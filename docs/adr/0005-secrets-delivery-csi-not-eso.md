@@ -1,7 +1,7 @@
 # ADR 0005 — Secrets delivery: Secrets Store CSI driver, not External Secrets Operator
 
 - **Status:** Accepted
-- **Decided by:** engineer, 2026-12-04
+- **Decided by:** Platform engineer, 2026-12-04
 - **Applies to:** L6 (platform services), [`11-security.md`](../architecture/11-security.md) (Identity and secrets row), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (what pods read)
 
 ## Decision
