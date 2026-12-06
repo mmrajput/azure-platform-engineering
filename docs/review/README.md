@@ -6,6 +6,7 @@ Reviews describe findings against the design in [`docs/architecture/`](../archit
 | --- | --- | --- | --- |
 | [`2026-11-critical-review.md`](2026-11-critical-review.md) | 2026-11 | Full architecture, early critical read | Open (resolved layer by layer in the 2026-12 review) |
 | [`architecture-review-2026-12.md`](architecture-review-2026-12.md) | 2026-12 | Layer-by-layer resolution (L1–L12) | In progress — see [`progress.md`](progress.md) |
+| [`2026-12-azure-sa-review.md`](2026-12-azure-sa-review.md) | 2026-12 | Independent Senior Azure SA review: Demo→Enterprise seams, scale scenarios, security/cost/ops | Open — findings pending Decision in the table |
 
 Related:
 
