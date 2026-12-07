@@ -20,7 +20,7 @@ The platform is created from code at the start of each working session and destr
 
 ## Interactive portfolio page
 
-The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/projects/azure-platform-engineering](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/) (source in the [`mmrajput/project-portfolio`](https://github.com/mmrajput/project-portfolio/tree/main/projects/azure-platform-engineering) repository). The page has seven tabs: **Architecture** (full landing-zone map with Demo and Enterprise views, phase filter, and a detail panel per component), **Infrastructure & GitOps**, **Delivery Workflow**, **Developer Experience**, **Security**, **Observability** and **Resilience**. The architecture map is interactive — click a component for rationale, rejected alternatives and the monthly cost with its price source.
+The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/projects/azure-platform-engineering](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/) (source in the [`mmrajput/project-portfolio`](https://github.com/mmrajput/project-portfolio/tree/main/projects/azure-platform-engineering) repository). The page has seven tabs: **Architecture** (full landing-zone map with Base Edition and Enterprise Edition views, phase filter, and a detail panel per component), **Infrastructure & GitOps**, **Delivery Workflow**, **Developer Experience**, **Security**, **Observability** and **Resilience**. The architecture map is interactive — click a component for rationale, rejected alternatives and the monthly cost with its price source.
 
 **Cross-repo link check.** The portfolio page is a single point of failure for anyone finding the project through the portfolio site — a renamed repository or a deleted project folder on the portfolio side silently breaks every inbound link. A CI check in this repository (`.github/workflows/portfolio-link-check.yaml`, scheduled daily plus on `main` push) runs `curl --head --fail https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/` and fails the workflow on anything other than HTTP 200, so a drift is caught in this repo's Actions tab rather than through a cold recruiter click.
 
@@ -42,7 +42,7 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | File | What it covers | Read when |
 | --- | --- | --- |
 | [05-iac-terragrunt.md](05-iac-terragrunt.md) | Why Terragrunt, the persistent `_global` layer, repository layout, `root.hcl`, `env.hcl`, stacks with dependencies, module versioning | Writing or changing anything in `terraform/` |
-| [06-deployment-control.md](06-deployment-control.md) | The deployment list and sizing, Demo vs Enterprise sizing, excluding stacks, apply rules per environment, daily commands | Adding or removing a stack, changing the profile, apply workflows, `up.sh` / `down.sh` |
+| [06-deployment-control.md](06-deployment-control.md) | The deployment list and sizing per edition, excluding stacks, apply rules per environment, daily commands | Adding or removing a stack, apply workflows, `up.sh` / `down.sh` |
 | [07-testing.md](07-testing.md) | Test levels, module tests, Conftest plan policies, integration, smoke, drift and load tests | Writing any module, any CI workflow, any policy rule |
 | [08-deployment-workflow.md](08-deployment-workflow.md) | How changes reach Azure and Kubernetes: Terragrunt/ArgoCD ownership split, cluster-secret bridge, app of apps, image mirror, where each job runs, teardown order | Anything in `gitops/`, ArgoCD bootstrap or cluster registration, CI workflows, promotion, teardown |
 
@@ -61,7 +61,7 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | [11-security.md](11-security.md) | Entra ID, security layers in Azure and Kubernetes, three attack paths, posture, gaps closed per phase, accepted risks | Identity, access, PIM, network policy, admission policy, secrets, supply chain, GitHub hardening, any security review |
 | [12-observability.md](12-observability.md) | Azure Monitor for Azure resources, self-hosted stack for Kubernetes; Grafana on mgmt cluster, Azure Managed Grafana target; alerting split, migration path | Anything about monitoring, logging, alerting, diagnostic settings, dashboards, the `04-observability` and `_global/monitoring` stacks |
 | [13-storage-backup-dr.md](13-storage-backup-dr.md) | Region choice, data inventory and tiers, recovery targets, protection per data store, DR with hub-dr and prod-dr, on-premises copy, restore tests | Any data store, backup setting, storage account, region choice, DR drill or runbook |
-| [14-cost-estimate.md](14-cost-estimate.md) | Cost per hour and per session, 24/7 Demo breakdown, build scenarios, FinOps practice, 24/7 Enterprise reference cost | Choosing a SKU or tier, changing the profile, any change expected to move cost by more than ~20% |
+| [14-cost-estimate.md](14-cost-estimate.md) | Cost per hour and per session, 24/7 Base Edition breakdown, build scenarios, FinOps practice, per-Enterprise-Edition-component add-on costs | Choosing a SKU or tier, any change expected to move cost by more than ~20% |
 
 **Enterprise and extensions**
 

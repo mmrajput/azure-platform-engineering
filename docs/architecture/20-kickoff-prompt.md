@@ -16,7 +16,7 @@ Build only Base Edition components. Enterprise Edition components are documented
 
 ## Where to find everything
 - **Architecture:** `docs/architecture/` — read the README index first.
-- **Accepted decisions:** `docs/adr/` — 0001 Enterprise modules (superseded by ADR 0012), 0002 prod approval gate, 0003 persistent Key Vault, 0004 ArgoCD exec-provider auth, 0005 Secrets CSI vs ESO, 0006 ACR + ghcr upstream, 0007 Saleor password path, 0008 Saleor migrations + seed, 0009 SLO tool (Sloth), 0010 delivery scope, 0011 hub rebuilt per session, 0012 Base Edition and Enterprise Edition.
+- **Accepted decisions:** `docs/adr/` — 0001 Base Edition and Enterprise Edition, 0002 prod approval gate, 0003 persistent Key Vault, 0004 ArgoCD exec-provider auth, 0005 Secrets CSI vs ESO, 0006 ACR + ghcr upstream, 0007 Saleor password path, 0008 Saleor migrations + seed, 0009 SLO tool (Sloth), 0010 delivery scope, 0011 hub rebuilt per session.
 - **Ongoing review state:** `docs/review/progress.md` — read first when continuing a review session.
 - **Phases:** [`19-portfolio-delivery-plan.md`](19-portfolio-delivery-plan.md) is the table of what each release contains.
 

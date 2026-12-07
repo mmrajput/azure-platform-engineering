@@ -30,7 +30,7 @@ At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs
 
 ## CLAUDE.md
 
-The committed file at the repo root (`CLAUDE.md`) carries the platform rules and a short **Standing rules** section that every session must follow without being re-told: budget, Demo-is-a-blueprint, Enterprise-never-deployed-here, decisions-are-the-engineer's, one-fact-one-place, and the pointer to `docs/review/progress.md` for ongoing review work. Each rule is one or two lines with a link to the doc that holds the detail, so `CLAUDE.md` stays short enough to load into every session. Read `CLAUDE.md` for the current text; this doc describes its shape, not a second copy.
+The committed file at the repo root (`CLAUDE.md`) carries the platform rules and a short **Standing rules** section that every session must follow without being re-told: budget, Base-Edition-is-a-blueprint, only-Base-Edition-here, ADR-discipline, decisions-are-the-engineer's, one-fact-one-place, and the pointer to `docs/review/progress.md` for ongoing review work. Each rule is one or two lines with a link to the doc that holds the detail, so `CLAUDE.md` stays short enough to load into every session. Read `CLAUDE.md` for the current text; this doc describes its shape, not a second copy.
 
 ## Path-scoped rules
 

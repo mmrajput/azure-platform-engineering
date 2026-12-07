@@ -24,4 +24,4 @@
 
 **What Base Edition does not give you:** the engineer's own subscription-wide rights can reach everything, so one wrong command can touch prod. That is the real gap, and it is exactly why enterprises split subscriptions. The engineer uses those rights only for the `_global` stacks; everything else runs through the scoped pipeline identities.
 
-The enterprise subscription layout is described in [Overview](01-overview.md). Moving to it is a values change, not a code change — by design per [ADR 0012](../adr/0012-base-and-enterprise-editions.md) point 9.
+The enterprise subscription layout is described in [Overview](01-overview.md). Moving to it is a values change, not a code change — by design per [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 9.

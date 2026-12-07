@@ -43,7 +43,7 @@ flowchart LR
 | Level | Examples |
 | --- | --- |
 | Automatic | Restart a stuck pod, scale within fixed limits, move work off a broken node, refresh a secret |
-| Needs approval | Roll back a release (as a Git pull request, so ArgoCD keeps control); restart the built-in PgBouncer (an Azure operation, run by a runbook with its own scoped identity). **PostgreSQL failover is not on this list:** zone-redundant HA (Enterprise) handles zone failover automatically and a forced manual failover is a drill, not a reactive remediation. |
+| Needs approval | Roll back a release (as a Git pull request, so ArgoCD keeps control); restart the built-in PgBouncer (an Azure operation, run by a runbook with its own scoped identity). **PostgreSQL failover is not on this list:** zone-redundant HA (Enterprise Edition component) handles zone failover automatically and a forced manual failover is a drill, not a reactive remediation. |
 | Never | Delete data, change the database schema, run Terraform, change access rights |
 
 ## Database connection problems

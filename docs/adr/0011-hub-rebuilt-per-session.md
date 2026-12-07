@@ -6,7 +6,7 @@
 
 Revised 2026-12-07.
 
-**Terminology note (ADR 0012), 2026-12-07:** "profile" in this ADR refers to the `_profiles/demo.hcl` deployment-list file from the original ADR 0001; that file is replaced by per-environment `env.hcl.stacks` after ADR 0012.
+**Terminology note (ADR 0001), 2026-12-07:** "profile" in this ADR refers to the `_profiles/demo.hcl` deployment-list file from the original ADR 0001; that file is replaced by per-environment `env.hcl.stacks` after ADR 0001.
 
 ## Decision
 

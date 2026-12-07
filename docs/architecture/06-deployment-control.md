@@ -19,7 +19,7 @@ A stack is deployed only if all three agree: its folder exists, the environment'
 Each environment's `env.hcl` is the single place that states what runs there. Reading `env.hcl.stacks` answers "what is deployed in prod?" without opening any stack. Only Base Edition stacks exist in the tree; Enterprise Edition components have no stacks to list. The lists show the end state; a stack is added to them in the phase that builds it.
 
 ```hcl
-# terraform/live/dev/env.hcl  (excerpt — see ADR 0012 for the full example)
+# terraform/live/dev/env.hcl  (excerpt — see ADR 0001 for the full example)
 locals {
   env             = "dev"
   edition         = "base"
@@ -129,7 +129,7 @@ The same script prints the deployment list as an environment-by-stack table in t
 
 ### Guards
 
-Four independent guards enforce what can and cannot be deployed. Each works on its own, and together they are defence in depth. See [ADR 0012](../adr/0012-base-and-enterprise-editions.md) point 8.
+Four independent guards enforce what can and cannot be deployed. Each works on its own, and together they are defence in depth. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 8.
 
 | # | Guard | Where it lives | What it stops |
 | --- | --- | --- | --- |

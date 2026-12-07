@@ -76,7 +76,7 @@ There is no global switch, no `_profiles/` folder, no `demo.hcl`, no `enterprise
 
 If a choice cannot be changed after a resource is created, Base Edition picks the Enterprise Edition-compatible option whenever that option costs nothing. Examples: CIDR plan and subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, resolver subnets), AKS network plugin and API access mode, PostgreSQL networking mode (private access / VNet integration), identity and RBAC scopes, naming conventions, and the subscription and state layout from point 9.
 
-When the Enterprise Edition option costs money (e.g. `zones = [1,2,3]` on AKS, General Purpose PostgreSQL with zone-redundant HA, RA-GZRS media), Base Edition keeps it as a variable and the register in `0012-register.md` records that changing it needs a rebuild.
+When the Enterprise Edition option costs money (e.g. `zones = [1,2,3]` on AKS, General Purpose PostgreSQL with zone-redundant HA, RA-GZRS media), Base Edition keeps it as a variable and the register in [`enterprise-components.md`](../architecture/enterprise-components.md#creation-time-decision-register) records that changing it needs a rebuild.
 
 *Why: a seam that costs nothing is free insurance against redesign; a seam that costs money is a per-customer decision.*
 
@@ -267,7 +267,7 @@ The main risk is Enterprise Edition integration risk — a seam that looks right
 2. Base Edition module tests run with Enterprise Edition values (`zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgraded path is proven at plan time.
 3. Each Enterprise Edition component's documentation includes a module interface spec, plug-in effects, policies, cost and a test plan, so writing the module later is mechanical.
 
-The register (`0012-register.md`) records every creation-time-fixed decision, whether Base Edition picks the compatible option, and the "fix" for each row where it does not.
+The register in [`enterprise-components.md`](../architecture/enterprise-components.md#creation-time-decision-register) records every creation-time-fixed decision, whether Base Edition picks the compatible option, and the "fix" for each row where it does not.
 
 ## Real-Azure spikes and open follow-ups
 

@@ -6,7 +6,7 @@
 
 Revised 2026-12-07.
 
-**Terminology note (ADR 0012), 2026-12-07:** read "Demo" (as platform label) as "Base Edition" and "Enterprise" (as edition) as "Enterprise Edition"; the profile-based design is replaced after ADR 0012. "Demo session" / "promotion demo session" references in this ADR mean live sessions (showing the platform to a hiring manager or customer), not the edition name.
+**Terminology note (ADR 0001), 2026-12-07:** read "Demo" (as platform label) as "Base Edition" and "Enterprise" (as edition) as "Enterprise Edition"; the profile-based design is replaced after ADR 0001. "Demo session" / "promotion demo session" references in this ADR mean live sessions (showing the platform to a hiring manager or customer), not the edition name.
 
 ## Decision
 

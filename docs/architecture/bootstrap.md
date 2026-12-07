@@ -106,7 +106,7 @@ Normal sessions after phase 2 do not pay this wait at all, because policy is alr
 
 ## Order on a fresh re-bootstrap (recovery scenario)
 
-If the state account is lost (platform-wide disaster; not covered by the Demo's `prevent_destroy` + versioning), the recovery order differs because the policy already exists:
+If the state account is lost (platform-wide disaster; not covered by Base Edition's `prevent_destroy` + versioning), the recovery order differs because the policy already exists:
 
 1. Fail over the state storage account to the secondary region if available (see [`13-storage-backup-dr.md`](13-storage-backup-dr.md)).
 2. If a full recreate is needed, **first** create the policy exemption for the new account's name in `_global/governance` (manual portal action is acceptable; the state is lost, so Terragrunt cannot help here).

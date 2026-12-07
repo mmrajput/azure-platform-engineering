@@ -35,7 +35,7 @@ Application Gateway for Containers terminates TLS and forwards to the pod over H
 
 Any Django workload adopting this platform inherits this contract; it is not Saleor-specific but Saleor is the first consumer. The phase-4 smoke test exercises the dashboard login path end to end (TLS, CSRF, static assets) and fails the apply if it returns anything other than 200.
 
-**Static files in the Demo:** the Saleor chart runs `python manage.py collectstatic` in the image build (the `release-images` workflow adds the step), and serves the files from the container with WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware` already in Saleor's middleware list). No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise upgrade (Blob with static website hosting or Front Door, driven by cost and traffic). Baking the files into the image keeps the Demo chart self-contained and keeps the pod startup under 10 seconds.
+**Static files in Base Edition:** the Saleor chart runs `python manage.py collectstatic` in the image build (the `release-images` workflow adds the step), and serves the files from the container with WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware` already in Saleor's middleware list). No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise Edition upgrade (Blob with static website hosting or Front Door, driven by cost and traffic). Baking the files into the image keeps the Base Edition chart self-contained and keeps the pod startup under 10 seconds.
 
 ## Data services
 

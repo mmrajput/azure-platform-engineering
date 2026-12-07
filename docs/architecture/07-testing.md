@@ -169,7 +169,7 @@ run "three_zone_values_accepted" {
 }
 ```
 
-**Definition of done for a module** (see [ADR 0012](../adr/0012-base-and-enterprise-editions.md) point 10):
+**Definition of done for a module** (see [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 10):
 
 - every validation rule has a test that proves it rejects bad input
 - every conditional resource is tested both present and absent
@@ -184,7 +184,7 @@ run "three_zone_values_accepted" {
 
 The network module is the first module written and the pattern every later module copies, so its tests are reviewed as closely as its code and set the standard for all later modules.
 
-No Enterprise Edition modules exist in `terraform/`. The seam tests above are the proof that Enterprise Edition components can be added without redesigning Base Edition modules. The integration risk (a seam that looks right at plan time but breaks when the real Azure resource is created) is documented in [ADR 0012](../adr/0012-base-and-enterprise-editions.md) risks section.
+No Enterprise Edition modules exist in `terraform/`. The seam tests above are the proof that Enterprise Edition components can be added without redesigning Base Edition modules. The integration risk (a seam that looks right at plan time but breaks when the real Azure resource is created) is documented in [ADR 0001](../adr/0001-base-and-enterprise-editions.md) risks section.
 
 ## Plan policy tests
 
@@ -242,7 +242,7 @@ deny contains msg if {
 
 ```rego
 # policy/edition.rego
-# Guard 3 of ADR 0012 — every resource in a plan must carry an edition tag
+# Guard 3 of ADR 0001 — every resource in a plan must carry an edition tag
 # that matches its stack's edition. In this repository that collapses to
 # edition = base for every resource, because only Base Edition stacks exist.
 package main

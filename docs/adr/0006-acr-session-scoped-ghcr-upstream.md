@@ -6,7 +6,7 @@
 
 Revised 2026-12-07.
 
-**Terminology note (ADR 0012), 2026-12-07:** read "Demo" / "Demo-scope" as "Base Edition" / "Base Edition scope"; the profile-based design is replaced after ADR 0012.
+**Terminology note (ADR 0001), 2026-12-07:** read "Demo" / "Demo-scope" as "Base Edition" / "Base Edition scope"; the profile-based design is replaced after ADR 0001.
 
 ## Decision
 

@@ -10,7 +10,7 @@ Start with the simplest option that meets the requirement.
 
 | Option | What it is | When it is enough |
 | --- | --- | --- |
-| 1. Power BI on the PostgreSQL read replica | Reports query the Enterprise read replica directly | One source, a handful of reports, no history beyond what the shop keeps. No new platform to run |
+| 1. Power BI on the PostgreSQL read replica | Reports query the Enterprise Edition read replica directly | One source, a handful of reports, no history beyond what the shop keeps. No new platform to run |
 | 2. **Fabric with mirroring (this design)** | A near-real-time copy in OneLake, modelled for reporting | Several sources to join, history and snapshots, analysts who need SQL or notebooks, or reports that would load the replica too much |
 | 3. Full lakehouse (Iceberg, Trino, Spark on AKS) | Self-run open table formats and query engines | Multi-cloud or open-format requirements, or data volumes and teams large enough to staff it. Over-engineered for this shop |
 
@@ -60,9 +60,9 @@ flowchart LR
 
 **When to choose Debezium instead:** other services, not only analytics, need the change events in real time (for example search indexing or an event-driven order service), or the target is not Fabric.
 
-**What mirroring requires from the source.** Each item is a change to the Enterprise PostgreSQL design:
+**What mirroring requires from the source.** Each item is a change to the Enterprise Edition PostgreSQL design:
 
-- **Compute tier:** General Purpose or Memory Optimized. Burstable is not supported, which is one reason the Demo cannot show this.
+- **Compute tier:** General Purpose or Memory Optimized. Burstable is not supported, which is one reason Base Edition cannot show this.
 - **Version:** PostgreSQL 14 to 18 are supported. Pin **17 or later**: only then does mirroring continue automatically after a zone-redundant HA failover. On older versions someone must re-establish it by hand.
 - **Identity and replication:** the server's system-assigned managed identity enabled and primary; logical replication parameters set (the portal's Fabric mirroring page sets them); a database role that owns the mirrored tables.
 - **Lifecycle:**
@@ -135,7 +135,7 @@ Recovery needs no backup of the data platform itself: everything is rebuilt from
 
 - **Reservation:** a one-year reservation on the capacity costs €171 a month instead of €288. Worth it once the platform runs all year.
 - **F64 instead of Pro licences:** from F64 upwards, viewers need no paid licence. F64 costs about €5,500 a month with a reservation, so it pays off only from roughly 400 report viewers.
-- **Replaces:** the earlier Enterprise row "Fabric F2 + Power BI, €270–360", which assumed a separate ADLS account and a US price.
+- **Replaces:** the earlier Enterprise Edition row "Fabric F2 + Power BI, €270–360", which assumed a separate ADLS account and a US price.
 
 ## Essential and optional parts
 
@@ -151,7 +151,7 @@ Recovery needs no backup of the data platform itself: everything is rebuilt from
 
 ## In this project
 
-Nothing here is built; it is Enterprise like everything else in [Roadmap](17-roadmap-extensions.md). To demonstrate it once, two things would be needed, and moving it into the build is an ADR:
+Nothing here is built; it is an Enterprise Edition component like everything else in [Roadmap](17-roadmap-extensions.md). To demonstrate it once, two things would be needed, and moving it into the build is an ADR:
 
 - **A Fabric trial capacity:** free for 60 days.
 - **One session with the dev PostgreSQL server switched to General Purpose:** Burstable cannot be mirrored.

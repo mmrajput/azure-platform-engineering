@@ -6,7 +6,7 @@
 
 Revised 2026-12-07.
 
-**Terminology note (ADR 0012), 2026-12-07:** read "Enterprise" here as "Enterprise Edition"; the global profile switch is removed after ADR 0012.
+**Terminology note (ADR 0001), 2026-12-07:** read "Enterprise" here as "Enterprise Edition"; the global profile switch is removed after ADR 0001.
 
 ## Decision
 

@@ -83,7 +83,7 @@ terraform/
     └── prod/                       # same shape, same stacks, upgraded settings in env.hcl; plus backup/ (Backup vault for Azure Backup for AKS)
 ```
 
-Only Base Edition modules and stacks exist in `terraform/`. Enterprise Edition components are documented as a per-component playbook in [Enterprise Components](enterprise-components.md) and built per customer requirement. No `_profiles/` folder exists; there is no `demo.hcl` and no `enterprise.hcl`. Each environment's `env.hcl.stacks` lists the stacks that run in that environment, and `env.hcl.settings` holds per-environment sizing. See [ADR 0012](../adr/0012-base-and-enterprise-editions.md) point 5. Guards are in [Deployment Control](06-deployment-control.md).
+Only Base Edition modules and stacks exist in `terraform/`. Enterprise Edition components are documented as a per-component playbook in [Enterprise Components](enterprise-components.md) and built per customer requirement. No `_profiles/` folder exists; there is no `demo.hcl` and no `enterprise.hcl`. Each environment's `env.hcl.stacks` lists the stacks that run in that environment, and `env.hcl.settings` holds per-environment sizing. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 5. Guards are in [Deployment Control](06-deployment-control.md).
 
 The numeric prefixes on the hub stacks are kept for people reading the tree. Terragrunt does not use them: it takes the order from the `dependency` blocks.
 

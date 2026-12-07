@@ -4,7 +4,7 @@ Each Enterprise Edition component is a self-contained addition to the Base Editi
 
 The Base Edition build (phases 1–6) is complete on its own. A component is added when a customer requirement calls for it. This file is the per-component playbook: what the component is, what it plugs into, what it costs, and how to build it.
 
-Related: [ADR 0012](../adr/0012-base-and-enterprise-editions.md) for the design decision; [01-overview.md](01-overview.md) for the component catalog; [07-testing.md](07-testing.md) for the seam tests that prove each interface before the component is built.
+Related: [ADR 0001](../adr/0001-base-and-enterprise-editions.md) for the design decision; [01-overview.md](01-overview.md) for the component catalog; [07-testing.md](07-testing.md) for the seam tests that prove each interface before the component is built.
 
 ---
 
@@ -501,3 +501,68 @@ When a component requires a separate subscription (QA, DR region, data spoke):
 6. Continue with the component's normal stack applies.
 
 The root `root.hcl` already reads `local.env.state_account` and `local.env.state_container`, so no changes to `root.hcl` are needed. The move is entirely in `env.hcl` values and GitHub Actions secrets.
+
+---
+
+## Creation-time decision register
+
+Every architectural choice that is fixed at resource creation time, or whose change later is expensive. Base Edition picks the Enterprise Edition-compatible option wherever that option costs nothing. Rows marked 🚩 are conscious departures with a Fix note.
+
+**Open items:** PostgreSQL tier upgrade semantics (Burstable → General Purpose) remain `unclear` pending spike 2 from ADR 0001. Rows 10 and 11 are marked `unclear`; do not act on their "Change later" column before the spike runs.
+
+### Networking and identity
+
+| Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hub/spoke CIDR plan and subnet reservations (incl. `AzureFirewallSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`) | 10.x hub + per-env /16 spokes with all four reservations in place | Firewall, VPN, DNS Resolver attach to their named subnets | rebuild only when an occupied subnet must be resized; extending address space or adding empty subnets is in-place | ✅ yes — reservations are in the plan today | settled (reasoning): rebuild applies only when an occupied subnet must be resized; for pre-planned, empty-at-creation reservations, in-place subnet addition and address-space extension suffice. | https://learn.microsoft.com/en-us/azure/virtual-network/manage-virtual-network |
+| AKS network plugin and dataplane | Azure CNI Overlay with Cilium (Managed) | Same | rebuild (dataplane change) | ✅ yes | verified: 2026-12-07 — in-place migration to CNI Overlay is supported (triggers node reimage); migration is one-way. Since both editions use CNI Overlay, no change is needed. | https://learn.microsoft.com/en-us/azure/aks/update-azure-cni |
+| AKS API access mode | Private cluster with authorised ranges via private endpoint | Same | no change needed — both editions are already private | ✅ yes | settled (reasoning): Base Edition is already private; both editions share the same private access mode. | https://learn.microsoft.com/en-us/answers/questions/2032098/update-existing-public-aks-cluster-to-priavte-aks |
+| AKS `outbound_type` | `userAssignedNATGateway` | `userDefinedRouting` via Azure Firewall | in place (`az aks update --outbound-type userDefinedRouting` on a BYO VNet cluster; causes brief connection disruption and a new egress IP) | ✅ yes — in-place change confirmed. **Note:** expect brief connection disruption and a new egress IP; update any system that allowlists the egress IP. | corrected: 2026-12-07 — docs explicitly state "You can now update the outboundType after cluster creation"; spike 1 from ADR 0001 is settled. | https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype |
+| AKS zones | `[1]` dev, `[1,2,3]` prod | `[1,2,3]` all envs | rebuild (node-pool recreate) | ✅ (prod); 🚩 (dev). **Fix:** none — dev intentionally skips zones for cost. | verified: 2026-12-07 — availability zones cannot be changed on an existing node pool; a new node pool must be created and workloads migrated. | https://learn.microsoft.com/en-us/azure/aks/reliability-availability-zones-configure |
+| AKS `sku_tier` | `Free` dev, `Standard` prod | `Standard` | in place | ✅ | verified: 2026-12-07 — SKU tier is changeable in-place via `az aks update` with no cluster downtime. | https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers |
+| Identity and RBAC scopes | One managed identity per env, scoped to that env's resource groups | Same, scoped to subscription | in place (scope widening) | ✅ | verified: 2026-12-07 — RBAC role assignments are independent resources; changing scope requires deleting the old assignment and creating a new one. | https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal |
+| Naming convention | `<name>-<env>-<region>-<n>`, every resource carries `edition` tag | Same | in place | ✅ | settled (reasoning): both editions share the same naming convention; tag updates are in-place. | |
+
+### PostgreSQL
+
+| Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| PostgreSQL Flexible Server networking mode | Private access (VNet integration, delegated subnet) | Same | rebuild (private vs public cannot be flipped) | ✅ yes | verified: 2026-12-07 — connectivity method is set at creation and cannot be changed; moving in or out of a VNet is not supported in-place. | https://learn.microsoft.com/en-us/answers/questions/5756339/how-to-change-connectivity-method-for-azure-postgr |
+| PostgreSQL SKU tier | `Burstable B1ms` dev and prod (Base Edition cost choice) | `General Purpose` with ZoneRedundant HA in prod | rebuild (tier change to GP is a new server; restore via `create_mode = "PointInTimeRestore"`) | 🚩 no — conscious Base Edition cost choice. **Fix:** document migration as PITR to new GP server with scheduled downtime. Confirm by spike 2 in ADR 0001. | unclear — in-place tier change (Burstable → General Purpose) is not definitively confirmed. Register "rebuild" may be correct but awaits spike 2. | https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute |
+| PostgreSQL zone-redundant HA | off | on | rebuild (HA is set at creation on supported SKUs only) | 🚩 no. **Fix:** same migration as above. | unclear — Burstable tier does not support HA; enabling zone-redundant HA on an existing non-HA GP server may require a restore operation. Awaits spike 2. | https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-configure-high-availability |
+| PostgreSQL retention | 7 days dev, 7 days prod (Base Edition) | 35 days in prod | in place (parameter change) | ✅ | verified: 2026-12-07 — backup retention period can be adjusted on an existing server without recreation. | https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute |
+| PostgreSQL geo-redundant backup | off | on | rebuild (set at creation) | 🚩 no — costs money in Base Edition. **Fix:** document as rebuild; add a Base Edition module test that proves `geo_backup = true` plans successfully. | verified: 2026-12-07 — geo-redundant backup is set at creation only; a new server with geo-redundancy and a restore are required. | https://learn.microsoft.com/en-us/answers/questions/5970455/how-to-set-up-a-zrs-grs-bcp-for-azure-postgresql-a |
+
+### Storage, state, subscription layout
+
+| Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Subscription layout | Single subscription; per-env resource groups; per-env `ARM_SUBSCRIPTION_ID_HUB`/`_DEV`/`_PROD` variables (same value today) | One subscription per environment under management groups | migration (values change + state copy per environment) | ✅ | verified: 2026-12-07 — moving to per-env subscriptions requires creating new subscriptions, copying Terraform state files, and updating `env.hcl` variable values; no Azure service constraint prevents this. | |
+| Terraform state layout | One state account, one container per env (`tfstate-hub`, `tfstate-dev`, `tfstate-prod`); each container ACL scoped to that env's pipeline identity | One state account per env subscription | migration (container copy to new account + `env.hcl` values change) | ✅ | verified: 2026-12-07 — Terraform state is flat files in blob containers; migration is a copy operation and config change with no Azure service rebuild required. | |
+| State account hardening | Versioning on, 30-day soft delete, Entra-only auth, private access, delete lock, enforced by policy | Same, replicated per subscription at bootstrap | in place (per-sub bootstrap under `terraform/bootstrap/<env>/`) | ✅ | verified: 2026-12-07 — versioning, soft delete, Entra-only auth, private access, and delete locks can all be set or updated on existing storage accounts without recreation. | |
+| Prod media blob redundancy | `LRS` (Base Edition default), `RA-GZRS` (Base Edition upgraded) | `RA-GZRS` + Regional DR origin | in place (multi-step migration via intermediate redundancy levels; LRS → GRS → RA-GZRS; no account recreation) | ✅ (variable present) | corrected: 2026-12-07 — docs confirm redundancy changes are in-place migrations; LRS → RA-GZRS requires a two-step path but no data loss or account rebuild. | https://learn.microsoft.com/en-us/azure/storage/common/redundancy-migration |
+| Management-group hierarchy | Present; Base Edition subscription lives under it | Each env subscription lives under it | migration (subscription move between MGs) | ✅ | verified: 2026-12-07 — moving a subscription between management groups is a supported Azure management operation; no resource data is migrated. | |
+
+### Policy and guards
+
+| Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tag model | `edition = base` on every resource; `env`, `owner`, `cost-center` | `edition = enterprise` on Enterprise Edition stacks only | in place (tag set at stack add) | ✅ | verified: 2026-12-07 — Azure resource tags can be added, updated, or removed on existing resources without recreation. | |
+| Budget guard (Azure Policy Deny on named expensive SKUs + €500 alert) | Assigned at Base Edition subscription scope | Removed; replaced by prod-grade `require-*` policies per subscription | in place (policy un-assign + reassign) | ✅ | verified: 2026-12-07 — Azure Policy assignments are independent resources; they can be deleted and recreated at any scope without affecting governed resources. | |
+| Prod-grade `require-*` policies | Assigned at prod resource group scope with effect **Audit**; switched to **Deny** when that environment's `env.hcl.settings` adopt the requirement | Assigned at prod subscription scope | management operation (delete existing assignment, create at broader scope; no governed-resource impact) | ✅ | settled (reasoning): in Base Edition the effect is Audit because prod is intentionally single-zone and Burstable; `env.hcl` drives the switch to Deny. | |
+
+### Module seam variables (proven by Base Edition module tests)
+
+| Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Network module `outbound_type` and `firewall_private_ip` | Variables present; `firewall_private_ip = null`; `outbound_type = "userAssignedNATGateway"` | Firewall stack sets `firewall_private_ip`; `outbound_type = "userDefinedRouting"` | in place (variable change + `az aks update --outbound-type`; connection downtime and new egress IP expected) | ✅ (seam) | corrected: 2026-12-07 — `outbound_type` change is supported in-place on BYO VNet clusters. | https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype |
+| Network module `ddos_protection_plan_id` | Variable present; `null` default | DDoS stack sets it | in place (plan association) | ✅ (seam) | verified: 2026-12-07 — a DDoS protection plan can be associated with or dissociated from an existing VNet without recreating it. | |
+| Edge module `origin_lock` (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG) | Variable present; empty default | Front Door stack sets it | in place (ACL + NSG update) | ✅ (seam) | verified: 2026-12-07 — NSG rules and Application Gateway routing rules can be added or updated in-place. | |
+
+### Supporting components
+
+| Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Entra licence tier | Entra Free with security defaults (fallback path per [11-security.md](11-security.md)) | Entra P2 with PIM, Conditional Access | migration (tenant-level change; affects every subscription) | ✅ (fallback documented) | settled (reasoning): upgrading Entra from Free to P2 is a tenant-level licence assignment with no data migration or resource rebuild. | |
+| ACR tier | Premium, session-scoped (per ADR 0006), `ghcr.io` as persistent upstream | Premium, persistent, geo-replicated | in place (replication add) | ✅ | verified: 2026-12-07 — geo-replication can be added to an existing Premium registry at any time. | https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus |
+| Key Vault placement | `_global/foundation` persistent, one per env, 90-day soft delete + purge protection (per ADR 0003) | Same, per environment subscription | in place (per-sub replication at bootstrap) | ✅ | verified: 2026-12-07 — soft delete and purge protection can be enabled on existing Key Vaults; per-subscription Key Vaults are created by the bootstrap stack. | |

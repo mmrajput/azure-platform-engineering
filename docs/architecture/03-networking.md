@@ -19,7 +19,7 @@ Related files: [Overview](01-overview.md), [Security](11-security.md), [Storage,
 | VNet flow logs with Traffic Analytics | `enterprise` | Enterprise Edition component; see [Enterprise Components](enterprise-components.md) |
 | Hub-DR and prod-DR VNets in a second region | `enterprise` | Enterprise Edition component; see [Enterprise Components](enterprise-components.md) |
 
-**Subnet reservations in Base Edition:** `GatewaySubnet`, `snet-resolver-inbound` and `snet-resolver-outbound` are created in Base Edition even though the VPN Gateway and DNS Private Resolver are Enterprise Edition components. Subnet boundaries are creation-time-fixed and cost nothing to reserve. See [ADR 0012](../adr/0012-base-and-enterprise-editions.md) point 6 and the register in [Enterprise Components](enterprise-components.md). Likewise, `AzureFirewallSubnet` is not reserved as a named subnet (it must be sized at `/26` minimum), but the hub CIDR plan leaves a contiguous block for it.
+**Subnet reservations in Base Edition:** `GatewaySubnet`, `snet-resolver-inbound` and `snet-resolver-outbound` are created in Base Edition even though the VPN Gateway and DNS Private Resolver are Enterprise Edition components. Subnet boundaries are creation-time-fixed and cost nothing to reserve. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 6 and the register in [Enterprise Components](enterprise-components.md). Likewise, `AzureFirewallSubnet` is not reserved as a named subnet (it must be sized at `/26` minimum), but the hub CIDR plan leaves a contiguous block for it.
 
 ---
 
@@ -183,10 +183,10 @@ Private DNS zones are owned in one of two places: zones for resources whose life
 
 | Zone | Purpose | Owner | Linked to |
 | --- | --- | --- | --- |
-| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise) |
+| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise Edition component) |
 | `privatelink.vaultcore.azure.net` | Key Vault (persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)) | `_global/foundation` | Hub, dev, prod, QA |
 | `privatelink.azurecr.io` | ACR | `hub/01-network` | Hub, dev, prod, QA |
-| `privatelink.blob.core.windows.net` | Blob Storage | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise) |
+| `privatelink.blob.core.windows.net` | Blob Storage | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise Edition component) |
 | `privatelink.<region>.azmk8s.io` | AKS private API server | `hub/01-network` | Hub and all spokes that run AKS clusters |
 | `privatelink.servicebus.windows.net` | Service Bus (future) | `hub/01-network` | Hub |
 

@@ -30,7 +30,7 @@ The stores, collectors and alert rules are identical in both stages. The migrati
 
 | Store | What is in Blob (persists) | What is lost on teardown | Behaviour on first query of a new session |
 | --- | --- | --- | --- |
-| Prometheus (kube-prometheus-stack) | Nothing — Prometheus is not configured for remote-write in the Demo | Metrics older than the current session | Fresh series only |
+| Prometheus (kube-prometheus-stack) | Nothing — Prometheus is not configured for remote-write in Base Edition | Metrics older than the current session | Fresh series only |
 | Loki | Chunks and the boltdb-shipper index are both uploaded to `st-obs-<region>/loki/` (schema v13); per-ingester WAL is lost | WAL entries not yet flushed at destroy; compactor state | Historical logs query correctly after the ingester finishes its first periodic index-shipper sync (~15 min) |
 | Tempo | Blocks are uploaded to `st-obs-<region>/tempo/`; WAL is lost | Traces from the last ~10 s of the previous session (unflushed WAL) | Historical traces queryable immediately; TraceID lookups work across sessions |
 
@@ -221,7 +221,7 @@ Each step is one PR and can be reverted on its own. Steps 1 to 4 add things with
 | Azure Monitor platform metrics, Activity Log, Service Health | Free | — |
 | Log Analytics ingestion | Cheaper plans for high-volume logs, Analytics plan only where alerts query; one daily cap on the persistent workspace | — |
 | Azure Monitor alert rules | A small monthly charge per metric and log alert rule; activity log, Service Health and Resource Health alerts are free | — |
-| VNet flow logs and Traffic Analytics | — | Enterprise: storage plus Traffic Analytics processing per GB |
+| VNet flow logs and Traffic Analytics | — | Enterprise Edition component: storage plus Traffic Analytics processing per GB |
 | Grafana | €0 extra; runs on the management cluster's nodes | Managed Grafana Standard: hourly instance charge plus a monthly charge per active user. Destroyed with each session like everything else |
 | Private Link Service, managed private endpoint | — | Small hourly charge per endpoint plus per-GB processing |
 
