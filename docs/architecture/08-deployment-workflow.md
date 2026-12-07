@@ -64,7 +64,7 @@ resource "kubernetes_secret_v1" "cluster" {
       {
         "argocd.argoproj.io/secret-type" = "cluster"   # tells ArgoCD this is a cluster
         env                              = var.env
-        profile                          = var.profile
+        edition                          = var.edition
       },
       # One switch per add-on, e.g. addon-kyverno = "true". The list comes from env.hcl.
       { for addon in var.addons : "addon-${addon}" => "true" }
@@ -200,7 +200,7 @@ spec:
         syncOptions: [CreateNamespace=true, ServerSideApply=true, SkipDryRunOnMissingResource=true]
 ```
 
-The profile reaches Kubernetes the same way: the cluster secret carries `profile` as a label, so a cluster's Helm values can differ by profile; today every cluster gets in-cluster Redis, and an Enterprise profile would switch Saleor to Azure Managed Redis the same way.
+The edition label reaches Kubernetes the same way: the cluster secret carries `edition` as a label, so a cluster's Helm values can differ by edition. Today every cluster gets in-cluster Redis; when the Azure Managed Redis stack is added as an Enterprise Edition component, its cluster secret carries `edition = enterprise`, which flips Saleor's Helm values from in-cluster Redis to Azure Managed Redis.
 
 ### Images from ACR only
 
@@ -217,7 +217,7 @@ The "signed from the first pod" claim earlier drafts carried was wrong — upstr
 
 Both scopes are enforced by Kyverno `ClusterPolicy` objects with explicit `match.any[].resources.namespaceSelector` blocks; platform namespaces carry the label `platform.io/trust: upstream`, workload namespaces carry `platform.io/trust: workload`. A namespace created without either label matches neither policy and is rejected by a third Kyverno policy, so the "default" is "no admission" rather than "silently workload".
 
-Upstream Sigstore signatures (where a project does publish one — e.g. ArgoCD, Kyverno) can be verified as a *stronger* platform-namespace rule in a later phase; today the Demo trusts the digest mirror, because `oras cp` preserves it from the pipeline-authored `gitops/images.lock` through ghcr.io into the session ACR.
+Upstream Sigstore signatures (where a project does publish one — e.g. ArgoCD, Kyverno) can be verified as a *stronger* platform-namespace rule in a later phase; today Base Edition trusts the digest mirror, because `oras cp` preserves it from the pipeline-authored `gitops/images.lock` through ghcr.io into the session ACR.
 
 ### Ordering between applications
 
@@ -309,7 +309,7 @@ All AKS API servers, Key Vaults and PostgreSQL servers are private, so GitHub-ho
 When no session is running, the hub runner does not exist. PR plans for stacks that need it are then marked "skipped: environment not running", and the apply workflow plans again before it applies.
 
 - The runner is an Azure Container Apps job in the hub VNet, created by `hub/02-shared`, scaled from zero by the GitHub runner scaler, so it costs only while a job runs.
-- **Runner image source — breaks the first-session chicken-and-egg.** The Container App pulls `ghcr.io/actions/actions-runner:<digest>` directly by digest on first creation. Container Apps is not subject to the AKS "images from ACR only" Azure Policy (that policy scopes to AKS clusters), so pulling from a public registry is allowed. This means `hub/02-shared` can create the runner in the same apply that creates ACR, without the runner needing to exist to populate ACR first. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity, but no resource depends on that mirror in the Demo.
+- **Runner image source — breaks the first-session chicken-and-egg.** The Container App pulls `ghcr.io/actions/actions-runner:<digest>` directly by digest on first creation. Container Apps is not subject to the AKS "images from ACR only" Azure Policy (that policy scopes to AKS clusters), so pulling from a public registry is allowed. This means `hub/02-shared` can create the runner in the same apply that creates ACR, without the runner needing to exist to populate ACR first. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity, but no resource depends on that mirror in Base Edition.
 - Jobs select it with `runs-on: [self-hosted, hub]`.
 - The repository is public, so the runner never runs workflows from forks: it serves only `main`, `workflow_dispatch` from `main`, and pull requests from branches of the repository itself, and workflows from outside contributors require approval.
 - The runner's managed identity holds nothing except AcrPull. Each job signs in with the OIDC identity of the environment it works on, exactly as on a GitHub-hosted runner. Each environment identity holds Azure Kubernetes Service RBAC Writer on the management cluster's `argocd` namespace, so it can write its own cluster secret.

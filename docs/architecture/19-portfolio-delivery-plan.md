@@ -10,19 +10,19 @@ Each phase is deployed end to end, documented and tagged as a release before the
 | --- | --- | --- |
 | 1a. Repo and state | Repo, `CLAUDE.md` and `.claude/` from doc 18, minimal CI (`hcl fmt`, `fmt`, `validate`, `tflint`, `checkov`, `terraform test`, `conftest verify`), Terraform state backend bootstrapped with its policy exemption (see [`bootstrap.md`](bootstrap.md)) | v0.1a |
 | 1b. Foundation | Persistent layer (`_global/foundation` and `_global/monitoring`: resource groups, OIDC identities with their federated credentials, budgets, Log Analytics), GitHub hardening, Azure DevOps project created; first module (`terraform/modules/network`) frozen as the canonical pattern; the pre-trial Entra P2 fallback test runs against a disposable resource group in `rg-ci-test` and the result is recorded (see L3-02 in [`docs/review/architecture-review-2026-12.md`](../review/architecture-review-2026-12.md)) | v0.1b |
-| 2. Governance | Management groups and Azure Policy in Terraform (including the Demo-subscription Deny on `profile = enterprise`, guard 4 of [ADR 0001](../adr/0001-enterprise-modules-in-repo.md), and the Enterprise-only purge-protection rule per [ADR 0003](../adr/0003-persistent-key-vault.md)), Entra groups, PIM-eligible roles with an approver, break-glass accounts, first security alerts, `scripts/smoke/wait-for-policy.sh` written and run once | v0.2 |
+| 2. Governance | Management groups and Azure Policy in Terraform (including the **budget guard**: Deny on named expensive SKUs + €500 budget alert, guard 4 of [ADR 0012](../adr/0012-base-and-enterprise-editions.md), and the purge-protection rule per [ADR 0003](../adr/0003-persistent-key-vault.md)), Entra groups, PIM-eligible roles with an approver, break-glass accounts, first security alerts, `scripts/smoke/wait-for-policy.sh` written and run once | v0.2 |
 | 3. Hub and first cluster | Four hub stacks, hub runner, images mirrored into ACR, dev spoke, private AKS with Cilium, ArgoCD and the monitoring stack running | v0.3 |
 | 4. Workload live in dev | PostgreSQL and Blob behind private endpoints, Application Gateway for Containers, in-cluster Redis, platform add-ons, the reference workload signed and reachable over HTTPS (Django-behind-AGC settings per [`10-workload-contract.md`](10-workload-contract.md), migrations and seed dataset per [ADR 0008](../adr/0008-saleor-migrations-and-seed-data.md), PostgreSQL password path per [ADR 0007](../adr/0007-saleor-postgresql-password-auth.md)), `platform-service-template` repository and `platform-chart` Helm library chart (the consumer surface in [`21-developer-experience.md`](21-developer-experience.md)), monitoring dashboards | v0.4 |
 | 5. Promotion *(design + recorded walkthrough, per [ADR 0010](../adr/0010-delivery-scope.md))* | Prod spoke, image signing enforced by Kyverno, promotion dev → prod via GitOps — all authored in code and validated by CI; **not applied continuously.** Shown through one recorded walkthrough that stands up prod, runs one dev→prod digest promotion, executes `scripts/smoke/prod.sh` and tears down. Session cost ~€13–16 (see [Cost Estimate](14-cost-estimate.md) Scenarios). | v0.5 (design-only) |
 | 6. SRE and operations *(design + restore test session, per [ADR 0010](../adr/0010-delivery-scope.md))* | SLOs, error budgets, burn-rate alerts, runbooks, Azure Backup for AKS, DR runbook, FinOps dashboards — authored in code and validated by CI. Operational proof comes from the **monthly restore test session** (see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session), not from a continuous prod. One game-day is run during a restore test session and its postmortem committed. | v0.6 (design + monthly drill) |
-| — | Enterprise modules and stacks are authored alongside Demo in each phase (see [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)) but never deployed to this subscription; any Enterprise *deployment* moves into a later release only through an ADR | — |
+| — | Only Base Edition modules and stacks are built. Enterprise Edition components are documented in [Enterprise Components](enterprise-components.md) and built per customer requirement, each through its own ADR. | — |
 
 - The first module Claude writes (terraform/modules/network) is reviewed closely, together with its tests, and then frozen as the canonical pattern. Every later ticket is told to read it first. Agents work by pattern-matching against existing code, so the first module sets the quality of everything after it; time spent reviewing it returns more than time spent reviewing any later one.
 - Each phase is one Azure DevOps epic; nothing from the next phase starts until the current one is released.
 - Every phase is coded **and** deployed before the next begins. There is no code-only phase: unvalidated Terraform accumulates errors that only surface at apply, and debugging them all at once is far harder than one phase at a time.
 - Every architecture decision is an ADR decided and signed by the engineer; Claude drafts the options.
 - Every release gets a changelog (release-please), a walkthrough in docs/walkthrough/, and a LinkedIn post with one screenshot or diagram.
-- **Scope decision (ADR 0010, Accepted):** this project stops the live build after phase 4. Phases 5 and 6 above are design + recorded walkthrough + monthly restore test session, not continuous operation. The €500 budget is spent on running dev, not on running prod 24/7.
+- **Scope decision (ADR 0010, Accepted):** this project stops the live build after phase 4. Phases 5 and 6 above are design + recorded walkthrough + monthly restore test session, not continuous operation. The €500 budget is spent on running Base Edition dev, not on running prod 24/7.
 
 ## Make it skimmable
 
@@ -30,13 +30,13 @@ The repository front page answers three questions within two minutes: what is it
 
 | Item | Content |
 | --- | --- |
-| README top | One-line pitch, the Azure diagram, a status table (Demo: built / Enterprise: documented), badges for CI status and latest release |
+| README top | One-line pitch, the Azure diagram, a status table (Base Edition: built / Enterprise Edition component: documented), badges for CI status and latest release |
 | Demo video | 3 minutes: architecture, a pull request flowing to prod, a dashboard, an incident drill |
-| Decision records | 6–10 short ADRs, each signed by the engineer: hub-and-spoke, single subscription, persistent layer, Terragrunt for stack wiring, Terraform over Bicep for governance, region, access to private clusters, Cilium and Gateway API, GitOps, Demo vs Enterprise scope |
+| Decision records | 6–10 short ADRs, each signed by the engineer: hub-and-spoke, single subscription, persistent layer, Terragrunt for stack wiring, Terraform over Bicep for governance, region, access to private clusters, Cilium and Gateway API, GitOps, Base Edition and Enterprise Edition scope |
 | Walkthroughs | One per phase, written at release: what was built, why, and what was rejected |
 | Postmortem | One realistic incident from a game-day, written blameless with action items |
 | Workflow proof | Screenshots of the Azure DevOps board and linked pull requests (AI-assisted, human-decided) |
-| Cost page | Cost per session, what the whole build cost, what the Enterprise design would cost a customer, and how cost is controlled |
+| Cost page | Cost per session, what the whole build cost, what each Enterprise Edition component would add for a customer, and how cost is controlled |
 | Portfolio site | One project page on mmrajput.github.io linking repo, video and docs |
 
 All content is original; no client systems, names, IPs or documents are used.

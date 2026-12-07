@@ -1,6 +1,6 @@
-# Data Platform (Enterprise)
+# Data Platform (Enterprise Edition component)
 
-**Tag: Enterprise, optional.** Documented, never deployed. A customer adds it when people need reports and analysis on shop data and those queries must not run against the production database.
+**Enterprise Edition component, optional.** Documented, built per customer requirement. A customer adds it when people need reports and analysis on shop data and those queries must not run against the production database. The module interface spec and plug-in effects are in [Enterprise Components](enterprise-components.md) under "Data Platform".
 
 **Summary:** prod PostgreSQL is copied continuously into Microsoft Fabric with **Fabric mirroring**, a managed change-data-capture (CDC) feature that needs no pipeline code. The copy lands in **OneLake**, Fabric's built-in data lake, so there is no separate ADLS Gen2 account. It is modelled in a lakehouse and reported in **Power BI**. **Microsoft Purview Unified Catalog** records what data exists, who owns it and which columns hold personal data. Running 24/7 in West Europe it costs about **€340–410 a month in Azure**, plus Power BI Pro licences for every report user.
 

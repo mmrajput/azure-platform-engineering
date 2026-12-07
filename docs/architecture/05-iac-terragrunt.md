@@ -11,8 +11,8 @@ The hub is split into four stacks so that no single apply runs longer than about
 | Every stack repeats its `backend` and `provider` blocks, across four hub stacks, three global stacks and two spoke environments | `root.hcl` declares the backend and provider once and generates them into every stack. The state key comes from the folder path, so it cannot be copied wrong |
 | A downstream stack reads upstream values through `terraform_remote_state` with a hardcoded state key | A `dependency` block points at the upstream folder. Terragrunt reads that stack's outputs and passes them in as inputs |
 | The apply order lives in `up.sh` and `down.sh` and has to be kept in sync by hand | `terragrunt run --all apply` builds the dependency graph and applies in order; `run --all destroy` reverses it. Independent stacks run in parallel |
-| Environment values (subscription, region, profile) are repeated in each stack's tfvars | `env.hcl` per environment and one profile file, merged into every stack's inputs |
-| Which stacks run in which environment is decided by logic in a shell script | One deployment list states, per environment, exactly which stacks exist; every stack checks that list through an `exclude` block |
+| Environment values (subscription, region, edition) are repeated in each stack's tfvars | `env.hcl` per environment holds `stacks`, `settings` and per-env variables, merged into every stack's inputs |
+| Which stacks run in which environment is decided by logic in a shell script | Each environment's `env.hcl.stacks` lists exactly which stacks exist; every stack checks that list through an `exclude` block |
 
 ```mermaid
 flowchart LR
@@ -64,28 +64,26 @@ terraform/
 │   ├── storage/  backup/  alerts/  keyvault/  acr/
 │   ├── argocd-registration/  github-runner/
 │   └── foundation/  governance/  monitoring/                # used by _global
-├── bootstrap/                      # state storage account, applied once with plain Terraform
+├── bootstrap/                      # state storage account and per-env containers, applied once with plain Terraform
 └── live/
-    ├── root.hcl                    # backend, provider, common tags
-    ├── _profiles/
-    │   └── demo.hcl                # the only profile: deployment list per environment + sizing
+    ├── root.hcl                    # backend, provider, common tags; reads env.hcl per-env variables
     ├── _global/                    # persistent layer, prevent_destroy
     │   ├── env.hcl
     │   ├── foundation/  governance/  monitoring/
     ├── hub/
-    │   ├── env.hcl                 # env = "hub", location; subscription from ARM_SUBSCRIPTION_ID
-    │   ├── 01-network/terragrunt.hcl       # VNet, subnets, NAT Gateway (demo), private DNS zones incl. the AKS API zone
+    │   ├── env.hcl                 # env = "hub", edition = "base", location; subscription_id, state_account, state_container from ARM_* vars
+    │   ├── 01-network/terragrunt.hcl       # VNet, subnets (incl. reserved GatewaySubnet and resolver subnets), NAT Gateway, private DNS zones incl. the AKS API zone
     │   ├── 02-shared/terragrunt.hcl        # Key Vault PE + zone link (vault itself is persistent, ADR 0003), ACR + image mirror, Bastion (by session), hub runner
     │   ├── 03-mgmt-cluster/terragrunt.hcl  # AKS, then ArgoCD and the root app, once
     │   └── 04-observability/terragrunt.hcl # Azure Monitor alerts on PaaS metrics and management cluster readiness
     ├── dev/
-    │   ├── env.hcl
+    │   ├── env.hcl                 # stacks + settings; subscription_id, state_account, state_container from ARM_*_DEV vars
     │   ├── network/  aks/  ingress/  postgres/  storage/   # Redis runs in-cluster, no stack
     │   └── argocd-registration/   # registers the cluster with ArgoCD (see 08-deployment-workflow.md)
-    └── prod/                       # same shape, plus backup/ (Backup vault for Azure Backup for AKS)
+    └── prod/                       # same shape, same stacks, upgraded settings in env.hcl; plus backup/ (Backup vault for Azure Backup for AKS)
 ```
 
-Enterprise components (see the catalog in [Overview](01-overview.md)) have folders and modules in this repository but are **never deployed in this project** — see [ADR 0001 — Enterprise modules in the repository](../adr/0001-enterprise-modules-in-repo.md). Their place in the tree: `hub/firewall`, `hub/vpn`, `hub/dns-resolver` and `hub/ddos` as separate hub stacks; `qa/` with the shape of dev; `prod/frontdoor` and `prod/redis`; `hub-dr/` and `prod-dr/` (see [Storage, Backup and DR](13-storage-backup-dr.md)); and `data/`. Each has its own module in `terraform/modules/`, its `tests/` with mock-provider unit tests, and is listed in `terraform/live/_profiles/enterprise.hcl`. The Demo is kept from running `plan` or `apply` on any of them by four independent guards; see [Deployment Control](06-deployment-control.md).
+Only Base Edition modules and stacks exist in `terraform/`. Enterprise Edition components are documented as a per-component playbook in [Enterprise Components](enterprise-components.md) and built per customer requirement. No `_profiles/` folder exists; there is no `demo.hcl` and no `enterprise.hcl`. Each environment's `env.hcl.stacks` lists the stacks that run in that environment, and `env.hcl.settings` holds per-environment sizing. See [ADR 0012](../adr/0012-base-and-enterprise-editions.md) point 5. Guards are in [Deployment Control](06-deployment-control.md).
 
 The numeric prefixes on the hub stacks are kept for people reading the tree. Terragrunt does not use them: it takes the order from the `dependency` blocks.
 
@@ -97,27 +95,21 @@ The numeric prefixes on the hub stacks are kept for people reading the tree. Ter
 # cannot drift between stacks.
 
 locals {
-  env         = read_terragrunt_config(find_in_parent_folders("env.hcl")).locals
-  # Demo in this project. `_profiles/enterprise.hcl` exists in the tree (see ADR 0001)
-  # and is validated by CI; it is never selected here, and never runs an apply.
-  profile     = "demo"
-  profile_cfg = read_terragrunt_config("${get_parent_terragrunt_dir()}/_profiles/${local.profile}.hcl").locals
+  env = read_terragrunt_config(find_in_parent_folders("env.hcl")).locals
 
-  # Two per-session overrides, so a session never needs a profile edit:
+  # Two per-session overrides, so a session never needs an env.hcl edit:
   # PLATFORM_SPOT=false forces on-demand nodes (live sessions),
   # PLATFORM_BASTION=true adds Bastion for a session that needs a UI.
-  sizing = merge(local.profile_cfg.sizing, {
-    use_spot = get_env("PLATFORM_SPOT", tostring(local.profile_cfg.sizing.use_spot)) == "true"
-    bastion  = get_env("PLATFORM_BASTION", tostring(local.profile_cfg.sizing.bastion)) == "true"
-  })
+  use_spot = get_env("PLATFORM_SPOT", tostring(lookup(local.env.settings.aks, "use_spot", true))) == "true"
+  bastion  = get_env("PLATFORM_BASTION", "false") == "true"
 
   # In an included file, get_terragrunt_dir() is the including stack's folder,
   # so "unit" is e.g. "aks" for terraform/live/dev/aks.
   unit = basename(get_terragrunt_dir())
 
-  # True only if this stack is listed for this environment in the profile.
+  # True only if this stack is listed for this environment in env.hcl.stacks.
   # Every stack's exclude block reads this value.
-  enabled = contains(lookup(local.profile_cfg.units, local.env.env, []), local.unit)
+  enabled = contains(local.env.stacks, local.unit)
 }
 
 remote_state {
@@ -128,8 +120,8 @@ remote_state {
   }
   config = {
     resource_group_name  = "rg-shared-tfstate"
-    storage_account_name = "sttfstateplatform"
-    container_name       = "tfstate"
+    storage_account_name = local.env.state_account     # from env.hcl, read from ARM_STATE_ACCOUNT_* var
+    container_name       = local.env.state_container   # e.g. "tfstate-hub", "tfstate-dev", "tfstate-prod"
     # One key per stack, derived from its folder, e.g. hub/02-shared/terraform.tfstate
     key                  = "${path_relative_to_include()}/terraform.tfstate"
     use_azuread_auth     = true   # Entra ID only; shared keys are disabled on the account
@@ -143,33 +135,52 @@ generate "provider" {
   contents  = <<-EOF
     provider "azurerm" {
       features {}
-      subscription_id     = "${local.env.subscription_id}"
+      subscription_id     = "${local.env.subscription_id}"   # from env.hcl, read from ARM_SUBSCRIPTION_ID_* var
       storage_use_azuread = true   # data-plane calls use Entra ID, never account keys
     }
   EOF
 }
 
 # Every stack receives these; its own inputs are merged on top.
-inputs = merge(local.sizing, {
+inputs = {
   env      = local.env.env
+  edition  = local.env.edition
   location = local.env.location
+  settings = local.env.settings
   tags = {
     env         = local.env.env
+    edition     = local.env.edition   # Conftest and Azure Policy read this tag (see 06-deployment-control.md)
     owner       = "platform"
     cost-center = "portfolio"
-    profile     = local.profile   # Conftest and Azure Policy read this tag (see 07)
   }
-})
+}
 ```
 
 ```hcl
 # terraform/live/hub/env.hcl
 locals {
-  env      = "hub"
-  location = "westeurope"   # set by the region ADR, see 13-storage-backup-dr.md
-  # Read from the environment so no subscription ID is committed to the public repository.
-  # In an enterprise each environment reads its own subscription.
-  subscription_id = get_env("ARM_SUBSCRIPTION_ID")
+  env             = "hub"
+  edition         = "base"
+  location        = "westeurope"   # set by the region ADR, see 13-storage-backup-dr.md
+  # Per-environment variables: in Base Edition all ARM_SUBSCRIPTION_ID_* hold the same ID.
+  # Moving an environment to its own subscription changes values only, never code.
+  subscription_id = get_env("ARM_SUBSCRIPTION_ID_HUB")
+  state_account   = get_env("ARM_STATE_ACCOUNT_HUB")
+  state_container = "tfstate-hub"
+
+  stacks = ["network", "shared", "mgmt-cluster", "observability"]
+
+  settings = {
+    aks = {
+      zones         = [1]
+      sku_tier      = "Free"
+      outbound_type = "userAssignedNATGateway"
+    }
+    network = {
+      firewall_private_ip     = null
+      ddos_protection_plan_id = null
+    }
+  }
 }
 ```
 
@@ -184,7 +195,7 @@ include "root" {
 }
 
 # Identical in every stack. Whether this stack is deployed is decided only by
-# the deployment list in the profile, never here.
+# env.hcl.stacks, never here.
 # plan and apply are blocked when the stack is not listed; destroy stays allowed
 # so that teardown always reaches it.
 exclude {
@@ -221,7 +232,7 @@ inputs = {
 
 Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-network` for the hub VNet ID and the session-scoped private DNS zone IDs, on `../../_global/foundation` for the persistent `privatelink.vaultcore.azure.net` zone and the dev Key Vault resource, and `dev/aks` depends on `../network` and `../../hub/02-shared` for subnets and ACR.
 
-Egress uses a NAT Gateway in every VNet with a cluster or a runner (hub, dev, prod), because a NAT Gateway serves only subnets in its own VNet. The network module already takes `outbound_type` and `firewall_private_ip` as inputs, so the Enterprise firewall would be one new hub stack plus a dependency in each spoke's `network` stack, not a change to the module.
+Egress uses a NAT Gateway in every VNet with a cluster or a runner (hub, dev, prod), because a NAT Gateway serves only subnets in its own VNet. The network module already takes `outbound_type` and `firewall_private_ip` as inputs, so adding an Azure Firewall Enterprise Edition component is one new hub stack plus a dependency in each spoke's `network` stack — not a change to the module. This seam is proven by seam tests in the `network` module per [Testing](07-testing.md).
 
 ## Module versioning
 
@@ -235,6 +246,6 @@ Modules start as local paths so they can change quickly while a phase is built. 
 - Terragrunt 1.x no longer creates the backend storage implicitly, so the state storage account is created once in `terraform/bootstrap/` with plain Terraform.
 - Test these on the pinned version before relying on them: the `exclude` block with `no_run` (an unlisted stack must refuse `plan` and `apply`, both through `run --all` and directly in its folder, and must still accept `destroy`); `prevent_destroy` on the `_global` stacks.
 - Mock outputs make a plan possible, not meaningful. A plan that used mocks says nothing about the real upstream values, so CI marks it as such, and an apply never uses mocks.
-- Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, three global stacks and two spoke environments, with an Enterprise layout that adds more.
+- Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, three global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
 
 **Interview answer:** "Why Terragrunt and not plain Terraform or workspaces?" Splitting the hub keeps each apply short and limits the blast radius, but in plain Terraform that split means copied backend blocks, `terraform_remote_state` with hardcoded keys, and an apply order kept in shell scripts. Terragrunt writes the backend once, turns cross-stack reads into explicit dependencies, and computes the order. Workspaces were rejected because they share one backend configuration and one code path, which suits identical copies but not environments that differ in SKUs, zones and which stacks exist at all.

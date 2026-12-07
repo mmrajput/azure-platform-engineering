@@ -49,20 +49,20 @@ PostgreSQL Flexible Server is the default and the only engine built now. It is n
 
 Creating the database roles for workload identities is a data-plane call, so the `postgres` stack runs on the hub runner (see [Deployment Workflow](08-deployment-workflow.md)).
 
-In the Enterprise design Redis follows the same contract as Azure Managed Redis. Its default clustering policy needs a cluster-aware client. Celery, which Saleor uses as its task queue, does not support Redis Cluster, so Saleor's instance must use the **non-clustered** (single-endpoint) policy. On Azure Managed Redis the non-clustered policy is only available on the **Balanced** and **Memory Optimized** tiers; the Flash and Compute Optimized tiers are clustered-only. That lifts the Enterprise Redis floor from "small Standard tier" to **Balanced B10 (minimum)** — the cost line in [Cost Estimate](14-cost-estimate.md) reflects this. Check the client and the tier for every new workload. In the Demo build Redis runs in-cluster, deployed by ArgoCD as part of the workload's Helm values, so no Terraform stack is involved and no Managed Redis cost applies.
+When the Azure Managed Redis Enterprise Edition component is added, Redis follows the same contract as the other managed data services. Its default clustering policy needs a cluster-aware client. Celery, which Saleor uses as its task queue, does not support Redis Cluster, so Saleor's instance must use the **non-clustered** (single-endpoint) policy. On Azure Managed Redis the non-clustered policy is only available on the **Balanced** and **Memory Optimized** tiers; the Flash and Compute Optimized tiers are clustered-only. That lifts the Enterprise Edition Redis floor from "small Standard tier" to **Balanced B10 (minimum)** — the add-on cost line in [Cost Estimate](14-cost-estimate.md) reflects this. Check the client and the tier for every new workload. In Base Edition, Redis runs in-cluster, deployed by ArgoCD as part of the workload's Helm values, so no Terraform stack is involved and no Managed Redis cost applies.
 
 ### Which engine for which data
 
-| Data | Engine | Tag |
+| Data | Engine | Edition |
 | --- | --- | --- |
-| Relational data: orders, prices, stock, customers | PostgreSQL tables with columns, constraints and foreign keys | Demo |
-| Documents and data whose shape varies: product attributes, metadata, settings | PostgreSQL `jsonb` columns with GIN indexes. Saleor already stores attributes and metadata this way | Demo |
-| Key-value data | PostgreSQL `jsonb` or the `hstore` extension | Demo |
-| Vector search for AI features | PostgreSQL with the `pgvector` extension, allow-listed on the server | Enterprise; added with the first AI feature |
-| Geodata: store locations, delivery zones | PostgreSQL with PostGIS | Enterprise; added when a workload needs it |
-| Cache and task queue | Redis only; PostgreSQL is too slow for this | Demo |
-| Logs, metrics, events | Loki, Prometheus, or OneLake in the [Data Platform](15-data-platform.md); never the shop database | Demo |
-| Writes in several regions at once, very high write volumes one server cannot take, or guaranteed single-digit-millisecond reads at any scale | Azure Cosmos DB, behind its own module | Enterprise; only when one of these three needs is shown |
+| Relational data: orders, prices, stock, customers | PostgreSQL tables with columns, constraints and foreign keys | Base Edition |
+| Documents and data whose shape varies: product attributes, metadata, settings | PostgreSQL `jsonb` columns with GIN indexes. Saleor already stores attributes and metadata this way | Base Edition |
+| Key-value data | PostgreSQL `jsonb` or the `hstore` extension | Base Edition |
+| Vector search for AI features | PostgreSQL with the `pgvector` extension, allow-listed on the server | Enterprise Edition component; added with the first AI feature |
+| Geodata: store locations, delivery zones | PostgreSQL with PostGIS | Enterprise Edition component; added when a workload needs it |
+| Cache and task queue | Redis only; PostgreSQL is too slow for this | Base Edition |
+| Logs, metrics, events | Loki, Prometheus, or OneLake in the [Data Platform](15-data-platform.md); never the shop database | Base Edition |
+| Writes in several regions at once, very high write volumes one server cannot take, or guaranteed single-digit-millisecond reads at any scale | Azure Cosmos DB, behind its own module | Enterprise Edition component; only when one of these three needs is shown |
 
 **Why PostgreSQL first:** one engine covers relational, document, key-value, vector and geodata, so there is one backup design, one private endpoint, one identity model and one set of skills. Document and table data can also be joined in one transaction, which a separate NoSQL store cannot do.
 

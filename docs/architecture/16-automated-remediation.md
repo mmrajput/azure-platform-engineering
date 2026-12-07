@@ -1,6 +1,6 @@
 # Automated Remediation
 
-**Enterprise: documented, never deployed.** When something breaks, the platform fixes simple problems by itself, and an AI agent investigates the rest and suggests a fix. A human approves anything risky. The core platform's alerting (see [Observability](12-observability.md)) is designed so this can be added without changing it: every alert already goes to a webhook receiver.
+**Enterprise Edition component: documented, built per customer requirement.** When something breaks, the platform fixes simple problems by itself, and an AI agent investigates the rest and suggests a fix. A human approves anything risky. The core platform's alerting (see [Observability](12-observability.md)) is designed so this can be added without changing it: every alert already goes to a webhook receiver.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontSize": "16px", "lineColor": "#64748b"}}}%%
