@@ -1,6 +1,6 @@
 # ADR 0012 — Base Edition and Enterprise Edition replace the Demo-vs-Enterprise profile
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-07
 - **Supersedes:** [ADR 0001](0001-enterprise-modules-in-repo.md)
 - **Applies to:** every layer — governance, network, IaC layout, deployment control, testing, workload contract, security, observability, storage/DR, cost, portfolio delivery plan, bootstrap, enterprise rollout.
