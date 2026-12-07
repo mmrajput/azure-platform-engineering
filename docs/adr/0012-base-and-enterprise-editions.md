@@ -83,7 +83,7 @@ When the Enterprise Edition option costs money (e.g. `zones = [1,2,3]` on AKS, G
 
 Some Enterprise Edition components change Base Edition components when they are added. The two canonical examples:
 
-- **Azure Firewall** — AKS `outbound_type` must change from `userAssignedNATGateway` to `userDefinedRouting`. AKS cannot flip `outbound_type` in place, so this is a cluster rebuild.
+- **Azure Firewall** — AKS `outbound_type` must change from `userAssignedNATGateway` to `userDefinedRouting`. On a BYO VNet cluster this is an in-place change via `az aks update --outbound-type userDefinedRouting`; expect brief connection disruption and a new egress IP. Any system that allowlists the egress IP must be updated.
 - **Front Door Premium + WAF** — Application Gateway for Containers needs an origin lock keyed on `X-Azure-FDID` and the network security group restricts inbound to `AzureFrontDoor.Backend`.
 
 Each Enterprise Edition component's documentation records its effects on Base Edition and whether the effect is in place or a rebuild.
@@ -115,7 +115,9 @@ Each Enterprise Edition component's documentation records its effects on Base Ed
 
 The Deny on `tags.profile == "enterprise"` is removed — with no Enterprise Edition stacks in the tree, there is no tag-shaped category to deny.
 
-**Prod-grade `require-*` policies.** Zone-redundant SKUs, geo-redundant PostgreSQL backup, 35-day retention and delete locks on data resources are assigned at the scope that has the requirement — in this project today, the prod resource group; after a subscription split, the prod subscription. They are not keyed on an edition tag.
+**Budget guard exemption.** A time-boxed exemption is available for spikes and for the first Enterprise Edition component a customer needs: an Azure Policy exemption resource scoped to a single resource group, with a mandatory expiry date, a reason field, and the requester's name. The exemption grants a temporary window without removing the subscription-level guard.
+
+**Prod-grade `require-*` policies.** Zone-redundant SKUs, geo-redundant PostgreSQL backup, 35-day retention and delete locks on data resources are assigned at the scope that has the requirement — in this project today, the prod resource group; after a subscription split, the prod subscription. They are not keyed on an edition tag. In Base Edition the effect is **Audit**, not Deny: Base Edition prod is deliberately single-zone and Burstable, so denying non-compliant resources there would block intended configuration. When an environment's `settings` adopt the requirement (for example `postgres.ha_mode = "ZoneRedundant"` and `aks.zones = [1,2,3]`), the policy assignment for that resource group is switched to effect **Deny**, enforcing the requirement rather than auditing it. `env.hcl` is the single place that drives the effect: a settings value is the signal that the environment has committed to the requirement.
 
 *Why: the real risk is "an engineer creates an expensive resource", and the guard that stops it should be shaped the same way.*
 
@@ -226,7 +228,7 @@ locals {
 }
 ```
 
-When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in `stacks` (`"firewall"`), the Firewall stack sets `firewall_private_ip` on the network module and the AKS module's `outbound_type` flips to `userDefinedRouting`. That last change is a cluster rebuild (see the register).
+When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in `stacks` (`"firewall"`), the Firewall stack sets `firewall_private_ip` on the network module and the AKS module's `outbound_type` flips to `userDefinedRouting`. That last change is an in-place `az aks update` (see the register); expect brief connection disruption and a new egress IP, and update any system that allowlists the egress IP.
 
 ## Alternatives rejected
 
@@ -264,12 +266,20 @@ The main risk is Enterprise Edition integration risk — a seam that looks right
 
 The register (`0012-register.md`) records every creation-time-fixed decision, whether Base Edition picks the compatible option, and the "fix" for each row where it does not.
 
-## Optional real-Azure spikes (not required)
+## Real-Azure spikes and open follow-ups
 
-Three seams whose failure would be expensive to discover late and could be de-risked by a scoped, short real-Azure experiment. The engineer decides whether to run any. Each is a one-off session; none runs between sessions.
+Seams whose failure would be expensive to discover late. Spike 1 is settled; spike 2 is a required open follow-up; spike 3 remains optional.
 
-1. **AKS `outbound_type` transition.** Build an AKS cluster with `userAssignedNATGateway`, then attempt to switch to `userDefinedRouting` in place. Confirms whether the rebuild assumption still holds (Microsoft may have added in-place support). Cost: one AKS session, ~€2–4; one hour.
-2. **PostgreSQL Flexible Server Burstable → General Purpose + ZoneRedundant HA.** Create a Burstable server, then try to migrate to GP with HA. Confirms whether the migration is a tier change or a new server + `create_mode = "PointInTimeRestore"`. Cost: two Flexible Servers for one hour, ~€0.20.
-3. **Front Door Premium → Application Gateway for Containers with `X-Azure-FDID` origin lock.** Create both, wire the header-based origin lock, and verify AGC's access-control-list shape accepts it. Confirms the ACL interface before anyone writes the `edge` module's `origin_lock` inputs. Cost: Front Door Premium + AGC for one hour, ~€3.
+1. **AKS `outbound_type` transition.** ~~Not needed: settled by Microsoft Learn.~~ Microsoft Learn explicitly states "You can now update the outboundType after cluster creation", and the BYO VNet table confirms `userAssignedNATGateway` → `userDefinedRouting` = Supported in-place via `az aks update`. See register row 4 and [the egress outbound type docs](https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype).
+
+2. **PostgreSQL SKU and HA upgrade path.** Open follow-up — answer required before the PostgreSQL module is written.
+   - **Trigger:** first phase 1 session after the Azure subscription is set up, and before the PostgreSQL module is written (phase 4).
+   - **Question:** is Burstable → General Purpose → zone-redundant HA an in-place change (a tier-upgrade API call on the existing server), or a restore to a new server (`create_mode = "PointInTimeRestore"`)?
+   - **Effect if in-place:** Base Edition prod can start on Burstable and be upgraded to GP + HA without a restore window. The Enterprise Edition playbook records a tier-upgrade step.
+   - **Effect if new server restore:** Base Edition prod must decide its SKU at creation time; starting on Burstable locks in a future planned restore window to reach GP + HA. The Enterprise Edition playbook must include a PITR restore step with downtime planning.
+   - Register rows 10 and 11 remain `unclear` until this question is answered. Do not pick an answer before the spike runs.
+   - Cost estimate: two Flexible Servers for one hour, ~€0.20.
+
+3. **Front Door Premium → Application Gateway for Containers with `X-Azure-FDID` origin lock.** Create both, wire the header-based origin lock, and verify AGC's access-control-list shape accepts it. Confirms the ACL interface before anyone writes the `edge` module's `origin_lock` inputs. Cost: Front Door Premium + AGC for one hour, ~€3. Optional — the engineer decides whether to run it.
 
 Spike results feed back into this ADR as dated notes before it is accepted, or into the register as `verified` entries after it is.

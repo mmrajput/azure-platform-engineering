@@ -68,7 +68,15 @@ Every file in this repository that mentions the old Demo-vs-Enterprise profile m
 | --- | --- | --- |
 | `0001-enterprise-modules-in-repo.md` | Add `**Superseded by:** [ADR 0012](0012-base-and-enterprise-editions.md), 2026-12-07` under the header, before `## Decision`. Body preserved as historical record; do not rewrite. | edit |
 | `0002-prod-approval-gate.md` | Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** read "Enterprise" here as "Enterprise Edition"; the global profile switch is removed after ADR 0012.` | edit |
-| `0003–0011` | No change. Exploration found no mentions of Demo / Enterprise (as edition) / profile. | — |
+| `0003-persistent-key-vault.md` | Line 9: "in both Demo and Enterprise" uses edition names. Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** read "Demo" as "Base Edition" and "Enterprise" as "Enterprise Edition"; the profile-based design is replaced after ADR 0012.` | edit |
+| `0004-workload-identity-only.md` | No change. No mentions of Demo / Enterprise (as edition) / profile. | — |
+| `0005-argocd-app-of-apps.md` | No change. No mentions of Demo / Enterprise (as edition) / profile. | — |
+| `0006-acr-session-scoped-ghcr-upstream.md` | Line 15: "Demo-scope" uses the edition name. Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** read "Demo" / "Demo-scope" as "Base Edition" / "Base Edition scope"; the profile-based design is replaced after ADR 0012.` | edit |
+| `0007-saleor-postgresql-password-auth.md` | Line 15: "the Demo does not otherwise have" uses the edition name. Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** read "the Demo" as "Base Edition"; the profile-based design is replaced after ADR 0012.` | edit |
+| `0008-saleor-migrations-and-seed-data.md` | Line 21: `"Enterprise: dev and QA use the same seed"` uses the edition label. Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** read "Enterprise" (as edition) as "Enterprise Edition"; the profile-based design is replaced after ADR 0012.` | edit |
+| `0009-oras-image-mirror.md` | No change. No mentions of Demo / Enterprise (as edition) / profile. | — |
+| `0010-delivery-scope.md` | Lines 15, 17: "Demo charges" and "Enterprise-shaped prod" use edition names. Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** read "Demo" (as platform label) as "Base Edition" and "Enterprise" (as edition) as "Enterprise Edition"; the profile-based design is replaced after ADR 0012. "Demo session" / "promotion demo session" references in this ADR mean interview or recorded walkthrough sessions, not the edition name.` | edit |
+| `0011-hub-rebuilt-per-session.md` | Line 21: "fails a profile that names an `_global/*` stack" references the old `_profiles/` model. Add under the header, before `## Decision`: `**Terminology note (ADR 0012), 2026-12-07:** "profile" in this ADR refers to the `_profiles/demo.hcl` deployment-list file from ADR 0001; that file is replaced by per-environment `env.hcl.stacks` after ADR 0012.` | edit |
 
 ## Hooks and config
 
