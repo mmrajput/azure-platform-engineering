@@ -104,7 +104,7 @@ locals {
   profile_cfg = read_terragrunt_config("${get_parent_terragrunt_dir()}/_profiles/${local.profile}.hcl").locals
 
   # Two per-session overrides, so a session never needs a profile edit:
-  # PLATFORM_SPOT=false forces on-demand nodes (live interview demos),
+  # PLATFORM_SPOT=false forces on-demand nodes (live sessions),
   # PLATFORM_BASTION=true adds Bastion for a session that needs a UI.
   sizing = merge(local.profile_cfg.sizing, {
     use_spot = get_env("PLATFORM_SPOT", tostring(local.profile_cfg.sizing.use_spot)) == "true"

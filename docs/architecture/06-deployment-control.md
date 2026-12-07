@@ -35,7 +35,7 @@ locals {
     zones              = ["1"]
     system_node_count  = 1
     user_node_vm_size  = "Standard_D2as_v5"
-    use_spot           = true          # PLATFORM_SPOT=false for live interview demos; see spot capacity below
+    use_spot           = true          # PLATFORM_SPOT=false for live sessions; see spot capacity below
     postgres_sku       = "B_Standard_B1ms"
     outbound_type      = "userAssignedNATGateway"   # a NAT Gateway in every VNet
     bastion            = false         # PLATFORM_BASTION=true for a session that shows a UI
@@ -58,9 +58,9 @@ The Enterprise sizing is documented here so the gap is explicit, not so it can b
 
 `root.hcl` turns the list into a single `enabled` value for each stack (see Root configuration in [Infrastructure as Code](05-iac-terragrunt.md)), and every stack carries the same `exclude` block (see A stack with dependencies in [Infrastructure as Code](05-iac-terragrunt.md)). Excluding a stack therefore never means editing the stack.
 
-**Spot capacity in Demo.** `Standard_D2as_v5` spot in West Europe is routinely evicted and sometimes unavailable at creation; a session that waits on a flaky spot pool during a demo is worse than a session that costs €0.13/hour more. The `aks` module takes `use_spot` and `user_node_vm_size` as inputs and renders either a spot or an on-demand user pool. Two levers switch:
+**Spot capacity in Demo.** `Standard_D2as_v5` spot in West Europe is routinely evicted and sometimes unavailable at creation; a working session that waits on a flaky spot pool during a live session is worse than a working session that costs €0.13/hour more. The `aks` module takes `use_spot` and `user_node_vm_size` as inputs and renders either a spot or an on-demand user pool. Two levers switch:
 
-- **Per session:** `PLATFORM_SPOT=false scripts/up.sh all` sets `use_spot = false` for that session only. This is the live-interview-demo default and is the only one that matters for the recording.
+- **Per session:** `PLATFORM_SPOT=false scripts/up.sh all` sets `use_spot = false` for that session only. This is the live-session default and is the only one that matters for the recording.
 - **Per profile:** `use_spot = true` in `demo.hcl` is the "background work" default. If spot eviction becomes a pattern across sessions (recorded in `docs/cost/sessions.md`), flip it to `false` and accept the cost delta below.
 
 The cost delta is small and is the full "fallback" path — no second node pool, no extra module logic:
@@ -129,7 +129,7 @@ Prod is held to one stack per apply so that a change to the prod AKS stack can n
 | Spin up the platform (hub and dev per the list) | `scripts/up.sh all` (starts the `up` workflow and follows its log) |
 | Spin up one environment | `scripts/up.sh dev` |
 | Session with a UI to show | `PLATFORM_BASTION=true scripts/up.sh all` |
-| Live interview demo | `PLATFORM_SPOT=false scripts/up.sh all` |
+| Live session | `PLATFORM_SPOT=false scripts/up.sh all` |
 | Deploy or update one stack | Run the `apply` workflow with the environment and stack as inputs |
 | Deploy prod | The `apply` workflow for `prod`; it waits for approval |
 | Tear down prod | The `destroy` workflow for `prod`; it waits for approval |

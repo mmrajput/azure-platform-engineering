@@ -1,12 +1,13 @@
 # Azure Platform Cost Estimate (EUR)
 
-Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion-demo session and running 10 to 20 interview demos costs roughly **€240–475 in Azure charges**, inside the €500 hard limit with margin at the bottom of the band and little at the top. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,260–7,500 per month running 24/7.
+Only Demo components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Demo (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€240–475 in Azure charges**, inside the €500 hard limit with margin at the bottom of the band and little at the top. The Demo build left running by mistake would cost about €930–1,180 per month. The Enterprise design, which is never deployed here, would cost a customer about €5,260–7,500 per month running 24/7.
 
 ## Assumptions
 
 - Demo prices come from the Azure Pricing Calculator on 26 November 2026: West Europe, pay-as-you-go, EUR (the calculator used 1 USD = €0.90). The one exception is spot, which the calculator cannot price; its rate is from Microsoft's Retail Prices API (Linux D2as v5 Spot, €0.0190 per hour, which can change). Prices are list prices, not quotes. The calculator suggested Sweden Central as cheaper than West Europe; that was not checked here (region choice is in [Storage, Backup and DR](13-storage-backup-dr.md)).
 - All environments run in one subscription. Which stacks are deployed per environment is defined in [Deployment Control](06-deployment-control.md).
 - A **session** is 10 billed hours: about 1 to apply, 8 of work, 1 to destroy. Most meters bill per hour, and a partial hour counts as a full hour.
+- A **live session** is a walkthrough of the running platform for a hiring manager or customer; it runs inside a normal working session.
 - Azure DevOps (Boards only) and GitHub (free Actions allowance) cost €0. Claude model usage is billed outside Azure and capped on the Claude account.
 
 ## Billing rules for on-demand use
@@ -88,13 +89,13 @@ The largest lines are the two Application Gateway for Containers instances (the 
 | Recording: one session with Bastion on | €13–16 |
 | Persistent layer for about 3 months | €10–25 |
 | **Build and recording total** | **€145–230** |
-| Interview demos: 10 to 20 interviews, each 3–4 hours of demo plus about 2 hours to apply and destroy (5–6 billed hours at €1.27–1.62) | €65–195 |
+| Live sessions: 10 to 20 live sessions, each 3–4 hours of platform walkthrough plus about 2 hours to apply and destroy (5–6 billed hours at €1.27–1.62) | €65–195 |
 | Restore test sessions: one every month during the build, two during interviews (€2.50–3.00 per 2-hour run, see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session) | €10–20 |
-| Promotion demo session: one recorded 10-hour session that stands up prod, runs one dev→prod digest promotion, tears down (see [ADR 0010](../adr/0010-delivery-scope.md), Option A) | €13–16 |
+| Recorded walkthrough: one recorded 10-hour session that stands up prod, runs one dev→prod digest promotion, tears down (see [ADR 0010](../adr/0010-delivery-scope.md), Option A) | €13–16 |
 | Persistent layer for about 2 more months | €6–16 |
 | **Total** | **€240–475** |
 
-The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the range (20 interviews, Bastion and Defender on every time) the total is close to the hard limit of €500, so the plan keeps Bastion and Defender off unless a demo needs them, demonstrates dev only when prod is not the point (about €4–5 per interview instead of €6–10), and destroys straight after the demo. No Enterprise component is ever created, so no single 10-hour session costs more than about €16.
+The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the range (20 live sessions, Bastion and Defender on every time) the total is close to the hard limit of €500, so the plan keeps Bastion and Defender off unless a live session needs them, demonstrates dev only when prod is not the point (about €4–5 per live session instead of €6–10), and destroys straight after. No Enterprise component is ever created, so no single 10-hour session costs more than about €16.
 
 | Over about 3 months | Approx. cost |
 | --- | --- |
@@ -102,7 +103,7 @@ The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the
 | Demo build, 24/7 | €2,780–3,540 |
 | **Demo build on demand, as above** | **€240–475** |
 
-Recruiters see the architecture docs, the project page and a recording. A live environment is only needed during an interview demo.
+Recruiters see the architecture docs, the project page and a recording. A live environment is only needed during a live session.
 
 **Free account credit:** a new free account gives $200 for 30 days and cannot get quota increases. Phases 1–2 deploy almost nothing, so most of the credit will expire unused; that is accepted. Upgrade to Pay-As-You-Go before phase 3 (see [Security](11-security.md)).
 

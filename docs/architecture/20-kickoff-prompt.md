@@ -21,5 +21,5 @@ Build only Demo components. Enterprise components live in the repository, are va
 - **Phases:** [`19-portfolio-delivery-plan.md`](19-portfolio-delivery-plan.md) is the table of what each release contains.
 
 ## Work plan
-Start with phase 1. Before writing code, summarise your plan for the phase, list the ADRs you will draft for me, and list any assumptions or open questions. Every phase is deployed end to end and tagged as a release before the next begins. If time runs short, follow [ADR 0010](../adr/0010-delivery-scope.md): stop after phase 4 with the recorded promotion demo.
+Start with phase 1. Before writing code, summarise your plan for the phase, list the ADRs you will draft for me, and list any assumptions or open questions. Every phase is deployed end to end and tagged as a release before the next begins. If time runs short, follow [ADR 0010](../adr/0010-delivery-scope.md): stop after phase 4 with the recorded walkthrough.
 ```
