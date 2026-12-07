@@ -20,10 +20,11 @@
 These are decided and apply to every session. One or two lines each; the detail lives behind the link.
 
 1. **Budget:** €500 hard limit, paid by the engineer. Anything that adds running cost states its price with a source and date; nothing runs between sessions without an approved ADR. See [`docs/architecture/14-cost-estimate.md`](docs/architecture/14-cost-estimate.md).
-2. **Demo is a blueprint:** the Demo is a small blueprint of the Enterprise design, not a throwaway demo. It must extend to Enterprise through the profile and added stacks, never by redesign. See [`docs/architecture/01-overview.md`](docs/architecture/01-overview.md).
-3. **Enterprise never deployed here:** Enterprise components live in the repository, tagged `profile = enterprise`, and are never deployed to this subscription. Never add an Enterprise stack to `demo.hcl`, and never run plan or apply on one against Azure. The guards table is in [`docs/architecture/06-deployment-control.md`](docs/architecture/06-deployment-control.md).
+2. **Base Edition is a blueprint:** Base Edition is a small but faithful slice of the full design, and extends to a customer deployment by adding Enterprise Edition components one at a time — never by redesign. See [`docs/architecture/01-overview.md`](docs/architecture/01-overview.md).
+3. **Only Base Edition here:** Only Base Edition modules and stacks exist in this repository. Enterprise Edition components live as documentation under `docs/architecture/enterprise-components.md` and as seam tests inside Base Edition modules; they are built per customer requirement. Every resource carries `edition = base`. The guards table is in [`docs/architecture/06-deployment-control.md`](docs/architecture/06-deployment-control.md).
 4. **Decisions are the engineer's:** draft each architecture change as an ADR in `docs/adr/` with status `Proposed`, context, options and a recommendation. Never mark one `Accepted`. See [`docs/adr/`](docs/adr/).
 5. **One fact in one place:** design in `docs/architecture/`, decisions in `docs/adr/`, review findings in `docs/review/`. Link between files instead of copying text.
 6. **Ongoing review work:** read [`docs/review/progress.md`](docs/review/progress.md) first and continue from the next step written there. Do not redo finished layers.
+7. **ADR discipline:** Accepted ADRs change only by a dated `Revised` line for wording; a changed decision gets a new ADR.
 
 Keep this file short. Domain rules live in `.claude/rules/`, loaded only when Claude touches matching files. A long `CLAUDE.md` gets ignored.

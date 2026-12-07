@@ -4,19 +4,19 @@ A production-style Azure platform on AKS, built by one engineer with Terraform, 
 
 **Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
 
-To understand the project in two minutes, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how the Demo runs on a personal budget and what the Enterprise design would cost.
+To understand the project in two minutes, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how Base Edition runs on a personal budget and what each Enterprise Edition component adds to cost.
 
 ## Status
 
 | Part | Status |
 | --- | --- |
-| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Demo: planned (phases 3–4) |
-| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Demo: planned (phases 1–2), in the persistent layer |
-| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Demo: planned (phases 3–6) |
-| Azure Firewall, VPN Gateway, DNS Private Resolver, Front Door Premium with WAF, three availability zones, zone-redundant PostgreSQL, Azure Managed Redis, a QA environment, one subscription per environment | Enterprise: documented, never deployed |
-| Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise: documented, never deployed |
+| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Base Edition: planned (phases 3–4) |
+| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Base Edition: planned (phases 1–2), in the persistent layer |
+| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Base Edition: planned (phases 3–6) |
+| Azure Firewall, VPN Gateway, DNS Private Resolver, Front Door Premium with WAF, three availability zones, zone-redundant PostgreSQL, Azure Managed Redis, a QA environment, one subscription per environment | Enterprise Edition component: documented, built per customer requirement |
+| Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise Edition component: documented, built per customer requirement |
 
-The platform is created from code at the start of each working session and destroyed at the end. The Demo costs about €1.27 per hour (€1.62 with Bastion and Defender on), roughly €13 per 10-hour session. Left running 24/7 it would cost about €930–1,180 a month; built and demoed on demand, the whole project is estimated at €240–475 against a €500 limit (prices from the Azure Pricing Calculator, 26 November 2026; details in the [Cost Estimate](14-cost-estimate.md)). Only a small persistent layer stays: the Terraform state, resource groups, identities, policy, budgets and one capped Log Analytics workspace.
+The platform is created from code at the start of each working session and destroyed at the end. Base Edition costs about €1.27 per hour (€1.62 with Bastion and Defender on), roughly €13 per 10-hour session. Left running 24/7 it would cost about €930–1,180 a month; built and shown on demand, the whole project is estimated at €240–475 against a €500 limit (prices from the Azure Pricing Calculator, 26 November 2026; details in the [Cost Estimate](14-cost-estimate.md)). Only a small persistent layer stays: the Terraform state, resource groups, identities, policy, budgets and one capped Log Analytics workspace.
 
 ## Interactive portfolio page
 
@@ -35,7 +35,7 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
 | [04-governance-enterprise-layer.md](04-governance-enterprise-layer.md) | Management groups, Azure Policy assignments, PIM, GitHub Actions with OIDC, AKS day-two operations | Governance, access, networking and egress, AKS day-two settings |
 | [bootstrap.md](bootstrap.md) | First-time manual order on a fresh tenant: tenant sign-up, break-glass, state account, `_global/*`, policy propagation wait | **On a fresh tenant only.** Never during a normal session |
-| [enterprise-rollout.md](enterprise-rollout.md) | Operational procedure to switch a Demo subscription to the Enterprise profile: guard-4 unassignment, `enterprise.hcl`, profile flip, per-component plug-ins, rebuild of creation-time-fixed resources | **Only when rolling out to a real Enterprise customer.** Status: designed, not yet executed |
+| [enterprise-components.md](enterprise-components.md) | Per-component playbook for every Enterprise Edition component, including its state and subscription bootstrap | **Only when adding an Enterprise Edition component for a real customer.** Status: designed, not yet executed |
 
 **IaC and deployment machinery**
 
@@ -67,9 +67,9 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 
 | File | What it covers | Read when |
 | --- | --- | --- |
-| [15-data-platform.md](15-data-platform.md) | Enterprise data platform: Fabric mirroring from PostgreSQL, OneLake, Purview, network path, failure modes, cost | Only when discussing analytics or the Enterprise design |
-| [16-automated-remediation.md](16-automated-remediation.md) | Alert routing, AI-assisted investigation, what the agent may do (Enterprise) | Only when discussing the Enterprise design |
-| [17-roadmap-extensions.md](17-roadmap-extensions.md) | SRE practice and toil reduction (Demo), Enterprise extensions: Arc, GPU, air-gapped | Phase 6 or Enterprise design questions |
+| [15-data-platform.md](15-data-platform.md) | Enterprise Edition data platform: Fabric mirroring from PostgreSQL, OneLake, Purview, network path, failure modes, cost | Only when discussing analytics or Enterprise Edition components |
+| [16-automated-remediation.md](16-automated-remediation.md) | Alert routing, AI-assisted investigation, what the agent may do (Enterprise Edition component) | Only when discussing Enterprise Edition components |
+| [17-roadmap-extensions.md](17-roadmap-extensions.md) | SRE practice and toil reduction (Base Edition), Enterprise Edition components: Arc, GPU, air-gapped | Phase 6 or Enterprise Edition component questions |
 
 **Tooling and project management**
 
@@ -91,7 +91,7 @@ Always read this index first. Files marked **core** are needed for the phase's m
 | 4. Workload live in dev (v0.4) | 10, 05, 07, 08, 12, 11, 13 | 01 for service choices; 06 when adding stacks to the dev list |
 | 5. Promotion (v0.5) | 06, 08, 01, 10, 11, 13 | 04 for the gated apply workflow; 07 for prod policy rules; 14 before adding prod stacks |
 | 6. SRE and operations (v0.6) | 17, 14, 12, 11, 13 | 04 for should-have components (Defender, DR, cost governance); 07 for the load test |
-| Enterprise design (not built) | 01 for the component catalog; 17, 16, 12, 15 for the extensions | Read only to answer a design question or draft an ADR that moves a component into the build |
+| Enterprise Edition (not built) | 01 for the component catalog; 17, 16, 12, 15 for the extensions; enterprise-components.md for each component's playbook | Read only to answer a design question or draft an ADR that adds an Enterprise Edition component |
 | Any phase, at release | 19 | 14 for the cost page |
 
 ## For Claude Code
