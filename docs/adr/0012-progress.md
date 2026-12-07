@@ -13,11 +13,12 @@
 - `bootstrap.md` updated for per-env state containers and ARM_SUBSCRIPTION_ID_* variables
 - All Demo/Enterprise/profile terminology replaced throughout
 
-## Next
-
 ### ADR group (commit: docs(adr): align ADRs 0001–0011 with the editions model)
-- Rename `0001-enterprise-modules-in-repo.md` → `0001-base-and-enterprise-editions.md`; rewrite in full from ADR 0012 content
-- ADRs 0002–0011: add `Revised 2026-12-07.` and terminology notes per impact map
+- Renamed `0001-enterprise-modules-in-repo.md` → `0001-base-and-enterprise-editions.md`; rewrote in full from ADR 0012 content
+- ADRs 0002–0011: added `Revised 2026-12-07.` and terminology notes per impact map
+- ADRs 0004, 0005, 0009: `Revised 2026-12-07.` only (no edition terminology found)
+
+## Next
 
 ### Last file group (commit: docs(adr): fold ADR 0012 into ADR 0001 and remove working files)
 - Verify register lives in enterprise-components.md and ADR 0001 holds ADR 0012 content
