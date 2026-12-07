@@ -4,6 +4,10 @@
 - **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L7 (workload contract), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (data services), [`11-security.md`](../architecture/11-security.md) (phase 4 passwordless-data bullet)
 
+Revised 2026-12-07.
+
+**Terminology note (ADR 0012), 2026-12-07:** read "the Demo" as "Base Edition"; the profile-based design is replaced after ADR 0012.
+
 ## Decision
 
 Saleor connects to its PostgreSQL Flexible Server with a **username and password**, stored in Key Vault as the platform-generated secret `pg-admin-password` (per [ADR 0003](0003-persistent-key-vault.md)) and mounted into the Saleor pods through the Secrets Store CSI driver. The platform default remains Entra ID authentication — this ADR is the recorded exception, scoped to Saleor only.

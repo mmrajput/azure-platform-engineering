@@ -4,6 +4,10 @@
 - **Decided by:** Mahmood Rajput, 2026-12-05
 - **Applies to:** L12 (scope vs budget), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Scenarios)
 
+Revised 2026-12-07.
+
+**Terminology note (ADR 0012), 2026-12-07:** read "Demo" (as platform label) as "Base Edition" and "Enterprise" (as edition) as "Enterprise Edition"; the profile-based design is replaced after ADR 0012. "Demo session" / "promotion demo session" references in this ADR mean live sessions (showing the platform to a hiring manager or customer), not the edition name.
+
 ## Decision
 
 **Option A — stop after phase 4.** Build phases 1–4 end to end; keep phases 5–6 in the repository as design only (ADRs, docs, module seams) and show them through the walkthrough plus one recorded "promotion demo session". Options B and C below are recorded as rejected.

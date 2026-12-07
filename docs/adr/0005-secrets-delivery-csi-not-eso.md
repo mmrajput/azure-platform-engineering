@@ -4,6 +4,8 @@
 - **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L6 (platform services), [`11-security.md`](../architecture/11-security.md) (Identity and secrets row), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (what pods read)
 
+Revised 2026-12-07.
+
 ## Decision
 
 Workloads read Azure Key Vault secrets through the **Azure Key Vault Provider for the Secrets Store CSI driver**, enabled as an AKS add-on (`key_vault_secrets_provider` on the `aks` module). Each pod declares a `SecretProviderClass`, mounts a CSI volume, and the driver fetches the secrets with the pod's Workload Identity at start. `secretObjects` materialises a Kubernetes `Secret` only where a chart requires one (PostgreSQL password); otherwise the secret lives on the tmpfs mount for the pod's lifetime only.

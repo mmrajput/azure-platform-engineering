@@ -4,6 +4,10 @@
 - **Decided by:** Mahmood Rajput, 2026-12-03
 - **Applies to:** L3 (identity and access), L4 (prod apply/destroy workflows), [`11-security.md`](../architecture/11-security.md) (GitHub OIDC table), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (GitHub Actions row)
 
+Revised 2026-12-07.
+
+**Terminology note (ADR 0012), 2026-12-07:** read "Enterprise" here as "Enterprise Edition"; the global profile switch is removed after ADR 0012.
+
 ## Decision
 
 **No approval gate on the prod environment.** The prod `apply` and `destroy` workflows run through a GitHub environment but the environment has no required reviewers and no wait timer. The PR review on `main` is the one real checkpoint; `block-prod.sh` and the OIDC environment scoping protect against *accidental* runs.

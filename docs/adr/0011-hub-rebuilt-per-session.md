@@ -4,6 +4,10 @@
 - **Decided by:** Mahmood Rajput, 2026-12-05
 - **Applies to:** L12 (scope vs budget), [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (bootstrap order), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (persistent-layer paragraph)
 
+Revised 2026-12-07.
+
+**Terminology note (ADR 0012), 2026-12-07:** "profile" in this ADR refers to the `_profiles/demo.hcl` deployment-list file from the original ADR 0001; that file is replaced by per-environment `env.hcl.stacks` after ADR 0012.
+
 ## Decision
 
 The hub (VNet, NAT Gateway, Key Vault PE + zone link, ACR, hub runner, management cluster, observability) is **rebuilt from code at the start of every session and destroyed at the end**. Only `_global/foundation`, `_global/governance` and `_global/monitoring` survive teardown — plus the Key Vaults they contain ([ADR 0003](0003-persistent-key-vault.md)), the ghcr.io canonical image store ([ADR 0006](0006-acr-session-scoped-ghcr-upstream.md)) and the state account. Everything else goes with `down.sh`.

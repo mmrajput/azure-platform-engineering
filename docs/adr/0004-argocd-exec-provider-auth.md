@@ -4,6 +4,8 @@
 - **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (cluster-secret bridge), [`11-security.md`](../architecture/11-security.md) (ArgoCD workload identity)
 
+Revised 2026-12-07.
+
 ## Decision
 
 ArgoCD authenticates to every private AKS spoke with `argocd-k8s-auth azure` in `workloadidentity` mode. One user-assigned managed identity (`mi-argocd`, in `_global/foundation`) with a federated credential bound to the `argocd:argocd-application-controller` ServiceAccount on the management cluster. Each spoke's cluster-secret carries this stanza:

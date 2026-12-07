@@ -4,6 +4,10 @@
 - **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Images from ACR only"), [`11-security.md`](../architecture/11-security.md) (supply-chain row), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR line)
 
+Revised 2026-12-07.
+
+**Terminology note (ADR 0012), 2026-12-07:** read "Demo" / "Demo-scope" as "Base Edition" / "Base Edition scope"; the profile-based design is replaced after ADR 0012.
+
 ## Decision
 
 **ACR Premium stays session-scoped**, created and destroyed with `hub/02-shared`: €0 between sessions, about €0.07/hour while a session runs (Azure Pricing Calculator, 26 November 2026). **`ghcr.io/<owner>/<repo>` is the persistent canonical store** — the `release-images` workflow pushes every third-party and workload image there once per upstream tag, signed and attested. The per-session `after_hook` on `hub/02-shared` rehydrates ACR from ghcr.io with `oras cp -r` for images and `cosign copy` for signatures; nothing is re-signed, nothing is pulled from Docker Hub.

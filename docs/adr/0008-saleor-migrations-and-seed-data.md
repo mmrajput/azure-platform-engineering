@@ -4,6 +4,10 @@
 - **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L7 (workload contract), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (migrations), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (seed bucket)
 
+Revised 2026-12-07.
+
+**Terminology note (ADR 0012), 2026-12-07:** read "Enterprise" (as edition) as "Enterprise Edition"; the profile-based design is replaced after ADR 0012.
+
 ## Decision
 
 Saleor's database migrations run as an ArgoCD **PreSync hook Job** with `hook-weight: "-1"` and `hook-delete-policy: BeforeHookCreation`, so one migrator pod runs before the API or workers start and the hook is replaced cleanly on re-sync. The migration Job's command is `python manage.py migrate --check` first (fast path — exits 0 if nothing to do), then `migrate` only when the check fails.
