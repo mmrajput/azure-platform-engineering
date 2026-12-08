@@ -25,7 +25,7 @@ These are decided and apply to every session. One or two lines each; the detail 
 3. **Only Base Edition here:** Only Base Edition modules and stacks exist in this repository. Enterprise Edition components live as documentation under `docs/architecture/enterprise-components.md` and as seam tests inside Base Edition modules; they are built per customer requirement. Every resource carries `edition = base`. The guards table is in [`docs/architecture/06-deployment-control.md`](docs/architecture/06-deployment-control.md).
 4. **Decisions are the engineer's:** draft each architecture change as an ADR in `docs/adr/` with status `Proposed`, context, options and a recommendation. Never mark one `Accepted`. See [`docs/adr/`](docs/adr/).
 5. **One fact in one place:** design in `docs/architecture/`, decisions in `docs/adr/`, review findings in `docs/review/`. Link between files instead of copying text.
-6. **Ongoing review work:** the triage file [`docs/review/2026-12-azure-sa-triage.md`](docs/review/2026-12-azure-sa-triage.md) is the source and the progress record (its `Outcome` column). Continue from the first accepted finding without an outcome.
+6. **Review record:** the SA review is closed. The permanent record is [`docs/review/2026-12-azure-sa-triage.md`](docs/review/2026-12-azure-sa-triage.md); SA-02 spike deferred to phase 1.
 7. **ADR discipline:** Accepted ADRs change only by a dated `Revised` line for wording; a changed decision gets a new ADR.
 
 Keep this file short. Domain rules live in `.claude/rules/`, loaded only when Claude touches matching files. A long `CLAUDE.md` gets ignored.
