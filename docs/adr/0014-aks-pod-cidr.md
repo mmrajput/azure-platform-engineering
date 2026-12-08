@@ -1,6 +1,7 @@
 # ADR 0014 — AKS pod CIDR
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Decided by:** Mahmood Rajput, 2026-12-08
 - **Applies to:** every AKS cluster — dev, prod, management. Creation-time-fixed; changing requires a cluster rebuild.
 - **Requirement IDs:** FR-11 (hybrid connectivity), NFR-04 (load targets), CON-01 (Azure-only).
 

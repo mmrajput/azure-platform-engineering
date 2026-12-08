@@ -1,6 +1,7 @@
 # ADR 0013 — Primary Azure region
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Decided by:** Mahmood Rajput, 2026-12-08
 - **Applies to:** every stack — VNet CIDRs, DR pair, service availability, cost, compliance.
 - **Requirement IDs:** NFR-06 (data residency), CON-02 (region constraint), CR-01 (DSGVO), CR-04 (BaFin).
 
