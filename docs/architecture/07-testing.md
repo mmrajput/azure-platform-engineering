@@ -96,9 +96,17 @@ run "no_nat_gateway_when_firewall_handles_egress" {
   }
 }
 
-# Seam test: GatewaySubnet and resolver subnets are reserved in Base Edition.
+# Seam test: all Enterprise Edition subnet reservations exist in Base Edition.
 run "reserved_subnets_exist" {
   command = plan
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "AzureFirewallSubnet")
+    error_message = "AzureFirewallSubnet must be reserved in Base Edition (creation-time-fixed, /26 minimum, costs nothing)."
+  }
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "AzureFirewallManagementSubnet")
+    error_message = "AzureFirewallManagementSubnet must be reserved in Base Edition."
+  }
   assert {
     condition     = contains(keys(azurerm_subnet.this), "GatewaySubnet")
     error_message = "GatewaySubnet must be reserved in Base Edition (creation-time-fixed, costs nothing)."
@@ -174,11 +182,21 @@ run "three_zone_values_accepted" {
 - every validation rule has a test that proves it rejects bad input
 - every conditional resource is tested both present and absent
 - **seam tests** — each Base Edition module ships tests for every seam an Enterprise Edition component needs:
-  - subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`)
+  - subnet reservations (`AzureFirewallSubnet`, `AzureFirewallManagementSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`)
   - `outbound_type` and `firewall_private_ip` inputs (Base Edition and Enterprise Edition values)
   - `origin_lock` inputs on the edge module (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default
   - `ddos_protection_plan_id` input
+  - `flow_log` input (null and non-null)
+  - `cmk_key_id` / `disk_encryption_set_id` inputs (null and non-null) on PostgreSQL, Storage and AKS modules
+  - `georeplications = []` input on ACR module
   - per-environment `subscription_id`, `state_account` and `state_container` variables
+- **Edition-tag rule for seam tests (SA-37):** when a seam test passes Enterprise Edition variable values (e.g. `outbound_type = "userDefinedRouting"`, `zones = [1,2,3]`, `cmk_key_id = "<id>"`), it must still assert that every resource the module creates carries `edition = "base"`. The module IS a Base Edition module regardless of which settings are passed; the Conftest `edition.rego` rule (Guard 3 of ADR 0001) must pass under both configurations. Add this assertion to every seam test run that uses Enterprise Edition values:
+  ```hcl
+  assert {
+    condition     = alltrue([for r in values(azurerm_resource_group.this) : r.tags["edition"] == "base"])
+    error_message = "All resources must carry edition = base in a Base Edition module, even with Enterprise Edition variable values."
+  }
+  ```
 - **upgrade-value tests** — each module is tested with its Base Edition values **and** with its Enterprise Edition values (e.g. `zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgrade path is proven at plan time without any Enterprise Edition module
 - computed names and tags are asserted
 
@@ -257,6 +275,18 @@ deny contains msg if {
 ```
 
 Each rule has a `conftest verify` test with sample plans in `policy/testdata/`, including one where the block a rule reads is missing entirely, so a rule that silently never fires is caught.
+
+**Two-configuration testdata requirement (SA-42):** `policy/testdata/` must include plan fixtures for both configurations, for every `require-*` rule:
+
+| Fixture file | Configuration | Expected Conftest result |
+| --- | --- | --- |
+| `policy/testdata/base_plan.json` | Base Edition values (`ha_mode = null`, `zones = [1]`, `sku = "B_Standard_B1ms"`) | **No violation** — `require-*` rules are in Audit effect; Conftest produces no `deny` message |
+| `policy/testdata/enterprise_valued_plan.json` | Enterprise Edition variable values in a Base Edition module (`ha_mode = "ZoneRedundant"`, `zones = [1,2,3]`, `sku = "GP_Standard_D2ds_v5"`) | **No violation from `edition.rego`** — all resources still carry `edition = base`; the `require-*` rules pass because the requirements ARE met; Conftest produces no `deny` message |
+| `policy/testdata/noncompliant_plan.json` | Enterprise Edition values but missing a required setting (e.g. `ha_mode = "ZoneRedundant"` demanded by policy but server configured with `ha_mode = null`) | **Violation expected** — `conftest verify` asserts this fixture produces a `deny` from `policy/postgres.rego` |
+
+The `noncompliant_plan.json` fixture proves the rule fires when the requirement is not met; the `enterprise_valued_plan.json` fixture proves it does not false-positive when the requirement IS met; the `base_plan.json` fixture proves the Audit-mode Base Edition path produces no noise.
+
+Add a `conftest verify` run for each fixture to `policy/tests/` and reference all three in the CI policy-check step.
 
 The same rule is checked at three points, each earlier and cheaper than the next:
 

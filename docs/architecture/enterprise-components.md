@@ -132,6 +132,47 @@ terraform/
 
 ---
 
+## VNet Flow Logs with Traffic Analytics (hub)
+
+**Requirement trigger:** a network audit or security policy requires visibility into accepted and denied traffic flows across all VNets, with anomaly detection via Traffic Analytics.
+
+**Tree location:**
+```
+terraform/
+  modules/network/   # flow_log variable added to existing module; no separate module needed
+```
+
+**Module interface (seam already in `modules/network`):**
+
+| Input | Base Edition value | Enterprise Edition value |
+| --- | --- | --- |
+| `flow_log` | `null` | `{ workspace_id = <log analytics resource ID>, storage_account_id = <storage resource ID>, enabled = true, retention_days = 30 }` |
+
+**Plug-in effects:**
+
+- An `azurerm_network_watcher_flow_log` resource is created for each VNet's NSG when `flow_log` is non-null. No VNet or NSG rebuild required.
+- Traffic Analytics processes raw flow logs via the existing Log Analytics workspace in `rg-hub-monitoring`.
+
+**`env.hcl` changes:**
+```hcl
+settings = {
+  network = {
+    flow_log = {
+      workspace_id       = dependency.monitoring.outputs.log_analytics_workspace_id
+      storage_account_id = dependency.monitoring.outputs.diagnostics_storage_account_id
+      enabled            = true
+      retention_days     = 30
+    }
+  }
+}
+```
+
+**Cost (West Europe, pay-as-you-go):** ~€0.07/GB of flow log data processed by Traffic Analytics; storage for raw logs at Blob LRS rates. At Base Edition traffic volumes, typically <€5/month. See [Cost Estimate](14-cost-estimate.md).
+
+**Seam tests:** `terraform/modules/network/tests/seam_flow_log.tftest.hcl` — plan with non-null `flow_log`; asserts `azurerm_network_watcher_flow_log` resources are created for each NSG. Written in phase 1b with the network module.
+
+---
+
 ## DDoS Network Protection (subscription)
 
 **Requirement trigger:** a customer's compliance framework requires DDoS Network Protection on all public IP addresses, or the platform hosts high-value public endpoints that justify the cost.
@@ -368,6 +409,44 @@ settings = {
 
 ---
 
+## Persistent Management Cluster (hub)
+
+**Requirement trigger:** an on-call team needs ArgoCD, Prometheus, Loki and Tempo dashboards that survive session end, or an enterprise customer's SLA requires a GitOps controller that is always available.
+
+**Relationship to ADR 0011:** [ADR 0011](../adr/0011-hub-rebuilt-per-session.md) locks the management cluster to session-scoped teardown for the Base Edition sandbox (cost reason: ~€0.15/hour node, ~€0.70+/hour at Standard tier with three zones; ~€290+/month persistent). This component overrides that decision for a paying Enterprise Edition customer whose uptime SLA requires it.
+
+**Tree location:**
+
+Move the management cluster stack from session-scoped to persistent:
+```
+terraform/
+  _global/mgmt-cluster/   # moved from hub/03-mgmt-cluster
+```
+
+**Plug-in effects:**
+
+- `prevent_destroy = true` is set on the management cluster stack in `_global/mgmt-cluster/terragrunt.hcl`. The cluster survives `down.sh`; `scripts/check-units.sh` already enforces this.
+- The hub runner retains its path to the private AKS API between sessions; ArgoCD continues to reconcile application state.
+- Private DNS zone links for the management cluster API remain because `_global/foundation` owns the zone.
+- Existing spoke clusters managed by this ArgoCD instance remain managed without a re-registration step.
+
+**`env.hcl` changes (hub):**
+
+No `env.hcl` stacks change is needed. The management cluster leaves the session-scoped `hub/` tree and enters `_global/`. The `up.sh` script skips any stack already in `_global/` (it is persistent by definition).
+
+**Cost (West Europe, pay-as-you-go, 24/7):**
+
+| SKU | Cost |
+| --- | --- |
+| Standard tier, 1 node (`Standard_D2ds_v5`), single zone (Base Edition-like sizing) | ~€0.11/hour node + ~€0.10/hour SLA uplift ≈ €155/month |
+| Standard tier, 3 nodes (`Standard_D2ds_v5`), three zones (Enterprise Edition prod sizing) | ~€0.33/hour nodes + ~€0.10/hour SLA uplift ≈ €310/month |
+
+This cost is in addition to the persistent `_global` layer cost; it does not replace the session-based compute.
+
+**Seam tests:** no new seam test required — the management cluster module is unchanged; only the Terragrunt stack location moves. The delivery plan acceptance criterion for the phase that enables this component is that `scripts/check-units.sh` enforces `prevent_destroy` on `_global/mgmt-cluster`.
+
+---
+
 ## Azure Managed Grafana (hub)
 
 **Requirement trigger:** on-call engineers need dashboards that survive the failure of the AKS cluster they monitor, or a compliance policy requires dashboards served from a managed service outside the cluster.
@@ -498,9 +577,23 @@ When a component requires a separate subscription (QA, DR region, data spoke):
 3. Add `ARM_SUBSCRIPTION_ID_<ENV>` and `ARM_STATE_ACCOUNT_<ENV>` to the GitHub Actions environment secrets for the new environment.
 4. Update `terraform/live/<env>/env.hcl` with `state_account` and `state_container` from the new variables.
 5. Apply `_global/foundation` to create the new resource groups and OIDC identity in the new subscription.
-6. Continue with the component's normal stack applies.
+6. **Grant cross-subscription RBAC role assignments** (see table below) — these cannot be created by the new environment's pipeline identity itself because it has no rights in the hub subscription yet. Apply them from the hub identity or the engineer's break-glass account.
+7. Continue with the component's normal stack applies.
 
 The root `root.hcl` already reads `local.env.state_account` and `local.env.state_container`, so no changes to `root.hcl` are needed. The move is entirely in `env.hcl` values and GitHub Actions secrets.
+
+#### Cross-subscription RBAC role assignments (step 6)
+
+Each new environment's pipeline identity (`id-oidc-<env>`) needs the following roles in the hub subscription before its first stack apply can succeed. These assignments live in `_global/foundation` as `azurerm_role_assignment` resources scoped to the hub subscription resources.
+
+| Role | Scope (hub subscription) | Why needed | Applied by |
+| --- | --- | --- | --- |
+| **Private DNS Zone Contributor** | Each `privatelink.*` zone in `rg-hub-network` | AKS cluster creation registers its private API endpoint in the hub-owned DNS zone; the cluster identity needs write access to that zone before the cluster is created | Hub pipeline identity (`id-oidc-hub`) or engineer break-glass |
+| **Network Contributor** | Hub VNet (`vnet-hub`) | Spoke peering and VNet links for private DNS zones are created by the spoke pipeline identity but target hub resources | Hub pipeline identity or engineer break-glass |
+| **Storage Blob Data Contributor** | Terraform state account (`sttfstateplatform`) in `rg-hub-state` | In a single-state-account layout the new environment reads and writes its state container in the hub account | Hub pipeline identity or engineer break-glass |
+| **AcrPull** | ACR in `rg-hub-acr` | The new environment's AKS cluster pulls images from the hub ACR; the cluster's kubelet identity needs pull rights | Hub pipeline identity or engineer break-glass |
+
+These assignments are idempotent: they can be applied before the new environment's subscription exists by targeting the hub subscription's resource IDs directly. Add them to `_global/foundation/main.tf` as conditional `azurerm_role_assignment` resources, one block per environment, so they are part of the normal `_global/foundation` apply.
 
 ---
 
@@ -559,11 +652,14 @@ Every architectural choice that is fixed at resource creation time, or whose cha
 | Network module `outbound_type` and `firewall_private_ip` | Variables present; `firewall_private_ip = null`; `outbound_type = "userAssignedNATGateway"` | Firewall stack sets `firewall_private_ip`; `outbound_type = "userDefinedRouting"` | in place (variable change + `az aks update --outbound-type`; connection downtime and new egress IP expected) | ✅ (seam) | corrected: 2026-12-07 — `outbound_type` change is supported in-place on BYO VNet clusters. | https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype |
 | Network module `ddos_protection_plan_id` | Variable present; `null` default | DDoS stack sets it | in place (plan association) | ✅ (seam) | verified: 2026-12-07 — a DDoS protection plan can be associated with or dissociated from an existing VNet without recreating it. | |
 | Edge module `origin_lock` (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG) | Variable present; empty default | Front Door stack sets it | in place (ACL + NSG update) | ✅ (seam) | verified: 2026-12-07 — NSG rules and Application Gateway routing rules can be added or updated in-place. | |
+| PostgreSQL module `cmk_key_id` | `null` (platform-managed keys) | Customer-managed key ID from Key Vault | in place for Storage and PostgreSQL (CMK can be enabled on an existing server/account); 🚩 rebuild for AKS node pools (disk encryption set ID is set at node pool creation — adding CMK to existing pools requires a node pool recreate) | ✅ (seam — variable present, `null` default costs nothing) | settled (ADR 0001 §4 and §6, 2026-12-08) — Base Edition picks `null` because CMK requires a Key Vault key and an access policy setup that costs engineering time and adds key-rotation toil with no cost saving at sandbox scale. The seam ensures the upgrade path exists. | |
+| Storage module `cmk_key_id` | `null` (platform-managed keys) | Customer-managed key ID from Key Vault | in place | ✅ (seam) | settled 2026-12-08 — same reasoning as PostgreSQL above. | |
+| AKS module `disk_encryption_set_id` | `null` (platform-managed disk encryption) | Disk encryption set resource ID from CMK module | 🚩 rebuild (node pool recreate — disk encryption set ID is set at node pool creation and cannot be changed in-place) | 🚩 no (node pool rebuild). **Fix:** provision CMK disk encryption set before the first cluster build; pass `disk_encryption_set_id` from day one when the customer requires CMK on AKS. | settled 2026-12-08 — node pool must be recreated to change disk encryption settings. CMK on AKS requires planning before cluster creation. | https://learn.microsoft.com/en-us/azure/aks/azure-disk-customer-managed-keys |
 
 ### Supporting components
 
 | Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | Entra licence tier | Entra Free with security defaults (fallback path per [11-security.md](11-security.md)) | Entra P2 with PIM, Conditional Access | migration (tenant-level change; affects every subscription) | ✅ (fallback documented) | settled (reasoning): upgrading Entra from Free to P2 is a tenant-level licence assignment with no data migration or resource rebuild. | |
-| ACR tier | Premium, session-scoped (per ADR 0006), `ghcr.io` as persistent upstream | Premium, persistent, geo-replicated | in place (replication add) | ✅ | verified: 2026-12-07 — geo-replication can be added to an existing Premium registry at any time. | https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus |
+| ACR tier and geo-replication | Premium tier; `georeplications = []` (empty list, no replicas); `ghcr.io` as persistent upstream (ADR 0006) | Premium, persistent, geo-replicated — `georeplications = [{ location = "northeurope", zone_redundancy_enabled = true }]` | in place (replication add; each replica is an independent resource) | ✅ — module must expose `georeplications = []` as a variable with an empty-list default; a non-empty value adds replicas without recreating the registry. **Seam test:** `terraform/modules/acr/tests/seam_georeplications.tftest.hcl` — plan with one replica in `northeurope`; asserts the replication resource is planned and the registry is not recreated. Written in phase 3. | verified: 2026-12-07 — geo-replication can be added to an existing Premium registry at any time. | https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus |
 | Key Vault placement | `_global/foundation` persistent, one per env, 90-day soft delete + purge protection (per ADR 0003) | Same, per environment subscription | in place (per-sub replication at bootstrap) | ✅ | verified: 2026-12-07 — soft delete and purge protection can be enabled on existing Key Vaults; per-subscription Key Vaults are created by the bootstrap stack. | |
