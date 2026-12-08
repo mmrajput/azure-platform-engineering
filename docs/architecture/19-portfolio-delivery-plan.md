@@ -1,6 +1,6 @@
-# Portfolio Delivery Plan
+# Delivery Plan
 
-Ship the project in small, finished phases, and present each one so a hiring manager understands it in two minutes.
+Ship the project in small, finished phases, and document each one before moving to the next.
 
 ## Deliver in phases
 
@@ -37,6 +37,5 @@ The repository front page answers three questions within two minutes: what is it
 | Postmortem | One realistic incident from a game-day, written blameless with action items |
 | Workflow proof | Screenshots of the Azure DevOps board and linked pull requests (AI-assisted, human-decided) |
 | Cost page | Cost per session, what the whole build cost, what each Enterprise Edition component would add for a customer, and how cost is controlled |
-| Portfolio site | One project page on mmrajput.github.io linking repo, video and docs |
 
 All content is original; no client systems, names, IPs or documents are used.

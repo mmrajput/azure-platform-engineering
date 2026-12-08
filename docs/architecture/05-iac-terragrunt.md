@@ -151,7 +151,7 @@ inputs = {
     env         = local.env.env
     edition     = local.env.edition   # Conftest and Azure Policy read this tag (see 06-deployment-control.md)
     owner       = "platform"
-    cost-center = "portfolio"
+    cost-center = "platform"
   }
 }
 ```
@@ -248,4 +248,4 @@ Modules start as local paths so they can change quickly while a phase is built. 
 - Mock outputs make a plan possible, not meaningful. A plan that used mocks says nothing about the real upstream values, so CI marks it as such, and an apply never uses mocks.
 - Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, three global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
 
-**Why this design:** "Why Terragrunt and not plain Terraform or workspaces?" Splitting the hub keeps each apply short and limits the blast radius, but in plain Terraform that split means copied backend blocks, `terraform_remote_state` with hardcoded keys, and an apply order kept in shell scripts. Terragrunt writes the backend once, turns cross-stack reads into explicit dependencies, and computes the order. Workspaces were rejected because they share one backend configuration and one code path, which suits identical copies but not environments that differ in SKUs, zones and which stacks exist at all.
+**Why this design:** Splitting the hub keeps each apply short and limits the blast radius, but in plain Terraform that split means copied backend blocks, `terraform_remote_state` with hardcoded keys, and an apply order kept in shell scripts. Terragrunt writes the backend once, turns cross-stack reads into explicit dependencies, and computes the order. Workspaces were rejected because they share one backend configuration and one code path, which suits identical copies but not environments that differ in SKUs, zones and which stacks exist at all.

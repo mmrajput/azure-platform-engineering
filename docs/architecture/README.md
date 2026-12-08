@@ -2,9 +2,9 @@
 
 A production-style Azure platform on AKS, built by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
 
-**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Delivery Plan](19-portfolio-delivery-plan.md).
 
-To understand the project in two minutes, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how Base Edition runs on a personal budget and what each Enterprise Edition component adds to cost.
+To understand the project, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how Base Edition costs are managed and what each Enterprise Edition component adds.
 
 ## Status
 
@@ -17,12 +17,6 @@ To understand the project in two minutes, read the [Overview](01-overview.md) fo
 | Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise Edition component: documented, built per customer requirement |
 
 The platform is created from code at the start of each working session and destroyed at the end. Base Edition costs about €1.27 per hour (€1.62 with Bastion and Defender on), roughly €13 per 10-hour session. Left running 24/7 it would cost about €930–1,180 a month; built and shown on demand, the whole project is estimated at €240–475 against a €500 limit (prices from the Azure Pricing Calculator, 26 November 2026; details in the [Cost Estimate](14-cost-estimate.md)). Only a small persistent layer stays: the Terraform state, resource groups, identities, policy, budgets and one capped Log Analytics workspace.
-
-## Interactive portfolio page
-
-The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/projects/azure-platform-engineering](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/) (source in the [`mmrajput/project-portfolio`](https://github.com/mmrajput/project-portfolio/tree/main/projects/azure-platform-engineering) repository). The page has seven tabs: **Architecture** (full landing-zone map with Base Edition and Enterprise Edition views, phase filter, and a detail panel per component), **Infrastructure & GitOps**, **Delivery Workflow**, **Developer Experience**, **Security**, **Observability** and **Resilience**. The architecture map is interactive — click a component for rationale, rejected alternatives and the monthly cost with its price source.
-
-**Cross-repo link check.** The portfolio page is a single point of failure for anyone finding the project through the portfolio site — a renamed repository or a deleted project folder on the portfolio side silently breaks every inbound link. A CI check in this repository (`.github/workflows/portfolio-link-check.yaml`, scheduled daily plus on `main` push) runs `curl --head --fail https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/` and fails the workflow on anything other than HTTP 200, so a drift is caught in this repo's Actions tab rather than through a cold recruiter click.
 
 ## Files
 
@@ -76,7 +70,7 @@ The interactive walkthrough lives at [mmrajput.github.io/project-portfolio/proje
 | File | What it covers | Read when |
 | --- | --- | --- |
 | [18-claude-code-setup.md](18-claude-code-setup.md) | Working agreement, `CLAUDE.md`, path rules, MCP, Claude's identity, permissions, hooks, commands, review agents | Changing the Claude Code setup itself |
-| [19-portfolio-delivery-plan.md](19-portfolio-delivery-plan.md) | Phases and releases, what makes the repository skimmable | Closing a phase, writing a walkthrough, release notes |
+| [19-portfolio-delivery-plan.md](19-portfolio-delivery-plan.md) | Phases and releases, what each release contains | Closing a phase, writing a walkthrough, release notes |
 | [20-kickoff-prompt.md](20-kickoff-prompt.md) | The prompt that starts the build, with the full condensed rule set | Pasted once at the start; read again only to check a convention |
 
 ## What to read per phase
@@ -104,5 +98,4 @@ Read this index first, then only the files listed for the current phase or task 
 - Keep each file under about 300 lines. When a file grows past that, split it, as was done for 05 and 06.
 - Link between files with relative links, e.g. `[Testing](07-testing.md)`, never by copying content. One fact lives in one place.
 - Decisions made during the build go into `docs/adr/`, not into these files. Update a file here only when the design itself changes, and only after the engineer has decided the change.
-- The portfolio page (`mmrajput/project-portfolio/projects/azure-platform-engineering/index.html`) carries its data in arrays at the bottom of the file (components, phases, steps). When 01, 10, 09, 19, 14, 08 or 15 changes a component, a phase or a price, update those arrays in the portfolio repo in the same PR cycle.
 - Do not import these files into `CLAUDE.md` with `@`: imported files load into every session, which is the cost this split avoids.

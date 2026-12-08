@@ -70,4 +70,4 @@ When the Azure Managed Redis Enterprise Edition component is added, Redis follow
 
 A workload needing MySQL, Azure SQL or Cosmos DB gets a new module following that contract. Clusters, networking, ingress, GitOps, policy, observability and the delivery pipeline do not change. Supporting a second engine is a module, not a platform migration.
 
-This is the interview question the section exists to answer: a team arrives with a Java service backed by MySQL, so what has to change? One Helm release and one Terraform module.
+This is the design question the section exists to answer: a team arrives with a Java service backed by MySQL, so what has to change? One Helm release and one Terraform module.

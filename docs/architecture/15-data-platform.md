@@ -14,7 +14,7 @@ Start with the simplest option that meets the requirement.
 | 2. **Fabric with mirroring (this design)** | A near-real-time copy in OneLake, modelled for reporting | Several sources to join, history and snapshots, analysts who need SQL or notebooks, or reports that would load the replica too much |
 | 3. Full lakehouse (Iceberg, Trino, Spark on AKS) | Self-run open table formats and query engines | Multi-cloud or open-format requirements, or data volumes and teams large enough to staff it. Over-engineered for this shop |
 
-Option 1 is the default answer in an interview. Option 2 is documented here because it is the Azure-native step up and shows how the platform's network, identity and governance extend to data.
+Option 1 covers most cases. Option 2 is documented here because it is the Azure-native step up and shows how the platform's network, identity and governance extend to data.
 
 ## Architecture
 
@@ -156,7 +156,7 @@ Nothing here is built; it is an Enterprise Edition component like everything els
 - **A Fabric trial capacity:** free for 60 days.
 - **One session with the dev PostgreSQL server switched to General Purpose:** Burstable cannot be mirrored.
 
-**Why this design:** "How would you add analytics without slowing down the shop?" Analytics never queries the production database. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
+**Why this design:** Analytics must never query the production database directly. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
 
 **Sources (checked 26 November 2026):**
 

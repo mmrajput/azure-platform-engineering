@@ -7,7 +7,7 @@
 | Variables | Every `env.hcl` declares `subscription_id`, `state_account` and `state_container` from per-environment variables (`ARM_SUBSCRIPTION_ID_HUB`, `ARM_SUBSCRIPTION_ID_DEV`, `ARM_SUBSCRIPTION_ID_PROD`; `ARM_STATE_ACCOUNT_HUB`, etc.). In Base Edition every `ARM_SUBSCRIPTION_ID_*` holds the same ID. | Same variables, different values per environment. The move is a values change, not a code change. |
 | Bootstrap | `docs/architecture/bootstrap.md` covers the single Base Edition state account and containers. | Enterprise Edition playbook adds one `terraform/bootstrap/<env>/` per subscription and a state-container move step. See [Enterprise Components](enterprise-components.md). |
 
-**Why one subscription in Base Edition:** Base Edition is a personal portfolio project on a single Azure account. Five subscriptions would add cost and setup time without changing what the architecture demonstrates. The layout is documented and ready for Enterprise Edition, but it is not deployed here.
+**Why one subscription in Base Edition:** Base Edition runs in a single sandbox subscription. Five subscriptions would add cost and setup time without changing what the architecture demonstrates. The layout is documented and ready for Enterprise Edition, but it is not deployed here.
 
 **Why the layout is already Enterprise Edition-compatible:** the per-environment variable design means moving an environment to its own subscription changes the values in its `env.hcl`, never the code or workflows. Terragrunt composes the backend config and provider config from those variables; no stack reads a hardcoded subscription ID.
 

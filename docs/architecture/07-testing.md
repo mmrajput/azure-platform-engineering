@@ -50,7 +50,7 @@ variables {
     agc  = { cidr = "10.0.21.0/24" }
   }
   outbound_type = "userAssignedNATGateway"
-  tags = { env = "dev", edition = "base", owner = "platform", cost-center = "portfolio" }
+  tags = { env = "dev", edition = "base", owner = "platform", cost-center = "platform" }
 }
 
 run "every_subnet_has_an_nsg" {
@@ -297,4 +297,4 @@ A failing smoke test fails the workflow and raises an alert. It does not roll ba
 
 Test our own logic, not the provider's. A test that `azurerm_resource_group` sets the name it was given only proves the provider works. Good tests cover what can actually go wrong in our code: computed names, `for_each` and `count` logic, conditional resources, Base Edition values and Enterprise Edition seam inputs and validation rules. One test file per module with a handful of runs is enough.
 
-**Why this design:** "How do you test infrastructure code?" In layers, cheapest first. Module logic is tested with `terraform test` against a mock provider on every PR, with no Azure cost. Each Base Edition module includes seam tests (proving Enterprise Edition component interfaces are valid) and upgrade-value tests (proving the module works with Enterprise Edition settings like `zones = [1,2,3]`), so the "no redesign" claim is proven by running tests, not by description. The composed plan for each environment is checked with Conftest against the same rules Azure Policy enforces, so a non-compliant change fails the PR instead of the apply. Real Azure integration tests run only when a module version is tagged, in a throwaway resource group. After every apply, smoke tests confirm the platform actually works, and a drift plan runs before every teardown.
+**Why this design:** Testing runs in layers, cheapest first. Module logic is tested with `terraform test` against a mock provider on every PR, with no Azure cost. Each Base Edition module includes seam tests (proving Enterprise Edition component interfaces are valid) and upgrade-value tests (proving the module works with Enterprise Edition settings like `zones = [1,2,3]`), so the "no redesign" claim is proven by running tests, not by description. The composed plan for each environment is checked with Conftest against the same rules Azure Policy enforces, so a non-compliant change fails the PR instead of the apply. Real Azure integration tests run only when a module version is tagged, in a throwaway resource group. After every apply, smoke tests confirm the platform actually works, and a drift plan runs before every teardown.

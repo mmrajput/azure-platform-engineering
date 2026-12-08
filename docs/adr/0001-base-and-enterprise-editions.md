@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-07
-- **Applies to:** every layer — governance, network, IaC layout, deployment control, testing, workload contract, security, observability, storage/DR, cost, portfolio delivery plan, bootstrap, enterprise rollout.
+- **Applies to:** every layer — governance, network, IaC layout, deployment control, testing, workload contract, security, observability, storage/DR, cost, delivery plan, bootstrap, enterprise rollout.
 
 Revised 2026-12-07.
 

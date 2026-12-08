@@ -14,7 +14,7 @@ Claude Code works inside guardrails committed to the repo: `CLAUDE.md` for rules
 
 ## Working agreement
 
-Claude Code acts as a senior engineer who proposes; the engineer decides architecture and merges. Every ADR in the repository is decided and signed by the engineer, because those are the decisions an interviewer will ask about.
+Claude Code acts as a senior engineer who proposes; the engineer decides architecture and merges. Every ADR in the repository is decided and signed by the engineer, because those are the design decisions a customer or stakeholder will want to understand.
 
 | Claude decides, and notes in the PR description | Claude drafts as an ADR with options, the engineer decides |
 | --- | --- |
@@ -26,7 +26,7 @@ Claude Code acts as a senior engineer who proposes; the engineer decides archite
 
 An ADR draft states the context, the options, the trade-offs and Claude's recommendation, and ends with `Decided by: <engineer>` left blank. The engineer fills it in, edits what they disagree with, and only then does the implementing PR open. That record is written while the reasoning is fresh, and it is the engineer's own.
 
-At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs/walkthrough/`: what was built, the decisions behind it, and the questions an interviewer is likely to ask. Read that rather than the diff.
+At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs/walkthrough/`: what was built, the decisions behind it, and the design questions a stakeholder is likely to ask. Read that rather than the diff.
 
 ## CLAUDE.md
 
@@ -154,7 +154,7 @@ Any change to the permissions file is called out in the PR description with the 
 | Name | What it does |
 | --- | --- |
 | `/plan-phase <n>` | Reads `docs/architecture/README.md` and the files it lists for phase \<n>, drafts ADRs for the open questions, and creates epics, features and stories via Azure DevOps MCP once the engineer has decided them |
-| `/walkthrough <n>` | Writes docs/walkthrough/phase-\<n>.md: what was built, why each decision was made, what was rejected, and the three questions an interviewer would ask about it |
+| `/walkthrough <n>` | Writes docs/walkthrough/phase-\<n>.md: what was built, why each decision was made, what was rejected, and three key design questions about it |
 | `/pick-ticket` | Takes the top story, sets it to Doing, creates the branch and writes a short plan |
 | `/review` | Runs the three review agents on the diff and summarises their findings |
 | `terraform-reviewer` | Naming, tags, pinned versions, private endpoints, no public IPs; module tests meet the definition of done |

@@ -16,7 +16,7 @@ Against that, rebuild-per-session costs session start time: `up.sh all` takes ab
 
 Short summary: *"Only `_global` and the Key Vaults persist. The hub, every spoke and the management cluster come up from code at the start of a session and go away at the end. The 30–40 minute `up.sh` start is the real cost; the €500 project budget is the reason."*
 
-The two rejected alternatives — a persistent hub (burns ~€290/month on meters that are not demo'd) and a persistent management cluster only (keeps the slowest 10–15 minutes, still costs ~€0.15/hour of node, still rebuilds the hub VNet every session so the Private Link PEs need recreating anyway) — both lose cost to no-one's benefit on a single-engineer portfolio.
+The two rejected alternatives — a persistent hub (burns ~€290/month on meters that are not demo'd) and a persistent management cluster only (keeps the slowest 10–15 minutes, still costs ~€0.15/hour of node, still rebuilds the hub VNet every session so the Private Link PEs need recreating anyway) — both lose cost to no-one's benefit on a single-engineer sandbox.
 
 ## Consequences
 

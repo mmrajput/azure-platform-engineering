@@ -61,7 +61,7 @@ Normal sessions after phase 2 do not pay this wait. See [`bootstrap.md`](bootstr
 
 ## Must-have components
 
-| Component | What gets built | Interview question it answers |
+| Component | What gets built | Why it's here |
 | --- | --- | --- |
 | Management groups and Azure Policy | The hierarchy above, policy initiatives per level, exemptions with expiry, compliance view in the portal; all in `_global/governance` | "How do you stop teams from creating public resources?" |
 | Governance as Terraform | The same toolchain, tests and Conftest checks as the rest of the platform; CI plans it with a read-only identity, the engineer applies it. An ADR records why Terraform and not Bicep here, and when Bicep or Azure Verified Modules for Bicep would be the better choice (an Azure-only team, day-zero support for new resource types) | "Terraform or Bicep: when do you use which?" |

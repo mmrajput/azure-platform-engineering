@@ -16,6 +16,10 @@ A production-style Azure platform on AKS, built by one engineer with Terraform, 
 
 The platform is created from code at the start of each working session and destroyed at the end. Base Edition costs about €1.27 per hour (€1.62 with Bastion and Defender on), roughly €13 per 10-hour session. This repository also documents every Enterprise Edition component a customer may need. Only a small persistent layer stays between sessions: the Terraform state, resource groups, identities, policy, budgets and one capped Log Analytics workspace.
 
+## About this project
+
+This repository is a reference implementation of the platform, built and maintained by one engineer. Base Edition is built end to end in a sandbox subscription with a €500 budget; Enterprise Edition components are documented and built per customer requirement. For the edition model and what "no redesign" means in practice, see [ADR 0001](docs/adr/0001-base-and-enterprise-editions.md). For the delivery scope — what is built continuously versus documented and recorded — see [ADR 0010](docs/adr/0010-delivery-scope.md).
+
 ## Repository layout
 
 ```
@@ -31,12 +35,9 @@ gitops/           ArgoCD app of apps and per-cluster manifests
   workflows/      GitHub Actions CI and apply workflows
 ```
 
-The interactive architecture and delivery diagram lives on the [portfolio page](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/), not in this repository.
-
 ## Where to start
 
 - **Architecture overview:** [`docs/architecture/README.md`](docs/architecture/README.md) — file index, phase table, and what to read per task
-- **Interactive portfolio page:** [mmrajput.github.io/project-portfolio/projects/azure-platform-engineering](https://mmrajput.github.io/project-portfolio/projects/azure-platform-engineering/) — Architecture map, Infrastructure & GitOps, Delivery Workflow, Developer Experience, Security, Observability and Resilience tabs; source at [`mmrajput/project-portfolio`](https://github.com/mmrajput/project-portfolio/tree/main/projects/azure-platform-engineering)
 - **Cost estimate:** [`docs/architecture/14-cost-estimate.md`](docs/architecture/14-cost-estimate.md)
 - **Delivery plan:** [`docs/architecture/19-portfolio-delivery-plan.md`](docs/architecture/19-portfolio-delivery-plan.md)
 

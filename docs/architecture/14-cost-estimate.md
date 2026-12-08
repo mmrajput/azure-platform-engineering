@@ -7,7 +7,7 @@ Only Base Edition components are deployed (see the catalog in [Overview](01-over
 - Base Edition prices come from the Azure Pricing Calculator on 26 November 2026: West Europe, pay-as-you-go, EUR (the calculator used 1 USD = €0.90). The one exception is spot, which the calculator cannot price; its rate is from Microsoft's Retail Prices API (Linux D2as v5 Spot, €0.0190 per hour, which can change). Prices are list prices, not quotes. The calculator suggested Sweden Central as cheaper than West Europe; that was not checked here (region choice is in [Storage, Backup and DR](13-storage-backup-dr.md)).
 - All environments run in one subscription. Which stacks are deployed per environment is defined in [Deployment Control](06-deployment-control.md).
 - A **session** is 10 billed hours: about 1 to apply, 8 of work, 1 to destroy. Most meters bill per hour, and a partial hour counts as a full hour.
-- A **live session** is a walkthrough of the running platform for a hiring manager or customer; it runs inside a normal working session.
+- A **live session** is a walkthrough of the running platform for stakeholders; it runs inside a normal working session.
 - Azure DevOps (Boards only) and GitHub (free Actions allowance) cost €0. Claude model usage is billed outside Azure and capped on the Claude account.
 
 ## Billing rules for on-demand use
@@ -103,7 +103,7 @@ The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the
 | Base Edition build, 24/7 | €2,780–3,540 |
 | **Base Edition build on demand, as above** | **€240–475** |
 
-Recruiters see the architecture docs, the project page and a recording. A live environment is only needed during a live session.
+Stakeholders see the architecture docs and a recording. A live environment is only needed during a live session.
 
 **Free account credit:** a new free account gives $200 for 30 days and cannot get quota increases. Phases 1–2 deploy almost nothing, so most of the credit will expire unused; that is accepted. Upgrade to Pay-As-You-Go before phase 3 (see [Security](11-security.md)).
 
