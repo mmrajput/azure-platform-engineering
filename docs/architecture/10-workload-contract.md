@@ -22,6 +22,8 @@ The platform requires no particular language, framework, build tool, ORM or appl
 
 **Saleor specifically:** Saleor publishes images but no maintained Helm chart, and there is no application repository in this project. So the platform carries two things for it: the `release-images` workflow, which imports an upstream Saleor tag, scans, signs and attests it like an in-house build, and its own chart in `gitops/workloads/saleor/chart/` (API, Celery worker, Celery beat, dashboard, and the migration Job). Writing that chart is its own epic in phase 4.
 
+**Next.js storefront (pending ADR):** Saleor is headless; a Next.js storefront is the platform's second reference workload, deployed on AKS alongside the Saleor API. It is added in phase 4 once [ADR 0012](../adr/0012-nextjs-storefront.md) is accepted. See ADR 0012 for hosting, supply-chain, runtime configuration, AGC routing, CORS, and caching decisions. The phase-4 smoke test must cover: storefront loads catalogue over HTTPS, adds to cart, reaches checkout (FR-10).
+
 ### Ingress contract for Django behind AGC (Saleor)
 
 Application Gateway for Containers terminates TLS and forwards to the pod over HTTP with the `X-Forwarded-*` headers. A Django app behind that needs four settings right or the dashboard login returns 403 CSRF:
