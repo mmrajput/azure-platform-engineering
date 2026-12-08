@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** L4 (persistent layer, teardown behaviour), L6 (platform services), L11 (threat table)
+- **Applies to:** [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`11-security.md`](../architecture/11-security.md) (secrets catalogue), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (backup vault note)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 
