@@ -13,9 +13,10 @@
 
 ## 1. Purpose and scope
 
-The platform is an application-agnostic, production-style Azure platform for teams shipping containerised
-services. It provides governed infrastructure (AKS, Key Vault, PostgreSQL, ACR, Blob), a GitOps delivery
-path (ArgoCD, GitHub Actions), and the security and observability a production workload requires. It runs
+The platform is an application-agnostic Azure platform, built with production practices (policy-as-code,
+GitOps, private networking, supply-chain security and tested backups) at sandbox scale, for teams shipping
+containerised services. It provides governed infrastructure (AKS, Key Vault, PostgreSQL, ACR, Blob), a
+GitOps delivery path (ArgoCD, GitHub Actions), and the security and observability a workload requires. It runs
 any containerised application without change.
 
 **Base Edition proves** the architecture, the workflows, and the repository structure end to end, on a
@@ -65,7 +66,7 @@ workload is Saleor e-commerce (API + workers + PostgreSQL + Redis) plus a Next.j
 | Auditors | Evidence per control, traceability to requirement, documented gaps | CR-01–CR-07, Section 10 |
 | Operations / on-call | Runbooks, SLO burn-rate alerts, tested restores, low MTTR | FR-07, FR-08, NFR-09, OR-02 |
 | FinOps / Finance | Visible cost per session, workload and environment; no bill surprises | FR-09, NFR-10, CON-03 |
-| Management | Architecture is production-grade, budget is controlled, project has a roadmap | NFR-01, CON-03 |
+| Management | Platform applies real engineering practices (IaC, GitOps, policy-as-code, observability) at sandbox scale; budget is controlled; project has a roadmap | NFR-01, CON-03 |
 | End customers | Fast, available service; personal data handled lawfully | NFR-01, NFR-04, NFR-05, CR-01 |
 
 ---
