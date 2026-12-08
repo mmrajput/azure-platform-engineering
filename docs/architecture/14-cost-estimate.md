@@ -1,6 +1,8 @@
 # Azure Platform Cost Estimate (EUR)
 
-Only Base Edition components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Base Edition (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€240–475 in Azure charges**, inside the €500 hard limit with margin at the bottom of the band and little at the top. The Base Edition left running by mistake would cost about €930–1,180 per month. Each Enterprise Edition component has its own add-on cost documented below; the full set running 24/7 would cost a customer about €5,260–7,500 per month.
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: CON-01, CON-03*
+
+Only Base Edition components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Base Edition (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€240–475 in Azure charges**, inside the €500 hard limit. The Base Edition left running by mistake would cost about €930–1,180 per month. Each Enterprise Edition component has its own add-on cost documented below; the full set running 24/7 would cost a customer about €5,260–7,500 per month.
 
 ## Assumptions
 
@@ -46,11 +48,11 @@ The last rows are why the platform has budget alerts, a `down` workflow that fai
 - An Azure Monitor **log-based alert rule** in `_global/monitoring` queries the Activity Log / ARM every 4 hours for any resource outside the persistent allow-list (`rg-shared-tfstate`, `rg-global-*`, `rg-ci-test`) that has existed for more than 2 hours, and fires on any match. Routes to the same Teams webhook as the security alerts (no SMS; the alert is informational, not urgent). Cost: one log alert rule, about €1.50/month at West Europe list prices (26 November 2026). Alert rules are billed per rule per month, not per fire.
 - A **subscription budget alert** at 50/80/100% of €450 adds a second rail. Budget alerts are free.
 
-Both alerts are notify-only; neither stops spending. The point of the Azure-side rule is that if GitHub Actions is down, the engineer is on holiday, or the workflow is disabled, Azure itself still raises the flag. Budget alerts only notify; they do not stop spending.
+Both alerts are notify-only; neither stops spending. The point of the Azure-side rule is that if GitHub Actions is down, the engineer is on holiday, or the workflow is disabled, Azure itself still raises the flag.
 
 ### Base Edition running 24/7, line by line
 
-This is the reference for the figures above and for the "left running" rows. Each line was entered in the Azure Pricing Calculator, except where noted.
+Each line was entered in the Azure Pricing Calculator, except where noted.
 
 | Line | Per month | What was entered |
 | --- | --- | --- |
@@ -103,13 +105,11 @@ The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the
 | Base Edition build, 24/7 | €2,780–3,540 |
 | **Base Edition build on demand, as above** | **€240–475** |
 
-Stakeholders see the architecture docs and a recording. A live environment is only needed during a live session.
-
 **Free account credit:** a new free account gives $200 for 30 days and cannot get quota increases. Phases 1–2 deploy almost nothing, so most of the credit will expire unused; that is accepted. Upgrade to Pay-As-You-Go before phase 3 (see [Security](11-security.md)).
 
 ## Not priced, watch for
 
-The lines above are everything that is priced; these are the things that could still move the real bill and are deliberately not in the per-hour numbers because they do not meter on the clock:
+These items are not in the hourly figure because they do not meter on the clock:
 
 | Item | Why it is not in the per-hour figure | What to watch |
 | --- | --- | --- |
