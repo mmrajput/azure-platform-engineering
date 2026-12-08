@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-07
-- **Applies to:** every layer — governance, network, IaC layout, deployment control, testing, workload contract, security, observability, storage/DR, cost, delivery plan, bootstrap, enterprise rollout.
+- **Applies to:** every layer — governance, network, IaC layout, deployment control, testing, workload contract, security, observability, storage/DR, cost, delivery plan, bootstrap, enterprise components.
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Short summary
 
@@ -30,7 +31,7 @@ Every stack and every resource carries one of two tag values: `edition = base` o
 
 **Terminology (strict).** In every doc, heading, table and diagram label, write exactly **Base Edition** and **Enterprise Edition**, capitalised, with no short forms. The only lowercase forms are the tag values in code and config (`edition = base`, `edition = enterprise`). "Version" keeps only its existing meanings: release versions (v0.x) and module versions.
 
-*Why: a strict label removes the ambiguity that sent the old model into a global switch.*
+*Why: without this rule, a single global switch would impose a uniform value across all environments.*
 
 ### 2. Base Edition is always deployed
 
@@ -58,8 +59,6 @@ Each environment's `env.hcl` holds both:
 
 - `stacks` — which stacks run in this environment.
 - `settings` — how big and resilient the Base Edition components are.
-
-Each environment's `env.hcl` holds its own `stacks` list and `settings` block; there is no global switch.
 
 *Why: the two knobs are independent, so they live in the same file but in separate blocks.*
 
@@ -133,7 +132,7 @@ The reason: without a customer's specification (region, compliance regime, SLA, 
 
 Consequences:
 
-- No Enterprise Edition modules, stacks, stack folders or test fixtures appear in `terraform/`. `19-portfolio-delivery-plan.md` does not list any Enterprise Edition module work.
+- No Enterprise Edition modules, stacks, stack folders or test fixtures appear in `terraform/`. `19-delivery-plan.md` does not list any Enterprise Edition module work.
 - **The proof of "no redesign" moves into the Base Edition modules.** Every seam an Enterprise Edition component needs is part of a Base Edition module and is tested there with `terraform test` (plan only, mock provider):
   - subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, resolver inbound/outbound subnets)
   - route tables and module variables such as `outbound_type` and `firewall_private_ip`
@@ -224,7 +223,7 @@ When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in 
 
 **A single global switch for all environments.** Rejected. A single switch value cannot express different settings in different environments — dev and prod differ in zones, SKU and HA mode inside the same subscription. Any per-environment sizing becomes a workaround layered on the switch.
 
-**Build every Enterprise Edition module now (the ADR 0001 model).** Rejected. Without a customer's specification, each module is a guess that a real customer would likely change. The effort is wasted twice: once to write, once to redo. Worse, a built-but-unapplied module anchors future customer discussions to the wrong shape. The seam tests inside Base Edition modules prove the risky *interfaces* without the cost of maintaining a speculative implementation.
+**Build every Enterprise Edition module now.** Rejected. Without a customer's specification, each module is a guess that a real customer would likely change. The effort is wasted twice: once to write, once to redo. Worse, a built-but-unapplied module anchors future customer discussions to the wrong shape. The seam tests inside Base Edition modules prove the risky *interfaces* without the cost of maintaining a speculative implementation.
 
 **Build only the riskiest Enterprise Edition modules now** (e.g. Azure Firewall, Front Door Premium). Rejected. "Riskiest" without a customer context is still a guess, and the marginal proof from a built-but-unapplied module is small vs. the cost of keeping it in sync as the rest of the design evolves. Seam tests already prove that the module interfaces (`outbound_type`, `firewall_private_ip`, origin-lock inputs, `ddos_protection_plan_id`) hold.
 
@@ -232,7 +231,7 @@ When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in 
 
 ### Positive
 
-- Cleaner terminology — "Base Edition" names what we actually deliver.
+- Cleaner terminology — "Base Edition" names what the platform delivers.
 - `env.hcl` holds both knobs, so per-environment sizing is first-class.
 - The subscription split becomes a value change, not a code change.
 - CI guards reduce to stack list + edition tag match + budget guard. No tag-shaped guard protecting against an empty category.
@@ -242,8 +241,6 @@ When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in 
 ### Negative
 
 - Enterprise Edition stays unproven until a customer needs it. Seam tests prove the *interfaces* but not the *integration*.
-- `enterprise-rollout.md` is replaced by per-component documentation that must be kept current.
-- Guards 3 and 4 of ADR 0001 lose their tag anchor and must be redesigned (see point 8).
 - One more layer of per-environment variables (`ARM_SUBSCRIPTION_ID_*`, `ARM_STATE_ACCOUNT_*`); every `env.hcl` reads them.
 
 ### Risk and mitigation
@@ -258,11 +255,9 @@ The register in [`enterprise-components.md`](../architecture/enterprise-componen
 
 ## Real-Azure spikes and open follow-ups
 
-Seams whose failure would be expensive to discover late. Spike 1 is settled; spike 2 is a required open follow-up; spike 3 remains optional.
+Seams whose failure would be expensive to discover late. Spike 1 is a required open follow-up before the PostgreSQL module is written; spike 2 remains optional. The AKS `outbound_type` transition (`userAssignedNATGateway` → `userDefinedRouting`) is confirmed in-place via `az aks update`; see the creation-time register row 4.
 
-1. **AKS `outbound_type` transition.** ~~Not needed: settled by Microsoft Learn.~~ Microsoft Learn explicitly states "You can now update the outboundType after cluster creation", and the BYO VNet table confirms `userAssignedNATGateway` → `userDefinedRouting` = Supported in-place via `az aks update`. See register row 4 and [the egress outbound type docs](https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype).
-
-2. **PostgreSQL SKU and HA upgrade path.** Open follow-up — answer required before the PostgreSQL module is written.
+1. **PostgreSQL SKU and HA upgrade path.** Open follow-up — answer required before the PostgreSQL module is written.
    - **Trigger:** first phase 1 session after the Azure subscription is set up, and before the PostgreSQL module is written (phase 4).
    - **Question:** is Burstable → General Purpose → zone-redundant HA an in-place change (a tier-upgrade API call on the existing server), or a restore to a new server (`create_mode = "PointInTimeRestore"`)?
    - **Effect if in-place:** Base Edition prod can start on Burstable and be upgraded to GP + HA without a restore window. The Enterprise Edition playbook records a tier-upgrade step.
@@ -270,6 +265,6 @@ Seams whose failure would be expensive to discover late. Spike 1 is settled; spi
    - Register rows 10 and 11 remain `unclear` until this question is answered. Do not pick an answer before the spike runs.
    - Cost estimate: two Flexible Servers for one hour, ~€0.20.
 
-3. **Front Door Premium → Application Gateway for Containers with `X-Azure-FDID` origin lock.** Create both, wire the header-based origin lock, and verify AGC's access-control-list shape accepts it. Confirms the ACL interface before anyone writes the `edge` module's `origin_lock` inputs. Cost: Front Door Premium + AGC for one hour, ~€3. Optional — the engineer decides whether to run it.
+2. **Front Door Premium → Application Gateway for Containers with `X-Azure-FDID` origin lock.** Create both, wire the header-based origin lock, and verify AGC's access-control-list shape accepts it. Confirms the ACL interface before anyone writes the `edge` module's `origin_lock` inputs. Cost: Front Door Premium + AGC for one hour, ~€3. Optional — the engineer decides whether to run it.
 
 Spike results feed back into this ADR as dated notes before it is accepted, or into the register as `verified` entries after it is.

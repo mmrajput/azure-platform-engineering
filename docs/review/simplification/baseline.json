@@ -1,0 +1,3208 @@
+{
+  "adr_ref": {
+    "ADR 0001": [
+      "README.md",
+      "docs/review/README.md",
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/01-overview.md",
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "ADR 0010": [
+      "README.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "ADR 0006": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "ADR 0003": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0003-persistent-key-vault.md",
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md",
+      "docs/adr/0007-saleor-postgresql-password-auth.md",
+      "docs/adr/0008-saleor-migrations-and-seed-data.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "ADR 0005": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/11-security.md",
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "ADR 0009": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/21-developer-experience.md",
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "ADR 0002": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/11-security.md",
+      "docs/adr/0002-prod-approval-gate.md"
+    ],
+    "ADR 0013": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "ADR 0014": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "ADR 0004": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ],
+    "ADR 0008": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "ADR 0012": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "ADR 0007": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "ADR 0011": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ]
+  },
+  "money": {
+    "€1.27": [
+      "README.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/README.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€1.62": [
+      "README.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/README.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€13": [
+      "README.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/README.md"
+    ],
+    "€500": [
+      "README.md",
+      "CLAUDE.md",
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/01-overview.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/README.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0010-delivery-scope.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€13/session": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "€3": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "€3,000": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "€450": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.13/hour": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€1.27/hour": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.019": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "€0.0848": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€1.30": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "€1.40/hour": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "$0": [
+      "docs/architecture/11-security.md"
+    ],
+    "$6": [
+      "docs/architecture/11-security.md"
+    ],
+    "$9": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "$7,": [
+      "docs/architecture/11-security.md"
+    ],
+    "$13": [
+      "docs/architecture/11-security.md"
+    ],
+    "$18": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0": [
+      "docs/architecture/12-observability.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0002-prod-approval-gate.md",
+      "docs/adr/0003-persistent-key-vault.md",
+      "docs/adr/0004-argocd-exec-provider-auth.md",
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md",
+      "docs/adr/0007-saleor-postgresql-password-auth.md",
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€2.50": [
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€240": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/README.md"
+    ],
+    "€930": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/README.md"
+    ],
+    "€5,260": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.90": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.0190": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.13": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.26": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.36": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.45": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.05": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.08": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.09": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.04": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.07": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€16": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€0.79": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€8": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€31": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€39": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€1,180": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€1.50/month": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€204.46": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€97.31": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€27.74": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€123.80": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€95.84/month": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€92.51": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€29.49": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€4.04": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€263.97": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€33.95": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€44.88": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€54.22": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€67.10": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€32.32": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€10.77": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€5.75": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€2.77": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€926.98": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€61.67": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.0084": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€190.04": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€1,178.69": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.14": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€45": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€75": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€10": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€145": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€65": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€6": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€500,": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€4": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€15,780": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€2,780": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "$200": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.045": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€900": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "$1.25/hour": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€290/month": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€1,260/month": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€350": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€280": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€330": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€2,700": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€215": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€215/month": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€430/month": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€100": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€150": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€340": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€1,500": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€400": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "€0.0215": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€288": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€0.1975": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€577": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€5": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€44": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€0.0148": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€27": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€13.47": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€125": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "$14": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€171": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€5,500": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€270": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "€0.50": [
+      "docs/architecture/16-automated-remediation.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€2.60/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€1.00/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.46/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.013/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.07/hour": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€5/month": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€2,944/month": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€29/month": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.012": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.17/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€2.00/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€2.46": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€125/month": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.15/hour": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0010-delivery-scope.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€0.70": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€290": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.11/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.10/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€155/month": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.33/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€310/month": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.055/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.051": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.02": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.56/hour": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "€0.20": [
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "€45/month": [
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md"
+    ],
+    "€0.10/month": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "€10,": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€70": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€30": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€230": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "€0.26/hour": [
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€0.40/hour": [
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "€1/session": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ]
+  },
+  "sku": {
+    "Premium": [
+      "README.md",
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/01-overview.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/README.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md",
+      "docs/adr/0012-nextjs-storefront.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "Burstable": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "Standard": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "Basic": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/09-delivery-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md"
+    ],
+    "General Purpose": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "Standard_D2as_v5": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "Standard_D2ds_v5": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "Standard_D4ds_v5": [
+      "docs/adr/0013-primary-region.md"
+    ]
+  },
+  "backtick_id": {
+    "`docs/architecture/19-portfolio-delivery-plan.md`": [
+      "README.md"
+    ],
+    "`docs/architecture/README.md`": [
+      "README.md",
+      "CLAUDE.md",
+      "docs/architecture/09-delivery-workflow.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/20-kickoff-prompt.md"
+    ],
+    "`docs/architecture/14-cost-estimate.md`": [
+      "README.md",
+      "CLAUDE.md"
+    ],
+    "`docs/architecture/18-claude-code-setup.md`": [
+      "README.md"
+    ],
+    "`terraform`": [
+      "CLAUDE.md",
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terragrunt`": [
+      "CLAUDE.md",
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`sp-claude-reader`": [
+      "CLAUDE.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`docs/architecture/08-deployment-workflow.md`": [
+      "CLAUDE.md"
+    ],
+    "`terraform/modules/network`": [
+      "CLAUDE.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`docs/architecture/`": [
+      "CLAUDE.md",
+      "docs/review/README.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/architecture/README.md"
+    ],
+    "`docs/architecture/00-requirements.md`": [
+      "CLAUDE.md"
+    ],
+    "`docs/adr/`": [
+      "CLAUDE.md",
+      "docs/review/README.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/architecture/README.md"
+    ],
+    "`terraform/modules`": [
+      "CLAUDE.md"
+    ],
+    "`terraform/live`": [
+      "CLAUDE.md",
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`terraform_remote_state`": [
+      "CLAUDE.md",
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`tests/`": [
+      "CLAUDE.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`plan`": [
+      "CLAUDE.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/20-kickoff-prompt.md"
+    ],
+    "`tflint`": [
+      "CLAUDE.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`checkov`": [
+      "CLAUDE.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`policy/`": [
+      "CLAUDE.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`kubeconform`": [
+      "CLAUDE.md",
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`docs/architecture/01-overview.md`": [
+      "CLAUDE.md"
+    ],
+    "`docs/architecture/enterprise-components.md`": [
+      "CLAUDE.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`docs/architecture/06-deployment-control.md`": [
+      "CLAUDE.md"
+    ],
+    "`Proposed`": [
+      "CLAUDE.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`Accepted`": [
+      "CLAUDE.md"
+    ],
+    "`docs/review/`": [
+      "CLAUDE.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`docs/review/2026-12-azure-sa-triage.md`": [
+      "CLAUDE.md"
+    ],
+    "`Revised`": [
+      "CLAUDE.md"
+    ],
+    "`CLAUDE.md`": [
+      "CLAUDE.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/architecture/README.md"
+    ],
+    "`check-units.sh`": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`env`": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`edition`": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`cost-center`": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/21-developer-experience.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`up.sh`": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/README.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "`modules/network`": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`env.hcl`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/architecture/README.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md",
+      "docs/adr/0012-nextjs-storefront.md",
+      "docs/adr/0013-primary-region.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "`base`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`enterprise`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`aks.outbound_type`": [
+      "docs/architecture/01-overview.md"
+    ],
+    "`userDefinedRouting`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/03-networking.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`aks.zones`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`aks.sku_tier`": [
+      "docs/architecture/01-overview.md"
+    ],
+    "`postgres.sku`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`postgres.ha_mode`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`postgres.retention_days`": [
+      "docs/architecture/01-overview.md"
+    ],
+    "`postgres.geo_backup`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`blob.prod_media_redundancy`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`networking.k8s.io/v1`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`NetworkPolicy`": [
+      "docs/architecture/01-overview.md",
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`tfstate-hub`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`tfstate-dev`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`tfstate-prod`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`subscription_id`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`state_account`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`state_container`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`ARM_SUBSCRIPTION_ID_HUB`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`ARM_SUBSCRIPTION_ID_DEV`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`ARM_SUBSCRIPTION_ID_PROD`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`ARM_STATE_ACCOUNT_HUB`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`docs/architecture/bootstrap.md`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`block-prod.sh`": [
+      "docs/architecture/02-subscription-model.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/adr/0002-prod-approval-gate.md"
+    ],
+    "`AzureFirewallSubnet`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`AzureFirewallManagementSubnet`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`GatewaySubnet`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`snet-resolver-inbound`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`snet-resolver-outbound`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`vnet-hub`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`vnet-dev`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`vnet-prod`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`vnet-qa`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`vnet-data`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`vnet-hub-dr`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`vnet-prod-dr`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`AzureBastionSubnet`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-runner`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`Microsoft.App/environments`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`Microsoft.Network/dnsResolvers`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-mgmt-nodes`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-shared`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-dev-nodes`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-dev-endpoints`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-dev-agc`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`Microsoft.ServiceNetworking/trafficControllers`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-prod-nodes`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-prod-endpoints`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-prod-agc`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-data-gateway`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`Microsoft.PowerPlatform/vnetaccesslinks`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`snet-data-endpoints`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`nat-hub`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`pip-nat-hub`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`nat-dev`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`pip-nat-dev`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`nat-prod`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`pip-nat-prod`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`network`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`outbound_type`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`firewall_private_ip`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`userAssignedNATGateway`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`edge`": [
+      "docs/architecture/03-networking.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`origin_lock`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`X-Azure-FDID`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`AzureFrontDoor.Backend`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`Gateway`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`HTTPRoute`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/21-developer-experience.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`hub/01-network`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`privatelink.postgres.database.azure.com`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`privatelink.vaultcore.azure.net`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`privatelink.azurecr.io`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`privatelink.blob.core.windows.net`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`privatelink.servicebus.windows.net`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`private_dns_zone_id`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md"
+    ],
+    "`aks`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "`AzureLoadBalancer`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`VirtualNetwork`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`AzureCloud`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`AzureMonitor`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`Internet`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`GatewayManager`": [
+      "docs/architecture/03-networking.md"
+    ],
+    "`env.hcl.settings`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`env.hcl.stacks`": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`owner`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`settings`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`bootstrap.md`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`scripts/smoke/wait-for-policy.sh`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`rg-ci-test`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/bootstrap.md",
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`PolicyEvaluationDetails`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`fmt`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`validate`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`kubernetes_version`": [
+      "docs/architecture/04-governance-enterprise-layer.md"
+    ],
+    "`null`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`azurerm`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`network_plugin`": [
+      "docs/architecture/04-governance-enterprise-layer.md"
+    ],
+    "`kubenet`": [
+      "docs/architecture/04-governance-enterprise-layer.md"
+    ],
+    "`sku_tier`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`env.hcl.settings.aks.sku_tier`": [
+      "docs/architecture/04-governance-enterprise-layer.md"
+    ],
+    "`env.hcl.settings.aks.outbound_type`": [
+      "docs/architecture/04-governance-enterprise-layer.md"
+    ],
+    "`defender`": [
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`backend`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`provider`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`root.hcl`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/README.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`dependency`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`down.sh`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/README.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0003-persistent-key-vault.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "`stacks`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`exclude`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terraform/live/_global`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`foundation`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`governance`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`monitoring`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`terraform/`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/README.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`dev/network`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`dev/aks`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`modules/network/v1.0.0`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`required_providers`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`versions.tf`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`TG_`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`run-all`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`hclfmt`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`skip`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`TERRAGRUNT_`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`PLATFORM_`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`terraform/bootstrap/`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`no_run`": [
+      "docs/architecture/05-iac-terragrunt.md"
+    ],
+    "`apply`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/09-delivery-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/adr/0002-prod-approval-gate.md"
+    ],
+    "`destroy`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/20-kickoff-prompt.md",
+      "docs/adr/0002-prod-approval-gate.md"
+    ],
+    "`prevent_destroy`": [
+      "docs/architecture/05-iac-terragrunt.md",
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "`enabled`": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "`Standard_D2as_v5`": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "`use_spot`": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "`user_node_vm_size`": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "`dev/env.hcl`": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "`docs/cost/sessions.md`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`false`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`prod/aks`": [
+      "docs/architecture/06-deployment-control.md"
+    ],
+    "`prod/network`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`hub/02-shared`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md"
+    ],
+    "`scripts/check-units.sh`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "`terraform/live/`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`policy/edition.rego`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`main`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/09-delivery-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/21-developer-experience.md",
+      "docs/adr/0002-prod-approval-gate.md"
+    ],
+    "`down`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`prod`": [
+      "docs/architecture/06-deployment-control.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`terraform/modules/`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`ddos_protection_plan_id`": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`flow_log`": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`cmk_key_id`": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`disk_encryption_set_id`": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`edition.rego`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`policy/testdata/`": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`policy/testdata/base_plan.json`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`deny`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`policy/testdata/enterprise_valued_plan.json`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`policy/testdata/noncompliant_plan.json`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`policy/postgres.rego`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`noncompliant_plan.json`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`enterprise_valued_plan.json`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`base_plan.json`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`policy/tests/`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`tests-integration/`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`nslookup`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`curl`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`Synced`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`Healthy`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`azurerm_resource_group`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`for_each`": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`count`": [
+      "docs/architecture/07-testing.md"
+    ],
+    "`gitops/`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/12-observability.md",
+      "docs/architecture/README.md"
+    ],
+    "`hub/03-mgmt-cluster`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/adr/0004-argocd-exec-provider-auth.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "`gitops/root/argocd.yaml`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ],
+    "`argocd-registration`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`scripts/smoke/down.sh`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`gitops/root/`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md"
+    ],
+    "`gitops/images.lock`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md"
+    ],
+    "`after_hook`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md"
+    ],
+    "`release-images`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/21-developer-experience.md",
+      "docs/adr/0006-acr-session-scoped-ghcr-upstream.md",
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`saleor`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`gitops/workloads/`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "`argocd`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`kyverno`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`cert-manager`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`azure-alb-system`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`alloy`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`gatekeeper-system`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`ClusterPolicy`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`SkipDryRunOnMissingResource`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`dev/ingress`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`dev/postgres`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`dev/storage`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`dev/argocd-registration`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`terraform/bootstrap`": [
+      "docs/architecture/08-deployment-workflow.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`workflow_dispatch`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "`secretObjects`": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "`gitops/workloads/saleor/chart/`": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`ALLOWED_HOSTS`": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`saleor-api.saleor.svc`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`Host`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`CSRF_TRUSTED_ORIGINS`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`SECURE_PROXY_SSL_HEADER`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`SECURE_SSL_REDIRECT`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`ingress`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`X-Forwarded-For`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`whitenoise.middleware.WhiteNoiseMiddleware`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`django-storages`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`postgres`": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/11-security.md",
+      "docs/adr/0003-persistent-key-vault.md",
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`jsonb`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`hstore`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`pgvector`": [
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "`docs/dr/results.md`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`adm-approver`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`RuntimeDefault`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`mi-ci-hub`": [
+      "docs/architecture/11-security.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`hub/04-observability`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/12-observability.md"
+    ],
+    "`mi-ci-dev`": [
+      "docs/architecture/11-security.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`mi-ci-prod`": [
+      "docs/architecture/11-security.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`apply-prod`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`destroy-prod`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`mi-ci-integration`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`mi-ci-release`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`sigstore`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`mi-ci-leftover`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`kubectl`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`AADSTS700016`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`scripts/bootstrap/secrets.yaml`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md",
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`external`": [
+      "docs/architecture/11-security.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`scripts/bootstrap/seed-vault.sh`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`seed-vault.sh`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`latest`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`SecretSet`": [
+      "docs/architecture/11-security.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`pull_request_target`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`terraform/modules/aks`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`gitops/addons/kyverno/`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`terraform/modules/postgres`": [
+      "docs/architecture/11-security.md"
+    ],
+    "`docs/runbooks/`": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/17-roadmap-extensions.md"
+    ],
+    "`gitops/addons/observability/`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`azuread`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`root_url`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`localhost`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`grafana-oidc-client-secret`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`secrets.yaml`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`grafana.ini`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`gitops/addons/observability/dashboards/`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`prometheus`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`loki`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`tempo`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`grp-grafana-viewers`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`grp-grafana-editors`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`grp-grafana-admins`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "`Premium_ZRS`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`hub-dr/`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`prod-dr/`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`images.lock`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`B_Standard_B1ms`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`GP_Standard_D2ds_v5`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`pg_dump`": [
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`LRS`": [
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`RA-GZRS`": [
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`hub-dr`": [
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`prod-dr`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`prod-dr/postgres`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`prod/backup`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`CronJob`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`policy/backup.rego`": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "`rg-shared-tfstate`": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`ci.yml`": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`ghcr.io`": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`INFRACOST_API_KEY`": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`infracost`": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "`learn.microsoft.com/fabric/database/mirrored-database`": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "`learn.microsoft.com/fabric/security/security-vnet-data-gateway-overview`": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "`docs/postmortem-template.md`": [
+      "docs/architecture/17-roadmap-extensions.md"
+    ],
+    "`docs/walkthrough/`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`paths`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terraform.md`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terragrunt.md`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`include.root.locals.enabled`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`hub-stacks.md`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`governance.md`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`observability.md`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`AZURE_DEVOPS_ORG`": [
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`AZURE_DEVOPS_EXT_PAT`": [
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "`args`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`ask`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`allow`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`import`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`state`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`run`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`create`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`delete`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`update`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`set`": [
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`start`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`stop`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`restart`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`purge`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`login`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`logout`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`rg-prod-`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terraform/live/prod/`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terraform/live/_global/`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`git`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`cat`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`grep`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`find`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`awk`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`sed`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`head`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`tail`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`less`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`pre-pr.sh`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`fmt.sh`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`yamllint`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`terraform-reviewer`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`k8s-reviewer`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`security-reviewer`": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "`reserved_subnets_exist`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_firewall.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_vpn.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_resolver.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_ddos.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_frontdoor.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_flow_log.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_cmk.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`seam_georeplications.tftest.hcl`": [
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "`platform-service-template`": [
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`platform-chart`": [
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`scripts/smoke/prod.sh`": [
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "`Dockerfile`": [
+      "docs/architecture/21-developer-experience.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`Chart.yaml`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`values.yaml`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`k6/smoke.js`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`README.md`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`CODEOWNERS`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`policies/rego/`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`policies/kyverno/`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`ApplicationSet`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`workloads`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`verify-images`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`resources.requests`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`limits`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`team`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`service`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`environment`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`version`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`charts/platform-chart/templates/networkpolicy.yaml`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`values/dev.yaml`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`values/prod.yaml`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`resources.limits`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`ALL`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`PodDisruptionBudget`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`LoadBalancer`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`modules/`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`gitops/applicationsets/workloads.yaml`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`charts/platform-chart/`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`PrometheusRule`": [
+      "docs/architecture/21-developer-experience.md",
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`Application`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`recommendations`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`gitops/workloads/recommendations/`": [
+      "docs/architecture/21-developer-experience.md"
+    ],
+    "`v0.1`": [
+      "docs/architecture/bootstrap.md"
+    ],
+    "`v0.2`": [
+      "docs/architecture/bootstrap.md",
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "`sttfstateplatform`": [
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`id-oidc-hub`": [
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`id-oidc-dev`": [
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`id-oidc-prod`": [
+      "docs/architecture/bootstrap.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`remote_state`": [
+      "docs/architecture/bootstrap.md"
+    ],
+    "`terraform.tfstate`": [
+      "docs/architecture/bootstrap.md"
+    ],
+    "`terraform.tfstate.backup`": [
+      "docs/architecture/bootstrap.md"
+    ],
+    "`wait-for-policy.sh`": [
+      "docs/architecture/bootstrap.md"
+    ],
+    "`require-azurefirewall-threat-intelligence`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/network/tests/seam_firewall.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`gateway_subnet_prefix`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`env.hcl.settings.network`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`use_remote_gateways`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`true`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/network/tests/seam_vpn.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`resolver_inbound_subnet_prefix`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`resolver_outbound_subnet_prefix`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/network/tests/seam_resolver.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`azurerm_network_watcher_flow_log`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`rg-hub-monitoring`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/network/tests/seam_flow_log.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/network/tests/seam_ddos.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`modules/edge`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`origin_lock_header`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`origin_lock_service_tag`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/edge/tests/seam_frontdoor.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`modules/cache`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`redis_host`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`redis_port`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/cache/tests/seam_managed_redis.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`log-hub-platform`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/sentinel/tests/unit.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`qa/`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`tfstate-qa`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`modules/postgres`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`postgres_tier`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`postgres_version`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`data/`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/postgres/tests/seam_data_platform.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`hub/`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`Standard_D2ds_v5`": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`terraform/modules/managed-grafana/tests/unit.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`id-remediation`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/remediation/tests/unit.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`config-extension`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`scripts/bundle/`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`air-gap.md`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`nvidia.com/gpu`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`ml-workloads`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`tfstate-hub-dr`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`tfstate-data`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`local.env.state_account`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`local.env.state_container`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`azurerm_role_assignment`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`rg-hub-network`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`rg-hub-state`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`rg-hub-acr`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`unclear`": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`Free`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`Standard`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`terraform/modules/acr/tests/seam_georeplications.tftest.hcl`": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "`northeurope`": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`enterprise-components.md`": [
+      "docs/adr/0001-base-and-enterprise-editions.md",
+      "docs/adr/0012-nextjs-storefront.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "`account_replication_type`": [
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`enterprise-rollout.md`": [
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`verified`": [
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "`random_password`": [
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`keyvault`": [
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "`workloadidentity`": [
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ],
+    "`mi-argocd`": [
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ],
+    "`argocd-k8s-auth`": [
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ],
+    "`scripts/smoke/argocd-exec.sh`": [
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ],
+    "`key_vault_secrets_provider`": [
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "`SecretProviderClass`": [
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md",
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`Secret`": [
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "`ClusterSecretStore`": [
+      "docs/adr/0005-secrets-delivery-csi-not-eso.md"
+    ],
+    "`pg-admin-password`": [
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`psycopg`": [
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`psycopg2`": [
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`DATABASE_URL`": [
+      "docs/adr/0007-saleor-postgresql-password-auth.md"
+    ],
+    "`migrate`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`pg_restore`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`ConfigMap`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`gitops/workloads/saleor/chart/templates/migrate-job.yaml`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`seed-sas`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`st-seed`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`refresh-seed`": [
+      "docs/adr/0008-saleor-migrations-and-seed-data.md"
+    ],
+    "`slok/sloth`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`gitops/addons/observability/slo/`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`django-prometheus`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`settings.py`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`django_prometheus`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`INSTALLED_APPS`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`ServiceMonitor`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`gitops/workloads/saleor/`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`prometheus-client`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`docs/slo/saleor.yaml`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`http_availability`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`http_latency_p95`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`sloth-to-pyrra`": [
+      "docs/adr/0009-slo-tool-sloth-and-saleor-instrumentation.md"
+    ],
+    "`v0.1a`": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "`v0.1b`": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "`v0.3`": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "`v0.4`": [
+      "docs/adr/0010-delivery-scope.md"
+    ],
+    "`ghcr.io/vercel/next.js`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`saleor/storefront`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`gitops/workloads/storefront/`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`NEXT_PUBLIC_`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`CORS_ALLOWED_ORIGINS`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`NEXT_PUBLIC_STOREFRONT_URL`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`s-maxage`": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "`westeurope`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`germanywestcentral`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`germanynorth`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`verify`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`Standard_D4ds_v5`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`CON-02`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`location`": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "`env.hcl.settings.aks`": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ]
+  },
+  "sa_id": {
+    "SA-02": [
+      "CLAUDE.md",
+      "docs/review/README.md"
+    ],
+    "SA-01": [
+      "docs/review/README.md"
+    ],
+    "SA-42": [
+      "docs/review/README.md",
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "SA-37": [
+      "docs/architecture/07-testing.md",
+      "docs/architecture/19-portfolio-delivery-plan.md"
+    ],
+    "SA-41": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ]
+  },
+  "req_id": {
+    "FR-01": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-02": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "FR-07": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "NFR-08": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "OR-01": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "OR-06": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CON-01": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "CON-06": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CR-01": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "CR-07": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-04": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "NFR-06": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "NFR-07": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-08": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/10-workload-contract.md"
+    ],
+    "NFR-09": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "OR-02": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-09": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "NFR-10": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "CON-03": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "NFR-01": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "NFR-04": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0012-nextjs-storefront.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "NFR-05": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-03": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-05": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-06": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-10": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/19-portfolio-delivery-plan.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "NFR-02": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "NFR-03": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CR-02": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CR-03": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-13": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CR-04": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "CR-05": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CR-06": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "FR-11": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "FR-12": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "OR-03": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "OR-04": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "OR-05": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CON-02": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0013-primary-region.md"
+    ],
+    "CON-04": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "CON-05": [
+      "docs/architecture/00-requirements.md"
+    ]
+  },
+  "number_unit": {
+    "30 min": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "7 days": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "35 days": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "99.9%": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/12-observability.md"
+    ],
+    "2 hr": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "1 hr": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "10 min": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "2 min": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "4 hr": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "5 min": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "15 min": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/12-observability.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "50 req/s": [
+      "docs/architecture/00-requirements.md",
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "500 req/s": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "2 s": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "500 ms": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "3 min": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "99.95%": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "000 req/s": [
+      "docs/architecture/00-requirements.md"
+    ],
+    "4 hours": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "1 hour": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "2 hours": [
+      "docs/architecture/00-requirements.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "0\n  ms": [
+      "docs/architecture/07-testing.md"
+    ],
+    "30s": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "30 days": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/bootstrap.md"
+    ],
+    "90 days": [
+      "docs/architecture/11-security.md",
+      "docs/architecture/13-storage-backup-dr.md",
+      "docs/adr/0003-persistent-key-vault.md"
+    ],
+    "1 GB": [
+      "docs/architecture/12-observability.md",
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "10 s": [
+      "docs/architecture/12-observability.md"
+    ],
+    "14 days": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "180 days": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "1 min": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "26 hours": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "730 hours": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/15-data-platform.md"
+    ],
+    "100 GB": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "10 hours": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/adr/0010-delivery-scope.md",
+      "docs/adr/0011-hub-rebuilt-per-session.md"
+    ],
+    "24 hours": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "5 GB": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "100%": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "744 hours": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "50%": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "80%": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "20%": [
+      "docs/architecture/14-cost-estimate.md",
+      "docs/architecture/18-claude-code-setup.md",
+      "docs/architecture/README.md"
+    ],
+    "30%": [
+      "docs/architecture/14-cost-estimate.md"
+    ],
+    "2 TB": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "60 days": [
+      "docs/architecture/15-data-platform.md"
+    ],
+    "10 GB": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "60%": [
+      "docs/adr/0012-nextjs-storefront.md"
+    ],
+    "5%": [
+      "docs/adr/0013-primary-region.md"
+    ],
+    "15%": [
+      "docs/adr/0013-primary-region.md"
+    ]
+  },
+  "verify_marker": {
+    "verify:": [
+      "docs/architecture/00-requirements.md"
+    ]
+  },
+  "url": {
+    "https://learn.microsoft.com/en-us/azure/aks/azure-cni-powered-by-cilium#limitations": [
+      "docs/architecture/01-overview.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/aks/limit-egress-traffic": [
+      "docs/architecture/03-networking.md"
+    ],
+    "https://kyverno.github.io/kyverno": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "https://github.com/": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "https://token.actions.githubusercontent.com`": [
+      "docs/architecture/08-deployment-workflow.md"
+    ],
+    "https://`": [
+      "docs/architecture/10-workload-contract.md",
+      "docs/architecture/12-observability.md"
+    ],
+    "http://localhost:3000/`**": [
+      "docs/architecture/12-observability.md"
+    ],
+    "http://localhost:3000/login/azuread`.": [
+      "docs/architecture/12-observability.md"
+    ],
+    "http://localhost:3000/login/azuread`**,": [
+      "docs/architecture/12-observability.md"
+    ],
+    "http://`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "http://localhost:3000`": [
+      "docs/architecture/12-observability.md"
+    ],
+    "https://code.claude.com/docs/en/permissions": [
+      "docs/architecture/18-claude-code-setup.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/virtual-network/manage-virtual-network": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/aks/update-azure-cni": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/answers/questions/2032098/update-existing-public-aks-cluster-to-priavte-aks": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/aks/egress-outboundtype": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0001-base-and-enterprise-editions.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/aks/reliability-availability-zones-configure": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/answers/questions/5756339/how-to-change-connectivity-method-for-azure-postgr": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-configure-high-availability": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/answers/questions/5970455/how-to-set-up-a-zrs-grs-bcp-for-azure-postgresql-a": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/storage/common/redundancy-migration": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/aks/azure-disk-customer-managed-keys": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus": [
+      "docs/architecture/enterprise-components.md"
+    ],
+    "https://login.microsoftonline.com/": [
+      "docs/adr/0004-argocd-exec-provider-auth.md"
+    ]
+  },
+  "cidr": {
+    "10.0.0.0/14": [
+      "docs/architecture/03-networking.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "10.1.0.0/14": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.0.0/20": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.16.0/20": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/07-testing.md"
+    ],
+    "10.0.32.0/20": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.48.0/20": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.64.0/20": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/15-data-platform.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "10.1.0.0/20": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "10.1.48.0/20": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "172.20.0.0/16": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "192.168.0.0/16": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "10.0.0.0/26": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.0.64/27": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.0.128/26": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.0.192/27": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.0.224/27": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.3.0/26": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.3.64/26": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.1.0/24": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.2.0/24": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.3.128/25": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.4.0/22": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.16.0/24": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.17.0/26": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.18.0/24": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.32.0/24": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.33.0/26": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.34.0/24": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.64.0/27": [
+      "docs/architecture/03-networking.md"
+    ],
+    "10.0.64.32/27": [
+      "docs/architecture/03-networking.md"
+    ],
+    "0.0.0.0/0": [
+      "docs/architecture/03-networking.md",
+      "docs/architecture/04-governance-enterprise-layer.md",
+      "docs/architecture/enterprise-components.md"
+    ],
+    "10.0.16.0/22": [
+      "docs/architecture/07-testing.md"
+    ],
+    "10.0.20.0/24": [
+      "docs/architecture/07-testing.md"
+    ],
+    "10.0.21.0/24": [
+      "docs/architecture/07-testing.md"
+    ],
+    "10.99.0.0/24": [
+      "docs/architecture/07-testing.md"
+    ],
+    "10.0.20.0/23": [
+      "docs/architecture/07-testing.md"
+    ],
+    "10.1.0.0/16": [
+      "docs/architecture/13-storage-backup-dr.md"
+    ],
+    "10.244.0.0/16": [
+      "docs/architecture/enterprise-components.md",
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "192.168.1.0/24": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "10.0.0.0/8": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "172.16.0.0/12": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "172.17.0.0/16": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "169.254.0.0/16": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "100.64.0.0/10": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "172.21.0.0/16": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ],
+    "100.96.0.0/16": [
+      "docs/adr/0014-aks-pod-cidr.md"
+    ]
+  }
+}
