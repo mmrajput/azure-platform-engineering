@@ -2,9 +2,9 @@
 
 **File:** docs/architecture/00-requirements.md  
 **Date:** 2026-12-08  
-**Status:** Draft — numbers marked `Assumption – confirm` await engineer sign-off; see Section 11.
+**Status:** Draft — all assumptions decided 2026-12-08; see Section 11.
 
-This document is the traceability yardstick for every design decision, ADR and test.
+This document is the traceability yardstick: every design decision, ADR and test traces back to a requirement ID here.
 
 ---
 
@@ -37,11 +37,9 @@ schema; licensing of end-user devices.
 No real company is named. These are fictional composites drawn from market context.
 
 **Primary — regulated German enterprise**  
-A fictional German insurer, bank, or health provider. 2–5 million end customers (`Assumption – confirm`:
-typical for a German online insurer or regional bank); regulated under DORA/BaFin or KRITIS/NIS2;
-connected to its own on-premises data centre; 5–20 application teams on the platform (`Assumption –
-confirm`: "several teams" per market context). Requires evidence-based compliance, hybrid connectivity,
-and a documented exit strategy.
+A fictional German insurer, bank, or health provider. 2–5 million end customers; regulated under DORA/BaFin
+or KRITIS/NIS2; connected to its own on-premises data centre; 5–20 application teams on the platform.
+Requires evidence-based compliance, hybrid connectivity, and a documented exit strategy.
 
 **Secondary — German commerce or travel platform**  
 A fictional German online retailer or travel platform. Seasonal peaks of 5–10× normal traffic (market
@@ -90,16 +88,16 @@ reference workload is Saleor e-commerce (API + workers + PostgreSQL + Redis) plu
 
 | ID | Requirement | Base Edition target | Enterprise Edition target | Source or assumption | Met by | Verified by |
 | --- | --- | --- | --- | --- | --- | --- |
-| NFR-01 | Availability SLO | No SLO; availability observed per live session | 99.95% `Assumption – confirm`: typical for a German regulated platform | `Assumption – confirm` (Enterprise Edition target only) | gap | Enterprise Edition: Sloth SLO with 30-day error budget |
+| NFR-01 | Availability SLO | No SLO; availability observed per live session | 99.9% | Engineer decision, 2026-12-08 (A-01) | gap | Enterprise Edition: Sloth SLO with 30-day error budget |
 | NFR-02 | RTO per data tier | Tier 0 (state) <2 hr; Tier 1 DB <1 hr PITR; Tier 2 (platform) ~10 min (`up.sh`); Tier 3: not recovered (13-storage-backup-dr.md) | Zone failure Tier 1: ~2 min (zone-redundant HA); region failure Tier 1: 4 hr design target (13-storage-backup-dr.md, not drilled) | 13-storage-backup-dr.md | 13-storage-backup-dr.md | Phase 1 (state); phase 4 (PITR); phase 6 restore test session; docs/dr/results.md |
 | NFR-03 | RPO per data tier | Tier 1 DB: <5 min (PITR); Tier 1 media: <15 min (RA-GZRS secondary); Tier 2: 0 (Git) (13-storage-backup-dr.md) | Zone failure: RPO 0 (HA); region DB: <1 hr (geo-restore); media: ~15 min (RA-GZRS) | 13-storage-backup-dr.md | 13-storage-backup-dr.md | Phase 6 restore test session |
-| NFR-04 | Normal and peak load | 50 req/s `Assumption – confirm`: single-team reference workload | 500 req/s catalogue (cacheable) / 50 req/s cart+checkout (live) normal; 5–10× peak `Assumption – confirm`: typical German online insurer; peak factor from market context | Market context (peak factor); `Assumption – confirm` (baseline) | gap | Phase 6 k6 load test; docs/slo/ |
-| NFR-05 | Latency | p99 <2 s page load, <500 ms API response `Assumption – confirm`: typical e-commerce/insurance SLA | Same | `Assumption – confirm` | gap | Phase 6 k6 load test |
+| NFR-04 | Normal and peak load | 50 req/s | 500 req/s catalogue (cacheable) / 50 req/s cart+checkout (live) normal; 5–10× peak | Market context (peak factor); engineer decision, 2026-12-08 (A-03–A-05) | gap | Phase 6 k6 load test; docs/slo/ |
+| NFR-05 | Latency | p99 <2 s page load, <500 ms API response | Same | Engineer decision, 2026-12-08 (A-06) | gap | Phase 6 k6 load test |
 | NFR-06 | Data residency | EU: West Europe (primary) + North Europe (DR); data never leaves the EU (13-storage-backup-dr.md) | Same; Germany-only variant: Germany West Central (accessible; PostgreSQL capacity restricted for Pay-As-You-Go — verify quota before committing) + Germany North (restricted region: access request required via Azure support) | 13-storage-backup-dr.md; Azure region docs | 13-storage-backup-dr.md | Azure region label on every resource |
 | NFR-07 | Data retention | Audit logs: 13 months (when requirement adopted, 13-storage-backup-dr.md); PostgreSQL dev: 7 days; prod: 35 days when setting adopted (13-storage-backup-dr.md) | Same; vaulted long-term PostgreSQL backups: 12 months | 13-storage-backup-dr.md | 13-storage-backup-dr.md, Azure Policy | Phase 2: Conftest backup rules; Azure Policy audit at prod scope |
-| NFR-08 | Deployment frequency and change lead time | On-demand; ArgoCD sync to dev ≤3 min after merge (21-developer-experience.md) | Multiple times per day; prod gated by change record `Assumption – confirm`: regulated change cadence | 21-developer-experience.md (3 min sync); `Assumption – confirm` (cadence) | 08-deployment-workflow.md, 06-deployment-control.md | Phase 4: ArgoCD sync measured; phase 5: prod promotion |
-| NFR-09 | MTTR | 4 hr `Assumption – confirm`: one engineer, business hours | 1 hr `Assumption – confirm`: typical regulated platform expectation | `Assumption – confirm` | gap; partially docs/runbooks/ (phase 6) | Phase 6 game-day |
-| NFR-10 | Cost per environment per month | ~€13/session on demand; persistent layer €3–8/month (14-cost-estimate.md) | Enterprise Edition prod: €3,000–8,000/month `Assumption – confirm`: derived from EE add-on costs, exact mix unknown | 14-cost-estimate.md (Base Edition); `Assumption – confirm` (Enterprise Edition) | 14-cost-estimate.md | Actual cost in docs/cost/sessions.md |
+| NFR-08 | Deployment frequency and change lead time | On-demand; ArgoCD sync to dev ≤3 min after merge (21-developer-experience.md) | Multiple times per day; prod gated by change record; change lead time < 1 working day, including the change-approval step | 21-developer-experience.md (3 min sync); engineer decision, 2026-12-08 (A-09, A-10) | 08-deployment-workflow.md, 06-deployment-control.md | Phase 4: ArgoCD sync measured; phase 5: prod promotion |
+| NFR-09 | MTTR | 4 hr | 1 hr | Engineer decision, 2026-12-08 (A-07, A-08) | gap; partially docs/runbooks/ (phase 6) | Phase 6 game-day |
+| NFR-10 | Cost per environment per month | ~€13/session on demand; persistent layer €3–8/month (14-cost-estimate.md) | Enterprise Edition prod: €3,000–8,000/month | 14-cost-estimate.md (Base Edition); engineer decision, 2026-12-08 (A-11) | 14-cost-estimate.md | Actual cost in docs/cost/sessions.md |
 
 ---
 
@@ -129,7 +127,7 @@ Enterprise Edition.
 | ID | Requirement | Base Edition target | Enterprise Edition target | Source or assumption | Met by | Verified by |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-11 | Private connectivity to on-prem data centre | GatewaySubnet + AzureFirewallSubnet reserved in every hub VNet at no cost (seam exists) | VPN Gateway (active-active, VpnGw1); DNS Private Resolver; on-prem machines resolve private endpoint FQDNs | 03-networking.md; enterprise-components.md | 03-networking.md (seams); enterprise-components.md (component) | Base: seam test `modules/network`; Enterprise: first customer build |
-| FR-12 | On-prem identity federation with the platform's Entra ID tenant | Entra ID is the authority; no federation in Base Edition | Entra ID Connect Sync or SAML/OIDC federation; Conditional Access scoped to federated users `Assumption – confirm`: typical for a regulated German enterprise | `Assumption – confirm` | gap | Customer ADR at first onboarding |
+| FR-12 | On-prem identity federation with the platform's Entra ID tenant | Entra ID is the authority; no federation in Base Edition | Entra ID Connect Sync or SAML/OIDC federation; Conditional Access scoped to federated users | Market context (regulated German enterprise) | gap | Customer ADR at first onboarding |
 | FR-13 | Exit strategy: workload can restart outside Azure from an on-prem copy | Clusters rebuild from Git; IaC in GitHub; Terraform state RA-GZRS readable in secondary region (13-storage-backup-dr.md) | Nightly pg_dump + media + Git mirror + signed images to on-prem object storage; restore into on-prem PostgreSQL proven; on-prem workload started against restored data | 13-storage-backup-dr.md | 13-storage-backup-dr.md (design); enterprise-components.md (on-prem copy component) | Enterprise: on-prem restore test |
 
 ---
@@ -138,12 +136,12 @@ Enterprise Edition.
 
 | ID | Requirement | Base Edition target | Enterprise Edition target | Source or assumption | Met by | Verified by |
 | --- | --- | --- | --- | --- | --- | --- |
-| OR-01 | Support hours | Business hours Mon–Fri 09:00–17:00 CET `Assumption – confirm`: single-engineer project | 24/7 on-call with defined escalation path `Assumption – confirm` | `Assumption – confirm` | gap | First customer SLA at onboarding |
+| OR-01 | Support hours | Business hours Mon–Fri 09:00–17:00 CET | 24/7 on-call with defined escalation path | Engineer decision, 2026-12-08 (A-12, A-13) | gap | First customer SLA at onboarding |
 | OR-02 | Incident management | Security alert runbook (docs/runbooks/); MTTR from NFR-09; postmortem after each game-day | PagerDuty or equivalent; customer SLA | 11-security.md (runbook planned phase 6) | docs/runbooks/ (phase 6) | Phase 6 game-day |
 | OR-03 | Change management | ADR for every architecture decision; PR review on main for all code; prod apply gated by GitHub environment | Formal change record for regulated customers; RFC for breaking changes; freeze windows | 09-delivery-workflow.md; ADR 0002 | 09-delivery-workflow.md; docs/adr/ | Phase 2: PR gates enforced |
-| OR-04 | AKS upgrade cadence | Auto-upgrade channel for node patches; minor version: quarterly `Assumption – confirm`: specific cadence not stated in existing docs | Same; change window required for regulated environments | 11-security.md (auto-upgrade channel); `Assumption – confirm` (quarterly) | 11-security.md | Phase 3: auto-upgrade channel configured |
-| OR-05 | Maintenance windows | Not formalised `Assumption – confirm`: Sunday 02:00–06:00 CET typical for German regulated customers | Maintenance window defined in customer SLA | `Assumption – confirm` | gap | First customer SLA |
-| OR-06 | Documentation language | English (all technical documentation in this repository) | English; German-language compliance summary available on request `Assumption – confirm` | `Assumption – confirm` | gap | First customer handover |
+| OR-04 | AKS upgrade cadence | Auto-upgrade channel for node patches; minor version: quarterly | Same; change window required for regulated environments | 11-security.md (auto-upgrade channel); engineer decision, 2026-12-08 (A-14) | 11-security.md | Phase 3: auto-upgrade channel configured |
+| OR-05 | Maintenance windows | Not formalised; Sunday 02:00–06:00 CET target | Maintenance window defined in customer SLA | Engineer decision, 2026-12-08 (A-15) | gap | First customer SLA |
+| OR-06 | Documentation language | English (all technical documentation in this repository) | English; German-language compliance summary available on request | Engineer decision, 2026-12-08 (A-16) | gap | First customer handover |
 
 ---
 
@@ -166,36 +164,36 @@ Requirements whose "met by" column is "gap".
 
 - **FR-12** On-prem identity federation: not built in any edition; customer ADR required at first onboarding.
 - **NFR-01** Platform availability SLO: no formal SLO target document for the platform itself; workload-level SLOs only (docs/slo/).
-- **NFR-04** Load targets: no load specification document; assumptions A-03–A-05 must be confirmed and a k6 load test baseline established (phase 6).
-- **NFR-05** Latency targets: no latency target document; assumption A-06 must be confirmed and measured in the phase 6 k6 load test.
-- **NFR-09** MTTR: no MTTR target in existing docs; docs/runbooks/ planned for phase 6; assumptions A-07/A-08 must be confirmed.
-- **OR-01** Support hours: not formalised; assumption A-12 must be confirmed and recorded in a customer SLA at first onboarding.
-- **OR-05** Maintenance windows: not formalised; assumption A-15 must be confirmed at first customer onboarding.
+- **NFR-04** Load targets: no load specification document; targets accepted (A-03–A-05); k6 load test baseline to be established in phase 6.
+- **NFR-05** Latency targets: no latency target document; target accepted (A-06); to be measured in the phase 6 k6 load test.
+- **NFR-09** MTTR: no MTTR target in existing docs; docs/runbooks/ planned for phase 6; targets accepted (A-07/A-08).
+- **OR-01** Support hours: not formalised; target accepted (A-12); to be recorded in a customer SLA at first onboarding.
+- **OR-05** Maintenance windows: not formalised; target accepted (A-15); to be confirmed in first customer SLA.
 - **OR-06** Documentation language: English only today; German-language compliance summary not yet produced.
+- **Region** The design uses West Europe; German regulated customers often prefer data in Germany. Germany West Central as primary is an open decision, to be checked against service availability and cost before phase 1.
 
 ---
 
-## 11. Assumptions to confirm
+## 11. Assumptions — decided
 
-Every value marked `Assumption – confirm` in sections 2–9. Confirm or change each before treating the
-requirement as decided.
+All values decided 2026-12-08. The table is a record of what was assumed and what was decided.
 
 | ID | Value | Reason | My decision |
 | --- | --- | --- | --- |
-| A-01 | Enterprise Edition availability SLO: 99.95% | Typical for a German regulated platform (bank, insurer, health provider) | |
-| A-03 | Normal load Base Edition: 50 req/s | Single-team reference workload; no traffic data | |
-| A-04 | Normal load Enterprise Edition: 500 req/s catalogue (cacheable); 50 req/s cart+checkout (live) | Typical for a German online insurer or bank portal | |
-| A-05 | Peak load Enterprise Edition: 2,500–5,000 req/s catalogue; 250–500 req/s cart+checkout | 5–10× of A-04; commerce/travel profile per market context | |
-| A-06 | p99 latency: <2 s page load, <500 ms API response | Typical e-commerce and insurance portal SLA | |
-| A-07 | MTTR Base Edition: 4 hours | One engineer; business hours only | |
-| A-08 | MTTR Enterprise Edition: 1 hour | Typical regulated platform expectation | |
-| A-09 | Deployment frequency Enterprise Edition: multiple times per day | Modern platform cadence; regulated change management may add a gate | |
-| A-10 | Change lead time Enterprise Edition: <2 hours merge to production | Regulated customers often add a change-approval step | |
-| A-11 | Enterprise Edition prod cost: €3,000–8,000/month | Derived from EE add-on costs in 14-cost-estimate.md; exact component mix unknown without customer spec | |
-| A-12 | Support hours Base Edition: Mon–Fri 09:00–17:00 CET | Single-engineer project | |
-| A-13 | On-call acknowledge (Enterprise Edition): <30 min; contain: <1 hr | Typical for a regulated platform | |
-| A-14 | AKS minor version upgrade cadence: quarterly | Auto-upgrade channel in 11-security.md; specific cadence not stated | |
-| A-15 | Maintenance window: Sunday 02:00–06:00 CET | Typical for German regulated customers | |
-| A-16 | Documentation: English (technical); German summary on request | Single engineer; international tooling; German regulated customers often require German | |
-| A-17 | Primary customer application teams: 5–20 | "Several teams" per market context | |
-| A-18 | Primary customer end customers: 2–5 million | "Few million" per market context | |
+| A-01 | Enterprise Edition availability SLO: 99.95% | Typical for a German regulated platform (bank, insurer, health provider) | 99.9%; end-to-end availability is the product of component SLAs; 99.9% is common for regulated customer portals |
+| A-03 | Normal load Base Edition: 50 req/s | Single-team reference workload; no traffic data | Accepted |
+| A-04 | Normal load Enterprise Edition: 500 req/s catalogue (cacheable); 50 req/s cart+checkout (live) | Typical for a German online insurer or bank portal | Accepted |
+| A-05 | Peak load Enterprise Edition: 2,500–5,000 req/s catalogue; 250–500 req/s cart+checkout | 5–10× of A-04; commerce/travel profile per market context | Accepted |
+| A-06 | p99 latency: <2 s page load, <500 ms API response | Typical e-commerce and insurance portal SLA | Accepted |
+| A-07 | MTTR Base Edition: 4 hours | One engineer; business hours only | Accepted |
+| A-08 | MTTR Enterprise Edition: 1 hour | Typical regulated platform expectation | Accepted |
+| A-09 | Deployment frequency Enterprise Edition: multiple times per day | Modern platform cadence; regulated change management may add a gate | Accepted |
+| A-10 | Change lead time Enterprise Edition: <2 hours merge to production | Regulated customers often add a change-approval step | < 1 working day, including the change-approval step |
+| A-11 | Enterprise Edition prod cost: €3,000–8,000/month | Derived from EE add-on costs in 14-cost-estimate.md; exact component mix unknown without customer spec | Accepted |
+| A-12 | Support hours Base Edition: Mon–Fri 09:00–17:00 CET | Single-engineer project | Accepted |
+| A-13 | On-call acknowledge (Enterprise Edition): <30 min; contain: <1 hr | Typical for a regulated platform | Accepted |
+| A-14 | AKS minor version upgrade cadence: quarterly | Auto-upgrade channel in 11-security.md; specific cadence not stated | Accepted |
+| A-15 | Maintenance window: Sunday 02:00–06:00 CET | Typical for German regulated customers | Accepted |
+| A-16 | Documentation: English (technical); German summary on request | Single engineer; international tooling; German regulated customers often require German | Accepted |
+| A-17 | Primary customer application teams: 5–20 | "Several teams" per market context | Accepted |
+| A-18 | Primary customer end customers: 2–5 million | "Few million" per market context | Accepted |
