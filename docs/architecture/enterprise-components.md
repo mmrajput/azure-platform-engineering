@@ -409,6 +409,44 @@ settings = {
 
 ---
 
+## Persistent Management Cluster (hub)
+
+**Requirement trigger:** an on-call team needs ArgoCD, Prometheus, Loki and Tempo dashboards that survive session end, or an enterprise customer's SLA requires a GitOps controller that is always available.
+
+**Relationship to ADR 0011:** [ADR 0011](../adr/0011-hub-rebuilt-per-session.md) locks the management cluster to session-scoped teardown for the Base Edition sandbox (cost reason: ~€0.15/hour node, ~€0.70+/hour at Standard tier with three zones; ~€290+/month persistent). This component overrides that decision for a paying Enterprise Edition customer whose uptime SLA requires it.
+
+**Tree location:**
+
+Move the management cluster stack from session-scoped to persistent:
+```
+terraform/
+  _global/mgmt-cluster/   # moved from hub/03-mgmt-cluster
+```
+
+**Plug-in effects:**
+
+- `prevent_destroy = true` is set on the management cluster stack in `_global/mgmt-cluster/terragrunt.hcl`. The cluster survives `down.sh`; `scripts/check-units.sh` already enforces this.
+- The hub runner retains its path to the private AKS API between sessions; ArgoCD continues to reconcile application state.
+- Private DNS zone links for the management cluster API remain because `_global/foundation` owns the zone.
+- Existing spoke clusters managed by this ArgoCD instance remain managed without a re-registration step.
+
+**`env.hcl` changes (hub):**
+
+No `env.hcl` stacks change is needed. The management cluster leaves the session-scoped `hub/` tree and enters `_global/`. The `up.sh` script skips any stack already in `_global/` (it is persistent by definition).
+
+**Cost (West Europe, pay-as-you-go, 24/7):**
+
+| SKU | Cost |
+| --- | --- |
+| Standard tier, 1 node (`Standard_D2ds_v5`), single zone (Base Edition-like sizing) | ~€0.11/hour node + ~€0.10/hour SLA uplift ≈ €155/month |
+| Standard tier, 3 nodes (`Standard_D2ds_v5`), three zones (Enterprise Edition prod sizing) | ~€0.33/hour nodes + ~€0.10/hour SLA uplift ≈ €310/month |
+
+This cost is in addition to the persistent `_global` layer cost; it does not replace the session-based compute.
+
+**Seam tests:** no new seam test required — the management cluster module is unchanged; only the Terragrunt stack location moves. The delivery plan acceptance criterion for the phase that enables this component is that `scripts/check-units.sh` enforces `prevent_destroy` on `_global/mgmt-cluster`.
+
+---
+
 ## Azure Managed Grafana (hub)
 
 **Requirement trigger:** on-call engineers need dashboards that survive the failure of the AKS cluster they monitor, or a compliance policy requires dashboards served from a managed service outside the cluster.
