@@ -1,5 +1,7 @@
 # Observability
 
+*Owner: Platform team · Status: planned · ADRs: 0003, 0009 · Requirements: —*
+
 Azure-native monitoring for Azure resources, the self-hosted open-source stack for Kubernetes. The design is built in two stages:
 
 | Stage | Azure resources | Kubernetes | Where people look |
@@ -7,7 +9,7 @@ Azure-native monitoring for Azure resources, the self-hosted open-source stack f
 | **Base Edition: planned in phases 3–6** | Azure Monitor metrics, a persistent Log Analytics workspace, Azure Monitor alerts | Prometheus, Loki, Tempo, Alertmanager and **Grafana on the management cluster** in the hub | Grafana for Kubernetes and workloads; the Azure portal (Azure Monitor) for Azure resources |
 | **Enterprise Edition component (Azure Managed Grafana): documented, built per customer requirement** | Unchanged | Unchanged, plus a Private Link Service in front of the stores | **Azure Managed Grafana in the hub resource group, outside the hub VNet and the management cluster**, showing both sides in one place |
 
-The stores, collectors and alert rules are identical in both stages. The migration replaces only the place people look, so it is a contained change rather than a redesign. Everything built now is chosen so that the move costs as little as possible (see Migration path).
+The stores, collectors and alert rules are identical in both stages; the migration replaces only where people look (see Migration path).
 
 ## Which signal goes where
 
@@ -100,9 +102,7 @@ Two engines, each alerting on what it sees best, both sending to the same receiv
 | Azure Monitor alerts | PostgreSQL and gateway metrics; Service Health; Resource Health; failed or missing backups; **management cluster node and pod readiness** | `hub/04-observability` (Terraform) |
 | Azure Monitor alerts, persistent | Log Analytics daily cap reached; security alerts (role assignments outside CI, break-glass sign-in, Conditional Access changes) | `_global/monitoring` (Terraform) |
 
-Grafana itself defines no alert rules. Alert rules live in the engines that evaluate them, so moving Grafana later moves no alerts.
-
-The readiness alert watches the watcher. In this stage Prometheus, Alertmanager and Grafana all run on the management cluster, so a problem there would also silence the alerts about it. The AKS platform metrics for node and pod readiness are free and evaluated by Azure, outside the cluster, so they still fire when the cluster cannot.
+Grafana itself defines no alert rules, so moving Grafana later moves no alerts. The readiness alert watches the watcher: AKS platform metrics for node and pod readiness are evaluated by Azure, outside the cluster, so they still fire when the cluster cannot.
 
 ## Enterprise Edition component: Azure Managed Grafana, owned by the hub
 
@@ -146,11 +146,11 @@ flowchart LR
 
 Log Analytics already sits outside every VNet, in the persistent global resource group.
 
-- **Independence.** When the management cluster fails, Managed Grafana still shows every Azure metric and log, and its one alert rule reports that Prometheus or Loki stopped answering.
-- **One place for both sides.** Checkout latency from Prometheus next to PostgreSQL CPU and connections from Azure Monitor, filtered by the same environment variable, answers "is it the app or the database?" in one view.
-- **No secrets.** Managed Grafana reads Azure Monitor and Log Analytics with its managed identity (Monitoring Reader and Log Analytics Reader), and reaches the self-hosted stores through a managed private endpoint to a Private Link Service. AKS creates that Private Link Service from an annotation on a Kubernetes Service, which ArgoCD deploys, so it stays in GitOps.
+- **Independence.** When the management cluster fails, Managed Grafana still shows every Azure metric and log.
+- **One place for both sides.** Prometheus latency next to Azure Monitor PostgreSQL metrics, in one view.
+- **No secrets.** Managed Grafana reads Azure Monitor and Log Analytics with its managed identity (Monitoring Reader + Log Analytics Reader) and reaches the self-hosted stores through a managed private endpoint to a Private Link Service — created from a Kubernetes Service annotation so it stays in GitOps.
 - **Less to run.** Entra ID sign-in, roles, upgrades and a 99.9% SLA come with the service.
-- **Tier.** Standard. The Essential tier can no longer be created for new workspaces and has no private networking.
+- **Tier.** Standard. The Essential tier can no longer be created and has no private networking.
 
 ### Options considered
 
@@ -182,7 +182,7 @@ flowchart LR
     class GA graf
 ```
 
-Managed Grafana gets exactly one alert rule: its data sources stopped answering. Everything else stays where it is. Using Grafana for all alerts would make the dashboard tool part of every alert path.
+Managed Grafana gets exactly one alert rule — its data sources stopped answering — so the dashboard tool is not on every alert path.
 
 ## What happens when something fails
 
@@ -235,5 +235,3 @@ Exact prices are not confirmed here. Check Log Analytics ingestion per plan, ale
 - Alert rules live in Alertmanager (PrometheusRule) and Azure Monitor, never in Grafana; the only future exception is the Managed Grafana rule that watches its own data sources.
 - Dashboards are JSON in Git with fixed data source UIDs; changes made in the UI are exported back to Git or lost.
 - Until the migration, an Azure Monitor alert on management cluster readiness covers the fact that Grafana, Prometheus and Alertmanager share one cluster.
-
-**Why this design:** Each tool covers what it sees best. Azure already measures every PaaS resource for free and is the only source of its resource logs and health events, so rebuilding that with exporters adds cost and loses data. Inside Kubernetes the open-source stack is portable, cheaper at volume and what most teams already know. Today Grafana runs on the management cluster, with an Azure Monitor alert on that cluster's readiness because a monitoring stack cannot report its own outage. The Log Analytics workspace is the one piece that never gets torn down, so security alerts work even between sessions. The target is Azure Managed Grafana, owned by the hub resource group but running outside the hub VNet and the cluster it watches, reading Azure data with a managed identity and the self-hosted stores over a private endpoint. Dashboards and alerts were kept out of Grafana's own storage from the start, so that move is a handful of small PRs.
