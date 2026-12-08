@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-03
-- **Applies to:** L3 (identity and access), L4 (prod apply/destroy workflows), [`11-security.md`](../architecture/11-security.md) (GitHub OIDC table), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (GitHub Actions row)
+- **Applies to:** [`11-security.md`](../architecture/11-security.md) (GitHub OIDC table), [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md) (GitHub Actions row)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 
