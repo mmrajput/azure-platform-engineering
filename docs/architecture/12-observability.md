@@ -4,8 +4,8 @@ Azure-native monitoring for Azure resources, the self-hosted open-source stack f
 
 | Stage | Azure resources | Kubernetes | Where people look |
 | --- | --- | --- | --- |
-| **Demo: planned in phases 3–6** | Azure Monitor metrics, a persistent Log Analytics workspace, Azure Monitor alerts | Prometheus, Loki, Tempo, Alertmanager and **Grafana on the management cluster** in the hub | Grafana for Kubernetes and workloads; the Azure portal (Azure Monitor) for Azure resources |
-| **Target (Enterprise): documented, not built** | Unchanged | Unchanged, plus a Private Link Service in front of the stores | **Azure Managed Grafana in the hub resource group, outside the hub VNet and the management cluster**, showing both sides in one place |
+| **Base Edition: planned in phases 3–6** | Azure Monitor metrics, a persistent Log Analytics workspace, Azure Monitor alerts | Prometheus, Loki, Tempo, Alertmanager and **Grafana on the management cluster** in the hub | Grafana for Kubernetes and workloads; the Azure portal (Azure Monitor) for Azure resources |
+| **Enterprise Edition component (Azure Managed Grafana): documented, built per customer requirement** | Unchanged | Unchanged, plus a Private Link Service in front of the stores | **Azure Managed Grafana in the hub resource group, outside the hub VNet and the management cluster**, showing both sides in one place |
 
 The stores, collectors and alert rules are identical in both stages. The migration replaces only the place people look, so it is a contained change rather than a redesign. Everything built now is chosen so that the move costs as little as possible (see Migration path).
 
@@ -13,11 +13,11 @@ The stores, collectors and alert rules are identical in both stages. The migrati
 
 | Signal | Collected by | Stored in | Why this side |
 | --- | --- | --- | --- |
-| PaaS metrics: PostgreSQL CPU and connections, Application Gateway for Containers requests (Enterprise adds Redis, Front Door, Firewall) | Azure itself | Azure Monitor metrics | Free and automatic; rebuilding them with exporters would be worse and cost effort |
-| PaaS resource logs: Key Vault audit, PostgreSQL logs (Enterprise adds Firewall and WAF) | Diagnostic settings | Log Analytics; audit logs also archived to Storage | Only Azure can emit them. Cheaper log plans and a daily cap keep cost low; the Analytics plan only for logs that alerts query |
+| PaaS metrics: PostgreSQL CPU and connections, Application Gateway for Containers requests (Enterprise Edition components add: Azure Managed Redis, Front Door Premium, Azure Firewall) | Azure itself | Azure Monitor metrics | Free and automatic; rebuilding them with exporters would be worse and cost effort |
+| PaaS resource logs: Key Vault audit, PostgreSQL logs (Enterprise Edition components add: Firewall and WAF logs) | Diagnostic settings | Log Analytics; audit logs also archived to Storage | Only Azure can emit them. Cheaper log plans and a daily cap keep cost low; the Analytics plan only for logs that alerts query |
 | AKS control plane logs: API server, audit | Diagnostic settings | Log Analytics (API server); Storage (audit) | The control plane is managed: there is no other way to get them |
 | Activity Log, Entra sign-in and audit logs, Service Health, Resource Health | Azure | Log Analytics and Azure Monitor | Free or cheap, and the only source for "Azure itself has a problem" and for security alerts |
-| VNet flow logs with Traffic Analytics | Network Watcher | Monitoring storage and Log Analytics | Enterprise; shows which flows the firewall and NSGs allowed |
+| VNet flow logs with Traffic Analytics | Network Watcher | Monitoring storage and Log Analytics | Enterprise Edition component; shows which flows the firewall and NSGs allowed |
 | Kubernetes and workload metrics, logs, traces | Grafana Alloy agent in every cluster | Prometheus, Loki and Tempo on the management cluster; long-term data in Blob Storage | Portable, no per-sample charges, PromQL and LogQL. Spokes send over the hub peering |
 
 **Not used:** Azure Monitor managed service for Prometheus and Container Insights. They would duplicate the open-source stack and charge per sample or per GB for data that is already collected.
@@ -30,7 +30,7 @@ The stores, collectors and alert rules are identical in both stages. The migrati
 
 | Store | What is in Blob (persists) | What is lost on teardown | Behaviour on first query of a new session |
 | --- | --- | --- | --- |
-| Prometheus (kube-prometheus-stack) | Nothing — Prometheus is not configured for remote-write in the Demo | Metrics older than the current session | Fresh series only |
+| Prometheus (kube-prometheus-stack) | Nothing — Prometheus is not configured for remote-write in Base Edition | Metrics older than the current session | Fresh series only |
 | Loki | Chunks and the boltdb-shipper index are both uploaded to `st-obs-<region>/loki/` (schema v13); per-ingester WAL is lost | WAL entries not yet flushed at destroy; compactor state | Historical logs query correctly after the ingester finishes its first periodic index-shipper sync (~15 min) |
 | Tempo | Blocks are uploaded to `st-obs-<region>/tempo/`; WAL is lost | Traces from the last ~10 s of the previous session (unflushed WAL) | Historical traces queryable immediately; TraceID lookups work across sessions |
 
@@ -104,7 +104,7 @@ Grafana itself defines no alert rules. Alert rules live in the engines that eval
 
 The readiness alert watches the watcher. In this stage Prometheus, Alertmanager and Grafana all run on the management cluster, so a problem there would also silence the alerts about it. The AKS platform metrics for node and pod readiness are free and evaluated by Azure, outside the cluster, so they still fire when the cluster cannot.
 
-## Target: Azure Managed Grafana, owned by the hub
+## Enterprise Edition component: Azure Managed Grafana, owned by the hub
 
 ```mermaid
 flowchart LR
@@ -156,7 +156,7 @@ Log Analytics already sits outside every VNet, in the persistent global resource
 
 | Option | For | Against | Verdict |
 | --- | --- | --- | --- |
-| Azure Managed Grafana (Standard), in the hub resource group | Outside the management cluster; Entra ID and Azure roles built in; managed identity for Azure data; managed upgrades; SLA | Hourly charge plus a charge per active user; one more resource per session | **Target** |
+| Azure Managed Grafana (Standard), in the hub resource group | Outside the management cluster; Entra ID and Azure roles built in; managed identity for Azure data; managed upgrades; SLA | Hourly charge plus a charge per active user; one more resource per session | **Enterprise Edition component; built when a customer needs it** |
 | Self-hosted Grafana on the management cluster | No extra charge; dashboards from Git via the Helm chart; already part of the open-source stack | Blind exactly when the management cluster fails; Entra sign-in, upgrades and backups are ours to run | **Now**, with a readiness alert outside the cluster to cover its weakness |
 | Grafana Cloud | Free tier, fully managed | Telemetry leaves the Azure tenant, a hard case for German regulated customers (DSGVO) | Rejected |
 | Azure Monitor dashboards with Grafana (in the portal) | No extra charge | Limited to Azure data sources at the time of writing, so it cannot show Loki or Tempo | Rejected; recheck when migrating |
@@ -221,7 +221,7 @@ Each step is one PR and can be reverted on its own. Steps 1 to 4 add things with
 | Azure Monitor platform metrics, Activity Log, Service Health | Free | — |
 | Log Analytics ingestion | Cheaper plans for high-volume logs, Analytics plan only where alerts query; one daily cap on the persistent workspace | — |
 | Azure Monitor alert rules | A small monthly charge per metric and log alert rule; activity log, Service Health and Resource Health alerts are free | — |
-| VNet flow logs and Traffic Analytics | — | Enterprise: storage plus Traffic Analytics processing per GB |
+| VNet flow logs and Traffic Analytics | — | Enterprise Edition component: storage plus Traffic Analytics processing per GB |
 | Grafana | €0 extra; runs on the management cluster's nodes | Managed Grafana Standard: hourly instance charge plus a monthly charge per active user. Destroyed with each session like everything else |
 | Private Link Service, managed private endpoint | — | Small hourly charge per endpoint plus per-GB processing |
 
@@ -236,4 +236,4 @@ Exact prices are not confirmed here. Check Log Analytics ingestion per plan, ale
 - Dashboards are JSON in Git with fixed data source UIDs; changes made in the UI are exported back to Git or lost.
 - Until the migration, an Azure Monitor alert on management cluster readiness covers the fact that Grafana, Prometheus and Alertmanager share one cluster.
 
-**Interview answer:** "Why both Azure Monitor and Prometheus?" Each covers what it sees best. Azure already measures every PaaS resource for free and is the only source of its resource logs and health events, so rebuilding that with exporters adds cost and loses data. Inside Kubernetes the open-source stack is portable, cheaper at volume and what most teams already know. Today Grafana runs on the management cluster, with an Azure Monitor alert on that cluster's readiness because a monitoring stack cannot report its own outage. The Log Analytics workspace is the one piece that never gets torn down, so security alerts work even between sessions. The target is Azure Managed Grafana, owned by the hub resource group but running outside the hub VNet and the cluster it watches, reading Azure data with a managed identity and the self-hosted stores over a private endpoint. Dashboards and alerts were kept out of Grafana's own storage from the start, so that move is a handful of small PRs.
+**Why this design:** Each tool covers what it sees best. Azure already measures every PaaS resource for free and is the only source of its resource logs and health events, so rebuilding that with exporters adds cost and loses data. Inside Kubernetes the open-source stack is portable, cheaper at volume and what most teams already know. Today Grafana runs on the management cluster, with an Azure Monitor alert on that cluster's readiness because a monitoring stack cannot report its own outage. The Log Analytics workspace is the one piece that never gets torn down, so security alerts work even between sessions. The target is Azure Managed Grafana, owned by the hub resource group but running outside the hub VNet and the cluster it watches, reading Azure data with a managed identity and the self-hosted stores over a private endpoint. Dashboards and alerts were kept out of Grafana's own storage from the start, so that move is a handful of small PRs.

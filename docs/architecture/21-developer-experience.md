@@ -22,7 +22,7 @@ gh repo create <org>/<service> \
   --private --clone
 ```
 
-> **Status — planned, not built.** `platform-service-template` and the `platform-chart` Helm library chart described below do not exist yet. They land in **phase 4** alongside the first consuming service (Saleor on this project; a greenfield team's service in an Enterprise rollout). Until then, a Saleor-shaped chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. The template and chart are tracked in [Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+> **Status — planned, not built.** `platform-service-template` and the `platform-chart` Helm library chart described below do not exist yet. They land in **phase 4** alongside the first consuming service (Saleor on this project; a greenfield team's service in an Enterprise Edition customer deployment). Until then, a Saleor-shaped chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. The template and chart are tracked in [Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
 
 The new repository will contain:
 

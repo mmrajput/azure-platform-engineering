@@ -1,8 +1,8 @@
 # Testing Infrastructure Code
 
-Infrastructure code is tested at two levels. **Modules** are plain Terraform and are tested with `terraform test`. The **composed result**, the plan Terragrunt builds from a module, `env.hcl` and the profile, is tested with policy checks on the plan. Terragrunt has no test framework of its own and does not need one.
+Infrastructure code is tested at two levels. **Modules** are plain Terraform and are tested with `terraform test`. The **composed result**, the plan Terragrunt builds from a module, `env.hcl` and its `settings`, is tested with policy checks on the plan. Terragrunt has no test framework of its own and does not need one.
 
-The goal is to find mistakes before an apply. AKS clusters take 10 to 20 minutes to create, and Enterprise components such as a firewall or VPN Gateway up to 45, so a mistake found by a test costs seconds while the same mistake found by apply costs half an hour and a half-built stack.
+The goal is to find mistakes before an apply. AKS clusters take 10 to 20 minutes to create, and Enterprise Edition components such as a Firewall or VPN Gateway up to 45, so a mistake found by a test costs seconds while the same mistake found by apply costs half an hour and a half-built stack.
 
 ## Test levels
 
@@ -50,7 +50,7 @@ variables {
     agc  = { cidr = "10.0.21.0/24" }
   }
   outbound_type = "userAssignedNATGateway"
-  tags = { env = "dev", owner = "platform", cost-center = "portfolio", profile = "demo" }
+  tags = { env = "dev", edition = "base", owner = "platform", cost-center = "platform" }
 }
 
 run "every_subnet_has_an_nsg" {
@@ -69,8 +69,21 @@ run "names_include_environment" {
   }
 }
 
-# Conditional resources are tested in both states.
-# The module supports the Enterprise firewall path, so both values are tested.
+# Seam test: Base Edition values — NAT Gateway is present, no Firewall.
+run "nat_gateway_present_in_base_edition" {
+  command = plan
+  variables {
+    outbound_type       = "userAssignedNATGateway"
+    firewall_private_ip = null
+  }
+  assert {
+    condition     = length(azurerm_nat_gateway.this) == 1
+    error_message = "NAT Gateway must be created in Base Edition."
+  }
+}
+
+# Seam test: Enterprise Edition values — inputs are accepted and NAT Gateway
+# is omitted. Proves the seam exists; the Firewall module is not built here.
 run "no_nat_gateway_when_firewall_handles_egress" {
   command = plan
   variables {
@@ -80,6 +93,48 @@ run "no_nat_gateway_when_firewall_handles_egress" {
   assert {
     condition     = length(azurerm_nat_gateway.this) == 0
     error_message = "No NAT Gateway may be created when the firewall handles egress."
+  }
+}
+
+# Seam test: GatewaySubnet and resolver subnets are reserved in Base Edition.
+run "reserved_subnets_exist" {
+  command = plan
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "GatewaySubnet")
+    error_message = "GatewaySubnet must be reserved in Base Edition (creation-time-fixed, costs nothing)."
+  }
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "snet-resolver-inbound")
+    error_message = "snet-resolver-inbound must be reserved in Base Edition."
+  }
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "snet-resolver-outbound")
+    error_message = "snet-resolver-outbound must be reserved in Base Edition."
+  }
+}
+
+# Seam test: ddos_protection_plan_id input is accepted.
+run "ddos_protection_plan_id_accepted" {
+  command = plan
+  variables {
+    ddos_protection_plan_id = "/subscriptions/00000000/resourceGroups/rg/providers/Microsoft.Network/ddosProtectionPlans/ddos-plan"
+  }
+  assert {
+    condition     = var.ddos_protection_plan_id != null
+    error_message = "ddos_protection_plan_id input must be accepted by the module."
+  }
+}
+
+# Seam test: origin_lock inputs are accepted (for Front Door Premium plug-in).
+run "origin_lock_inputs_accepted" {
+  command = plan
+  variables {
+    origin_lock_header_value = "some-fdid"
+    origin_lock_nsg_enabled  = true
+  }
+  assert {
+    condition     = var.origin_lock_header_value == "some-fdid"
+    error_message = "origin_lock inputs must be accepted by the module."
   }
 }
 
@@ -100,24 +155,40 @@ run "rejects_agc_subnet_not_24" {
   }
   expect_failures = [var.subnets]
 }
+
+# Upgrade-value test: Enterprise Edition values (zones = [1,2,3]) plan cleanly.
+run "three_zone_values_accepted" {
+  command = plan
+  variables {
+    zones = [1, 2, 3]
+  }
+  assert {
+    condition     = var.zones == [1, 2, 3]
+    error_message = "Enterprise Edition zone values must plan cleanly in the Base Edition module."
+  }
+}
 ```
 
-**Definition of done for a module:**
+**Definition of done for a module** (see [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 10):
 
 - every validation rule has a test that proves it rejects bad input
 - every conditional resource is tested both present and absent
-- every input that differs between Demo and the documented Enterprise sizing is tested with both values, so the Enterprise path stays valid code
+- **seam tests** — each Base Edition module ships tests for every seam an Enterprise Edition component needs:
+  - subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`)
+  - `outbound_type` and `firewall_private_ip` inputs (Base Edition and Enterprise Edition values)
+  - `origin_lock` inputs on the edge module (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default
+  - `ddos_protection_plan_id` input
+  - per-environment `subscription_id`, `state_account` and `state_container` variables
+- **upgrade-value tests** — each module is tested with its Base Edition values **and** with its Enterprise Edition values (e.g. `zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgrade path is proven at plan time without any Enterprise Edition module
 - computed names and tags are asserted
 
 The network module is the first module written and the pattern every later module copies, so its tests are reviewed as closely as its code and set the standard for all later modules.
 
-### Enterprise modules
-
-[ADR 0001](../adr/0001-enterprise-modules-in-repo.md) keeps an `Azure Firewall`, `DDoS Protection`, `VPN Gateway`, `DNS Private Resolver`, `Front Door` and the other Enterprise components in `terraform/modules/` even though none are deployed to this subscription. They carry the same `tests/` folder shape as a Demo module — `command = plan` with `mock_provider "azurerm" {}` — and the same definition-of-done list applies. Fixtures tag the resources `profile = enterprise` so the Enterprise-only Conftest rules are exercised; the Demo plan-policy guard in `policy/profile.rego` (below) only runs against stack plans from `terraform/live/`, so it never fires on the module's own unit tests. The modules never get a `tests-integration/` run in this project, because that would require an Enterprise apply to Azure; the docs say "validated, never deployed" (see [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)).
+No Enterprise Edition modules exist in `terraform/`. The seam tests above are the proof that Enterprise Edition components can be added without redesigning Base Edition modules. The integration risk (a seam that looks right at plan time but breaks when the real Azure resource is created) is documented in [ADR 0001](../adr/0001-base-and-enterprise-editions.md) risks section.
 
 ## Plan policy tests
 
-Unit tests check a module on its own. Plan policy tests check what Terragrunt actually builds for one environment and profile. For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
+Unit tests check a module on its own. Plan policy tests check what Terragrunt actually builds for one environment. For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
 
 ```bash
 # Run by CI in each changed stack folder
@@ -130,16 +201,18 @@ conftest test plan.json --policy "$(git rev-parse --show-toplevel)/policy"
 # policy/postgres.rego
 package main
 
-# Prod-grade rules apply only to the Enterprise profile. The demo's prod is a
-# promotion target and runs on Burstable, which cannot be zone-redundant. The
-# rule and its tests stay, so the Enterprise design is checked, not just described.
+# Prod-grade rules: Base Edition prod with GP + zone-redundant HA settings
+# must actually be zone-redundant. The rule fires when the env.hcl.settings
+# have adopted zone-redundant HA (i.e. the policy assignment has been switched
+# to Deny for that resource group). In Base Edition dev, ha_mode = null and
+# this rule never matches.
 deny contains msg if {
   rc := input.resource_changes[_]
   rc.type == "azurerm_postgresql_flexible_server"
   rc.change.after.tags.env == "prod"
-  rc.change.after.tags.profile == "enterprise"
+  rc.change.after.tags.edition == "base"
   not zone_redundant(rc.change.after)
-  msg := sprintf("%s: enterprise prod PostgreSQL must be zone-redundant", [rc.address])
+  msg := sprintf("%s: prod PostgreSQL with zone-redundant HA settings must be zone-redundant", [rc.address])
 }
 
 # A missing high_availability block counts as not zone-redundant.
@@ -154,7 +227,7 @@ zone_redundant(after) if {
 # policy/tags.rego
 package main
 
-required_tags := {"env", "owner", "cost-center", "profile"}
+required_tags := {"env", "edition", "owner", "cost-center"}
 
 deny contains msg if {
   rc := input.resource_changes[_]
@@ -168,16 +241,18 @@ deny contains msg if {
 ```
 
 ```rego
-# policy/profile.rego
-# Guard 3 of ADR 0001 — no Demo plan may contain a resource tagged
-# profile = enterprise, regardless of which stack produced it.
+# policy/edition.rego
+# Guard 3 of ADR 0001 — every resource in a plan must carry an edition tag
+# that matches its stack's edition. In this repository that collapses to
+# edition = base for every resource, because only Base Edition stacks exist.
 package main
 
 deny contains msg if {
   rc := input.resource_changes[_]
+  rc.change.actions[_] == "create"
   tags := object.get(rc.change.after, "tags", {})
-  tags.profile == "enterprise"
-  msg := sprintf("%s: Demo plan contains a resource tagged profile=enterprise", [rc.address])
+  tags.edition != "base"
+  msg := sprintf("%s: resource edition tag must be 'base' (only Base Edition stacks exist in this repo)", [rc.address])
 }
 ```
 
@@ -191,7 +266,7 @@ The same rule is checked at three points, each earlier and cheaper than the next
 | Plan | Conftest | On the PR, from the plan Terragrunt actually built |
 | Azure | Azure Policy | At apply, after the wait; the last line, and the only one that also stops changes made outside Terraform |
 
-Each rule in the Azure Policy table in [Governance](04-governance-enterprise-layer.md) gets a matching Conftest rule where the plan contains enough information to check it, with the same `profile` condition.
+Each rule in the Azure Policy table in [Governance](04-governance-enterprise-layer.md) gets a matching Conftest rule where the plan contains enough information to check it, with the same `edition` condition.
 
 Plans built with mock outputs are still checked, but rules only judge attributes the stack sets itself. A rule never fails because a mocked upstream ID looks wrong.
 
@@ -200,7 +275,7 @@ Plans built with mock outputs are still checked, but rules only judge attributes
 When a module version is tagged, CI runs `tests-integration/` with `command = apply` against a dedicated resource group, `rg-ci-test`, created once in `_global/foundation`. `terraform test` destroys everything it created at the end of the run.
 
 - A separate OIDC identity is used, with Contributor on `rg-ci-test` only.
-- The run is limited to the region and SKUs of the demo profile, to keep cost down.
+- The run is limited to the region and SKUs of the Base Edition settings, to keep cost down.
 - A scheduled cleanup deletes anything in `rg-ci-test` older than two hours, in case a run was cancelled before its own destroy.
 - A module version is tagged only when its integration tests pass.
 
@@ -220,6 +295,6 @@ A failing smoke test fails the workflow and raises an alert. It does not roll ba
 
 ## What not to test
 
-Test our own logic, not the provider's. A test that `azurerm_resource_group` sets the name it was given only proves the provider works. Good tests cover what can actually go wrong in our code: computed names, `for_each` and `count` logic, conditional resources, Demo and Enterprise inputs and validation rules. One test file per module with a handful of runs is enough.
+Test our own logic, not the provider's. A test that `azurerm_resource_group` sets the name it was given only proves the provider works. Good tests cover what can actually go wrong in our code: computed names, `for_each` and `count` logic, conditional resources, Base Edition values and Enterprise Edition seam inputs and validation rules. One test file per module with a handful of runs is enough.
 
-**Interview answer:** "How do you test infrastructure code?" In layers, cheapest first. Module logic is tested with `terraform test` against a mock provider on every PR, with no Azure cost. The composed plan for each environment is checked with Conftest against the same rules Azure Policy enforces, so a non-compliant change fails the PR instead of the apply. Real Azure integration tests run only when a module version is tagged, in a throwaway resource group. After every apply, smoke tests confirm the platform actually works, and a drift plan runs before every teardown.
+**Why this design:** Testing runs in layers, cheapest first. Module logic is tested with `terraform test` against a mock provider on every PR, with no Azure cost. Each Base Edition module includes seam tests (proving Enterprise Edition component interfaces are valid) and upgrade-value tests (proving the module works with Enterprise Edition settings like `zones = [1,2,3]`), so the "no redesign" claim is proven by running tests, not by description. The composed plan for each environment is checked with Conftest against the same rules Azure Policy enforces, so a non-compliant change fails the PR instead of the apply. Real Azure integration tests run only when a module version is tagged, in a throwaway resource group. After every apply, smoke tests confirm the platform actually works, and a drift plan runs before every teardown.

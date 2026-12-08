@@ -1,6 +1,6 @@
-# Data Platform (Enterprise)
+# Data Platform (Enterprise Edition component)
 
-**Tag: Enterprise, optional.** Documented, never deployed. A customer adds it when people need reports and analysis on shop data and those queries must not run against the production database.
+**Enterprise Edition component, optional.** Documented, built per customer requirement. A customer adds it when people need reports and analysis on shop data and those queries must not run against the production database. The module interface spec and plug-in effects are in [Enterprise Components](enterprise-components.md) under "Data Platform".
 
 **Summary:** prod PostgreSQL is copied continuously into Microsoft Fabric with **Fabric mirroring**, a managed change-data-capture (CDC) feature that needs no pipeline code. The copy lands in **OneLake**, Fabric's built-in data lake, so there is no separate ADLS Gen2 account. It is modelled in a lakehouse and reported in **Power BI**. **Microsoft Purview Unified Catalog** records what data exists, who owns it and which columns hold personal data. Running 24/7 in West Europe it costs about **€340–410 a month in Azure**, plus Power BI Pro licences for every report user.
 
@@ -10,11 +10,11 @@ Start with the simplest option that meets the requirement.
 
 | Option | What it is | When it is enough |
 | --- | --- | --- |
-| 1. Power BI on the PostgreSQL read replica | Reports query the Enterprise read replica directly | One source, a handful of reports, no history beyond what the shop keeps. No new platform to run |
+| 1. Power BI on the PostgreSQL read replica | Reports query the Enterprise Edition read replica directly | One source, a handful of reports, no history beyond what the shop keeps. No new platform to run |
 | 2. **Fabric with mirroring (this design)** | A near-real-time copy in OneLake, modelled for reporting | Several sources to join, history and snapshots, analysts who need SQL or notebooks, or reports that would load the replica too much |
 | 3. Full lakehouse (Iceberg, Trino, Spark on AKS) | Self-run open table formats and query engines | Multi-cloud or open-format requirements, or data volumes and teams large enough to staff it. Over-engineered for this shop |
 
-Option 1 is the default answer in an interview. Option 2 is documented here because it is the Azure-native step up and shows how the platform's network, identity and governance extend to data.
+Option 1 covers most cases. Option 2 is documented here because it is the Azure-native step up and shows how the platform's network, identity and governance extend to data.
 
 ## Architecture
 
@@ -60,9 +60,9 @@ flowchart LR
 
 **When to choose Debezium instead:** other services, not only analytics, need the change events in real time (for example search indexing or an event-driven order service), or the target is not Fabric.
 
-**What mirroring requires from the source.** Each item is a change to the Enterprise PostgreSQL design:
+**What mirroring requires from the source.** Each item is a change to the Enterprise Edition PostgreSQL design:
 
-- **Compute tier:** General Purpose or Memory Optimized. Burstable is not supported, which is one reason the Demo cannot show this.
+- **Compute tier:** General Purpose or Memory Optimized. Burstable is not supported, which is one reason Base Edition cannot show this.
 - **Version:** PostgreSQL 14 to 18 are supported. Pin **17 or later**: only then does mirroring continue automatically after a zone-redundant HA failover. On older versions someone must re-establish it by hand.
 - **Identity and replication:** the server's system-assigned managed identity enabled and primary; logical replication parameters set (the portal's Fabric mirroring page sets them); a database role that owns the mirrored tables.
 - **Lifecycle:**
@@ -135,7 +135,7 @@ Recovery needs no backup of the data platform itself: everything is rebuilt from
 
 - **Reservation:** a one-year reservation on the capacity costs €171 a month instead of €288. Worth it once the platform runs all year.
 - **F64 instead of Pro licences:** from F64 upwards, viewers need no paid licence. F64 costs about €5,500 a month with a reservation, so it pays off only from roughly 400 report viewers.
-- **Replaces:** the earlier Enterprise row "Fabric F2 + Power BI, €270–360", which assumed a separate ADLS account and a US price.
+- **Replaces:** the earlier Enterprise Edition row "Fabric F2 + Power BI, €270–360", which assumed a separate ADLS account and a US price.
 
 ## Essential and optional parts
 
@@ -151,12 +151,12 @@ Recovery needs no backup of the data platform itself: everything is rebuilt from
 
 ## In this project
 
-Nothing here is built; it is Enterprise like everything else in [Roadmap](17-roadmap-extensions.md). To demonstrate it once, two things would be needed, and moving it into the build is an ADR:
+Nothing here is built; it is an Enterprise Edition component like everything else in [Roadmap](17-roadmap-extensions.md). To demonstrate it once, two things would be needed, and moving it into the build is an ADR:
 
 - **A Fabric trial capacity:** free for 60 days.
 - **One session with the dev PostgreSQL server switched to General Purpose:** Burstable cannot be mirrored.
 
-**Interview answer:** "How would you add analytics without slowing down the shop?" Analytics never queries the production database. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
+**Why this design:** Analytics must never query the production database directly. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
 
 **Sources (checked 26 November 2026):**
 

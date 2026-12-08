@@ -1,6 +1,6 @@
 # Security
 
-Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain). This file closes the gaps in detection and response, names the licences the identity controls depend on, and records what is accepted as risk in the demo.
+Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain). This file closes the gaps in detection and response, names the licences the identity controls depend on, and records what is accepted as risk in Base Edition.
 
 Related files: [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
 
@@ -42,8 +42,8 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 | --- | --- | --- |
 | Identity | Stolen passwords, standing admin rights, secrets in code | Entra ID with MFA; Conditional Access and PIM (P2); managed identities and workload identity federation; GitHub OIDC with no stored secrets; a Reader-only identity for Claude Code; two break-glass accounts |
 | Governance | Insecure resources, mistakes spreading | Management groups; Azure Policy deny and audit per level, with exemptions recorded and expiring; RBAC scoped to resource groups; delete locks on prod data; all of it in the persistent layer |
-| Network | Internet exposure, lateral movement, exfiltration | Hub and spoke; NSGs; NAT Gateway for egress; private endpoints with public network access disabled; private AKS API. Enterprise: Azure Firewall for egress, Front Door with WAF |
-| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault in the persistent layer with 90-day soft delete and purge protection on in both Demo and Enterprise (see [ADR 0003](../adr/0003-persistent-key-vault.md)); PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
+| Network | Internet exposure, lateral movement, exfiltration | Hub and spoke; NSGs; NAT Gateway for egress; private endpoints with public network access disabled; private AKS API. Enterprise Edition components: Azure Firewall for egress, Front Door Premium with WAF |
+| Data | Data read at rest or in transit, deletion, ransomware | Platform encryption at rest; TLS; Key Vault in the persistent layer with 90-day soft delete and purge protection on in both Base Edition and Enterprise Edition (see [ADR 0003](../adr/0003-persistent-key-vault.md)); PostgreSQL point-in-time restore; Azure Backup for AKS; hardened Terraform state |
 | Workload | Vulnerable or misconfigured compute | Defender for Cloud: free foundational CSPM always, Defender for Containers in sessions that switch on the `defender` flag |
 | Detection and response | Attacks that get through | Activity Log and Entra logs in the persistent Log Analytics workspace; Defender alerts; security alert rules in Azure Monitor that work between sessions; a security incident runbook |
 
@@ -55,11 +55,11 @@ The 4C model: Cloud, Cluster, Container, Code, each inside the one before.
 | --- | --- | --- |
 | Cluster access | Anyone reaching or controlling the API server | Private API server; Entra ID with Azure RBAC for Kubernetes; local accounts disabled; SSH to nodes disabled; automatic upgrades |
 | Admission | Insecure or untrusted workloads being created | Azure Policy add-on (baseline from the moment the cluster exists, images from ACR only, no privileged containers, Pod Security Standards); Kyverno with "restricted" plus extra rules, allowed registry, and — **for workload namespaces only** — signature and attestation checks (platform namespaces require ACR + digest, upstream images are not re-signed by our pipeline; scope split in [Deployment Workflow](08-deployment-workflow.md) — Kyverno enforcement scope) |
-| Network | A compromised pod reaching everything | Default-deny NetworkPolicy in every namespace, enforced by Cilium at L3/L4 (`networking.k8s.io/v1`); egress only through the NAT Gateway (the firewall in the Enterprise design). **No L7 or FQDN policies in-cluster:** the managed Azure CNI powered by Cilium does not expose those, see [Overview](01-overview.md) — Cilium on AKS; L7 controls sit at AGC and Kyverno, and FQDN egress is an Enterprise concern handled by Azure Firewall |
+| Network | A compromised pod reaching everything | Default-deny NetworkPolicy in every namespace, enforced by Cilium at L3/L4 (`networking.k8s.io/v1`); egress only through the NAT Gateway (Azure Firewall when that Enterprise Edition component is added). **No L7 or FQDN policies in-cluster:** the managed Azure CNI powered by Cilium does not expose those, see [Overview](01-overview.md) — Cilium on AKS; L7 controls sit at AGC and Kyverno, and FQDN egress is handled by Azure Firewall when added |
 | Workload | A container taking over its node | Non-root, all capabilities dropped, seccomp `RuntimeDefault` (all part of "restricted"); plus a read-only root filesystem and resource limits |
 | Identity and secrets | Stolen credentials, over-privileged pods | Workload Identity per application; no automatically mounted ServiceAccount tokens; secrets from Key Vault through the Secrets Store CSI driver (not External Secrets Operator — see [ADR 0005](../adr/0005-secrets-delivery-csi-not-eso.md)); Entra ID sign-in to PostgreSQL and Redis where the workload supports it |
 | Supply chain | Malicious or vulnerable images | Every image from ACR by digest (Azure Policy); workload images additionally verified by Kyverno for keyless Cosign signature, SBOM and build-provenance attestation; platform images are mirrored by digest only. Scope split in [Deployment Workflow](08-deployment-workflow.md) — Kyverno enforcement scope |
-| Runtime detection | Shells, crypto miners, unexpected processes | Defender for Containers runtime sensor in demonstration sessions |
+| Runtime detection | Shells, crypto miners, unexpected processes | Defender for Containers runtime sensor in live sessions |
 | GitOps control plane | ArgoCD used to deploy anything anywhere | Entra ID SSO, local admin disabled, AppProjects restricting repositories and destinations, no ingress, management cluster as the most protected system |
 
 ## Three attack paths
@@ -68,7 +68,7 @@ The 4C model: Cloud, Cluster, Container, Code, each inside the one before.
 flowchart LR
     subgraph TRAFFIC[Shopper traffic]
         direction LR
-        T1[Front Door<br/>WAF, bot rules · Enterprise] --> T2[App Gateway for Containers<br/>TLS, Front Door ID only] --> T3[Workload pod<br/>default deny, non-root] --> T4[PostgreSQL, Key Vault<br/>private endpoints, Entra auth]
+        T1[Front Door<br/>WAF, bot rules · Enterprise Edition] --> T2[App Gateway for Containers<br/>TLS, Front Door ID only] --> T3[Workload pod<br/>default deny, non-root] --> T4[PostgreSQL, Key Vault<br/>private endpoints, Entra auth]
     end
     subgraph ADMIN[Admin access]
         direction LR
@@ -87,7 +87,7 @@ flowchart LR
     class C1,C2 gh
 ```
 
-- **Shopper traffic** reaches Application Gateway for Containers directly in the Demo, an accepted risk below. In the Enterprise design it meets the Front Door WAF first, and the gateway accepts only requests carrying that Front Door profile's ID, so the WAF cannot be bypassed by calling the gateway directly. Inside the cluster, the workload pod may talk only to what its NetworkPolicy allows, and reaches its data through private endpoints with its own identity.
+- **Shopper traffic** reaches Application Gateway for Containers directly in Base Edition, an accepted risk below. When the Front Door Premium Enterprise Edition component is added, traffic meets the WAF first, and the gateway accepts only requests carrying the Front Door ID (`X-Azure-FDID` origin lock), so the WAF cannot be bypassed by calling the gateway directly. Inside the cluster, the workload pod may talk only to what its NetworkPolicy allows, and reaches its data through private endpoints with its own identity.
 - **Admin access** needs MFA, a time-limited role granted through PIM, and a private path. No public SSH and no public Kubernetes API exist.
 - **Code** reaches a cluster only as a reviewed merge, built by a workflow whose OIDC identity is valid for one repository and one environment, as an image that Kyverno verifies before it runs.
 
@@ -109,7 +109,7 @@ Every CI job authenticates to Azure with a GitHub Actions OIDC token exchanged f
 
 ### Limits and non-concerns
 
-- **Microsoft caps federated credentials per identity at 20.** The design uses at most three credentials per CI identity (`plan`, `apply`, `destroy`), well under the limit. Adding QA and data environments at Enterprise would raise `mi-ci-dev` and `mi-ci-prod` to five subjects at the extreme, still under 20.
+- **Microsoft caps federated credentials per identity at 20.** The design uses at most three credentials per CI identity (`plan`, `apply`, `destroy`), well under the limit. Adding QA and data environments as Enterprise Edition components would raise `mi-ci-dev` and `mi-ci-prod` to five subjects at the extreme, still under 20.
 - **GitHub private-repo environment soft-limit (~5 environments) does not apply.** This repository is public, so GitHub allows unlimited environments and no GitHub Pro licence is needed.
 - **Every subject matches a workflow that declares `environment:` with the same name.** A workflow missing the `environment:` block fails the token exchange with a 400 `AADSTS700016` from the exact subject mismatch; the CI templates in `.github/workflows/` carry a `concurrency:` group named after the environment so a forgotten block fails obviously.
 - **`sp-claude-reader` is never at subscription scope.** Both the Reader and Cost Management Reader role assignments are at individual resource-group scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription.
@@ -131,11 +131,11 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | --- | --- | --- |
 | Identity | Strong, while licensed | PIM and Conditional Access need Entra ID P2; the fallback plan above keeps it safe without them |
 | Governance | Strong | Policy at every management group level, scope variable for the single subscription, built once in the persistent layer |
-| Network | Partial in the Demo, strong in the Enterprise design | The Demo uses NAT Gateways, so outbound traffic is not filtered, and has no WAF in front of the gateway |
-| Data | Strong | Hardened state, passwordless databases where possible |
+| Network | Partial in Base Edition; strengthened when Enterprise Edition components are added | Base Edition uses NAT Gateways, so outbound traffic is not filtered, and has no WAF in front of the gateway. Azure Firewall and Front Door Premium are Enterprise Edition components that change this. |
+| Data | Strong | Hardened state, passwordless databases where possible. Customer-managed keys and encryption at host are accepted risks in Base Edition (see below) |
 | Supply chain | Strong | Mirrored images by digest; keyless signing with SBOM and provenance |
 | Kubernetes workloads | Strong | Default deny and Pod Security Standards "restricted" made explicit |
-| Detection and response | Basic | Security alerts and a runbook; no SIEM, accepted for the demo |
+| Detection and response | Basic | Security alerts and a runbook; no SIEM, accepted in Base Edition. Microsoft Sentinel is an Enterprise Edition component |
 
 ## Gaps closed, by phase
 
@@ -152,40 +152,41 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | 3 | **Images from ACR only,** copied by digest from the persistent ghcr.io canonical store (signed, attested; see [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md)), so the registry policy holds from the first pod and no Docker Hub pull happens per session | `hub/02-shared`, `gitops/images.lock` |
 | 4 | **Default-deny network policies.** Every namespace gets a NetworkPolicy denying all ingress and egress, then explicit allows. A Kyverno rule refuses a namespace without one | `gitops/addons/kyverno/` |
 | 4 | **Pod Security Standards "restricted" plus extra rules** enforced by Kyverno: the restricted profile (non-root, all capabilities dropped, seccomp `RuntimeDefault`, no privilege escalation), plus a read-only root filesystem and `automountServiceAccountToken: false`. Exceptions in Git, each with a reason; the Alloy DaemonSet needs a hostPath exception to read node logs | `gitops/addons/kyverno/` |
-| 4 | **Passwordless data access, where the driver supports it.** PostgreSQL Flexible Server (and Azure Managed Redis in the Enterprise design) with Entra ID authentication through Workload Identity is the platform default. Any exception is recorded in an ADR. Saleor is the one recorded exception today ([ADR 0007](../adr/0007-saleor-postgresql-password-auth.md)) because psycopg has no first-class AAD token refresh | `terraform/modules/postgres` |
+| 4 | **Passwordless data access, where the driver supports it.** PostgreSQL Flexible Server (and Azure Managed Redis when that Enterprise Edition component is added) with Entra ID authentication through Workload Identity is the platform default. Any exception is recorded in an ADR. Saleor is the one recorded exception today ([ADR 0007](../adr/0007-saleor-postgresql-password-auth.md)) because psycopg has no first-class AAD token refresh | `terraform/modules/postgres` |
 | 4 | **SBOM and provenance.** The `release-images` workflow gives each image an SBOM (Syft) and a build provenance attestation, signed keyless with Cosign; Kyverno requires both for workload namespaces | `.github/workflows/`, Kyverno policies |
 | 6 | **Runtime detection.** Defender for Containers, including its runtime sensor, switched on for sessions that demonstrate it | `defender` flag |
 | 6 | **More security alerts:** Key Vault access denied, policy compliance dropping, Defender high-severity findings | `_global/monitoring`, `hub/04-observability` |
 | 6 | **Security incident runbook:** contain (revoke tokens, disable the identity, isolate the namespace), investigate (Activity Log, Entra logs, Loki), recover, postmortem | `docs/runbooks/` |
 | 7 | **Guard the remediation agent against prompt injection.** Logs contain attacker-controlled text, such as request paths and user agents. The agent's proposed actions are checked by a policy outside the model (OPA) against the allow-list in [Automated Remediation](16-automated-remediation.md), and never derived from log content alone | Agent configuration |
 
-## Enterprise claims and their proof
+## Base Edition and Enterprise Edition security claims
 
-The Enterprise design is *in the repository, never deployed in this project* (see [ADR 0001](../adr/0001-enterprise-modules-in-repo.md)). Three categories of claim with different provability, written here so no doc says more than it can show:
+Three categories of claim with different provability, written here so no doc says more than it can show:
 
-| Claim | How it is proved today | What this project does **not** prove |
+| Claim | How it is proved today | What this project does not prove |
 | --- | --- | --- |
-| Enterprise module logic (input validation, resource shape, policy condition matches) | `terraform test` with `mock_provider "azurerm"` on every PR; Conftest against the Enterprise policy rules | That Azure accepts the apply — quotas, SKU availability, service limits are not exercised |
-| Enterprise policy rules (zone-redundant SKUs, geo-backup, 35-day retention, `require-*` rules) | Conftest tests with both compliant and non-compliant sample plans; Azure Policy with effect **Deny** assigned at mg-prod with the `profile = enterprise` condition | That the rules fire in Azure — Guard 4 rejects the tag at the subscription scope, so mg-prod rules never match in the Demo |
-| Enterprise component interaction (Firewall UDR, Front Door origin lock, DDoS plan, DNS Private Resolver) | The same Terragrunt dependency graph composes them in `enterprise.hcl`; CI runs `terragrunt run --all -- plan` against mocks | That the plan applies — no real Azure apply happens for Enterprise stacks |
-| Regional DR (`hub-dr`, `prod-dr`, ACR geo-replication, Front Door failover) | Shape in Terragrunt; Conftest rules; the runbook in [`13-storage-backup-dr.md`](13-storage-backup-dr.md) | The RTO/RPO — regional DR is marked "not tested" in `docs/dr/results.md` |
-| Zone-redundant HA on PostgreSQL and Managed Redis | Module inputs with validation; profile flip | The failover behaviour — zone DR is marked "not tested" in `docs/dr/results.md` |
+| Base Edition module logic (input validation, resource shape, policy condition matches) | `terraform test` with `mock_provider "azurerm"` on every PR; Conftest against plan policy rules | That Azure accepts the apply — quotas, SKU availability, service limits are not exercised |
+| Base Edition module seams for Enterprise Edition components (subnet reservations, `outbound_type`, `firewall_private_ip`, `origin_lock` inputs, `ddos_protection_plan_id`, per-env subscription variables) | Seam tests in every Base Edition module with Enterprise Edition values, per [Testing](07-testing.md) | That the seam holds in a real Azure apply with an Enterprise Edition module attached |
+| Prod-grade policy rules (zone-redundant SKUs, geo-backup, 35-day retention, `require-*` rules) | Conftest tests with both compliant and non-compliant sample plans; Azure Policy with effect **Audit** at prod resource group scope in Base Edition | That the rules fire in Azure against an upgraded environment — this is validated when the environment's `settings` adopt the requirement and the policy effect is switched to Deny |
+| Enterprise Edition component interaction (Firewall UDR, Front Door origin lock, DDoS plan, DNS Private Resolver) | Interface validated by seam tests in Base Edition; integration built per customer requirement | That the components apply correctly in Azure — no Enterprise Edition stacks exist in this project |
+| Regional DR (second hub, second prod, ACR geo-replication, Front Door failover) | Module interface spec and runbook in [Enterprise Components](enterprise-components.md); the RTO/RPO is not drilled | The RTO/RPO — regional DR is marked "not tested" in `docs/dr/results.md` |
+| Zone-redundant HA on PostgreSQL | Module inputs with validation; upgrade-value tests prove the plan is valid | The failover behaviour — zone DR is marked "not tested" in `docs/dr/results.md` |
 
-The docs say **"validated, never deployed"** for Enterprise everywhere; **"deployed and validated"** for Demo components; and **"not tested"** in `docs/dr/results.md` for the DR / zone-failover scenarios that cannot be drilled inside the Demo budget. Those three phrases are the project's honest vocabulary — any doc that says "tested in Azure" about an Enterprise component is a bug.
+The docs say **"interface validated by seam tests in Base Edition; integration built per customer requirement"** for Enterprise Edition components; **"deployed and validated"** for Base Edition components; and **"not tested"** in `docs/dr/results.md` for DR and zone-failover scenarios that cannot be drilled inside the Base Edition budget.
 
-## Enterprise controls not built (accepted risks)
+## Enterprise Edition controls not built in Base Edition (accepted risks)
 
 | Control not built | Why accepted | What a regulated customer would get |
 | --- | --- | --- |
-| Customer-managed keys (PostgreSQL, Storage, disks) and the KMS plugin for etcd | Platform-managed keys suffice for a demo | Keys in Key Vault, rotated, with access logged (BaFin, health data) |
+| Customer-managed keys (PostgreSQL, Storage, disks) and the KMS plugin for etcd | Platform-managed keys suffice in Base Edition | Keys in Key Vault, rotated, with access logged (BaFin, health data) |
 | Encryption at host for AKS nodes | Same | Enabled on every node pool |
-| mTLS between services | Default-deny network policy and private networking cover the demo | Cilium mutual authentication or a service mesh |
-| L7 and FQDN NetworkPolicies, Hubble flow observability | Managed Azure CNI powered by Cilium does not expose any of them, and Microsoft-managed Cilium is the chosen CNI in both Demo and Enterprise so the gap is permanent | L3/L4 NetworkPolicy from managed Cilium stays, FQDN egress is enforced by Azure Firewall application rules in the Enterprise design, L7 controls sit at Application Gateway for Containers and Kyverno at admission, and Hubble-style flow observability is accepted as not available (Azure Firewall logs and VNet flow logs provide the Azure-side equivalent) |
-| Microsoft Sentinel | Real SIEM cost; Defender plus targeted alerts is proportionate | Sentinel with Entra, Activity Log, Defender and firewall connectors |
-| DDoS Network Protection | Expensive; Front Door's built-in protection would cover the public entry point in the Enterprise design | Enabled on the hub VNet |
-| Egress filtering, WAF and origin lock | NAT Gateways allow all outbound traffic and the gateway is public without Front Door; the Enterprise design documents the firewall, Front Door WAF and the `X-Azure-FDID` origin lock | Firewall and WAF in every environment |
+| mTLS between services | Default-deny network policy and private networking cover Base Edition | Cilium mutual authentication or a service mesh |
+| L7 and FQDN NetworkPolicies, Hubble flow observability | Managed Azure CNI powered by Cilium does not expose any of them, and Microsoft-managed Cilium is the chosen CNI in both Base Edition and Enterprise Edition so the gap is permanent | L3/L4 NetworkPolicy from managed Cilium stays; FQDN egress is enforced by Azure Firewall application rules when that Enterprise Edition component is added; L7 controls sit at Application Gateway for Containers and Kyverno at admission; Hubble-style flow observability is accepted as not available (Azure Firewall logs and VNet flow logs provide the Azure-side equivalent) |
+| Microsoft Sentinel | Real SIEM cost; Defender plus targeted alerts is proportionate in Base Edition | Sentinel with Entra, Activity Log, Defender and firewall connectors |
+| DDoS Network Protection | Expensive; Front Door's built-in protection would cover the public entry point when that Enterprise Edition component is added | Enabled on the hub VNet |
+| Egress filtering, WAF and origin lock | NAT Gateways allow all outbound traffic and the gateway is public without Front Door; the Enterprise Edition components (Azure Firewall, Front Door Premium) add these when a customer needs them | Firewall and WAF in every environment |
 | Public endpoint on the Terraform state account | Needed by GitHub-hosted runners and the engineer; Entra-only authentication, a policy exemption with expiry, and data access for named identities only | State account behind a private endpoint, reached only from self-hosted runners |
-| BSI IT-Grundschutz mapping (certification) | Not required for a portfolio | One page mapping controls to modules, with Defender's compliance view as evidence; see "Compliance mapping" below |
+| BSI IT-Grundschutz mapping (certification) | Not required for Base Edition | One page mapping controls to modules, with Defender's compliance view as evidence; see "Compliance mapping" below |
 
 ## Compliance mapping (informational, no certification claim)
 
@@ -194,18 +195,18 @@ A short map of the three frameworks a German customer most commonly asks about. 
 | Framework | Clause area | Platform control |
 | --- | --- | --- |
 | **DSGVO (GDPR)** | Art. 5(1)(f) — integrity and confidentiality | Private endpoints on every PaaS service, Entra-only auth on state, TLS 1.2 minimum, default-deny NetworkPolicy, Kyverno at admission |
-| | Art. 25 — data protection by design and by default | Workload Identity (no stored secrets), Secrets Store CSI driver, platform-managed keys in Demo (CMK is an accepted risk; the Enterprise upgrade is in the table above) |
+| | Art. 25 — data protection by design and by default | Workload Identity (no stored secrets), Secrets Store CSI driver, platform-managed keys in Base Edition (CMK is an accepted risk; the Enterprise Edition upgrade is in the table above) |
 | | Art. 30 — records of processing activities | Activity Log in the persistent Log Analytics workspace, retention per audit calendar, tag-based ownership |
 | | Art. 32 — restore after an incident | Timed restores in `docs/dr/results.md`, PITR on PostgreSQL, Blob versioning + soft delete, see [Storage, Backup and DR](13-storage-backup-dr.md) |
 | | Art. 33 — breach notification | Security alerts in Azure Monitor (role assignments outside CI, break-glass sign-in, Conditional Access changes, Key Vault access denied) route to the receivers in [Observability](12-observability.md) |
 | | Art. 44–49 — third-country transfers | West Europe + North Europe primary + DR; data stays in the EU |
 | **ISO 27001 (A controls, 2022 edition)** | A.5.15 Access control | Entra ID with MFA, PIM, Azure RBAC for Kubernetes, local accounts disabled |
 | | A.5.23 Information security for cloud services | Management groups, Azure Policy at mg level, break-glass accounts, provider under a signed DPA |
-| | A.5.25 Assessment of information security events | Defender for Cloud CSPM + Defender for Containers (sessions that demo it); runbook in `docs/runbooks/` |
+| | A.5.25 Assessment of information security events | Defender for Cloud CSPM + Defender for Containers (live sessions); runbook in `docs/runbooks/` |
 | | A.5.30 ICT readiness for business continuity | The restore test session in [Storage, Backup and DR](13-storage-backup-dr.md); regional DR design |
 | | A.8.2 Privileged access rights | PIM with approver, time limit, two break-glass accounts monitored |
 | | A.8.9 Configuration management | Everything in Git; Azure Policy enforces; Conftest tests policy rules |
-| | A.8.24 Use of cryptography | TLS 1.2 minimum; platform-managed keys in Demo, CMK in Enterprise |
+| | A.8.24 Use of cryptography | TLS 1.2 minimum; platform-managed keys in Base Edition, CMK in Enterprise Edition |
 | | A.8.28 Secure coding | Supply chain: Trivy + Syft + Cosign + SLSA provenance verified by Kyverno for workload namespaces |
 | **BSI IT-Grundschutz** | ISMS.1 — Security management | CLAUDE.md standing rules, ADRs for every architecture decision, review discipline (`docs/review/`) |
 | | OPS.1.1.3 — Patch and change management | Auto-upgrade channel on AKS, Renovate/Dependabot on the repo, provider pin bumped by PR |
@@ -229,4 +230,4 @@ This mapping is a starting point for an auditor conversation, not a conformance 
 - ArgoCD has no local admin and no ingress, and every application belongs to an AppProject that limits where it can deploy.
 - Nothing an automated agent reads decides what it does; actions pass a policy check outside the model.
 
-**Interview answer:** "What is the security posture of this platform?" Defence in depth in both Azure and Kubernetes. The AKS API, PaaS services, Grafana and ArgoCD have no public endpoint: admins need MFA, a time-limited PIM role and a Bastion tunnel, and CI holds no secrets because it authenticates with OIDC scoped to one environment. The one deliberate exception is the Terraform state account, which accepts Entra ID only and carries a recorded, expiring policy exemption. Policy is enforced twice, by Azure Policy on the Azure side and Kyverno at Kubernetes admission, and only images from our registry, signed with an SBOM and provenance, run. The weakest layer by design is detection: the demo uses Defender's free posture management, targeted security alerts and a runbook instead of a SIEM, and the accepted risks, from customer-managed keys to egress filtering in the demo, are written down with what a regulated customer would get instead.
+**Why this design:** Defence in depth in both Azure and Kubernetes. The AKS API, PaaS services, Grafana and ArgoCD have no public endpoint: admins need MFA, a time-limited PIM role and a Bastion tunnel, and CI holds no secrets because it authenticates with OIDC scoped to one environment. The one deliberate exception is the Terraform state account, which accepts Entra ID only and carries a recorded, expiring policy exemption. Policy is enforced twice, by Azure Policy on the Azure side and Kyverno at Kubernetes admission, and only images from our registry, signed with an SBOM and provenance, run. The weakest layer by design is detection: Base Edition uses Defender's free posture management, targeted security alerts and a runbook instead of a SIEM, and the accepted risks, from customer-managed keys to egress filtering in Base Edition, are written down with what a regulated customer would get instead.

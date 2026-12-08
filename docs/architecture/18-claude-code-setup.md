@@ -14,23 +14,23 @@ Claude Code works inside guardrails committed to the repo: `CLAUDE.md` for rules
 
 ## Working agreement
 
-Claude Code acts as a senior engineer who proposes; the engineer decides architecture and merges. Every ADR in the repository is decided and signed by the engineer, because those are the decisions an interviewer will ask about.
+Claude Code acts as a senior engineer who proposes; the engineer decides architecture and merges. Every ADR in the repository is decided and signed by the engineer, because those are the design decisions a customer or stakeholder will want to understand.
 
 | Claude decides, and notes in the PR description | Claude drafts as an ADR with options, the engineer decides |
 | --- | --- |
 | Module internals: variable and output shapes, `for_each` structure, local names | Anything that adds, removes or changes a component in `docs/architecture/` |
 | Resource naming and tagging within the conventions | Which Azure service or feature fills a requirement when several would |
-| SKU and tier choices already allowed by the profile | Anything that cannot be undone, such as a state migration or a resource with a delete lock |
+| SKU and tier choices within the env.hcl settings | Anything that cannot be undone, such as a state migration or a resource with a delete lock |
 | Where a rule belongs: CLAUDE.md, a path-scoped rule, or a hook | Spending that moves the monthly estimate by more than ~20% |
 | Test cases for the module's definition of done | A change to the phase boundaries or delivery order |
 
 An ADR draft states the context, the options, the trade-offs and Claude's recommendation, and ends with `Decided by: <engineer>` left blank. The engineer fills it in, edits what they disagree with, and only then does the implementing PR open. That record is written while the reasoning is fresh, and it is the engineer's own.
 
-At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs/walkthrough/`: what was built, the decisions behind it, and the questions an interviewer is likely to ask. Read that rather than the diff.
+At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs/walkthrough/`: what was built, the decisions behind it, and the design questions a stakeholder is likely to ask. Read that rather than the diff.
 
 ## CLAUDE.md
 
-The committed file at the repo root (`CLAUDE.md`) carries the platform rules and a short **Standing rules** section that every session must follow without being re-told: budget, Demo-is-a-blueprint, Enterprise-never-deployed-here, decisions-are-the-engineer's, one-fact-one-place, and the pointer to `docs/review/progress.md` for ongoing review work. Each rule is one or two lines with a link to the doc that holds the detail, so `CLAUDE.md` stays short enough to load into every session. Read `CLAUDE.md` for the current text; this doc describes its shape, not a second copy.
+The committed file at the repo root (`CLAUDE.md`) carries the platform rules and a short **Standing rules** section that every session must follow without being re-told: budget, Base-Edition-is-a-blueprint, only-Base-Edition-here, ADR-discipline, decisions-are-the-engineer's, one-fact-one-place, and the pointer to `docs/review/progress.md` for ongoing review work. Each rule is one or two lines with a link to the doc that holds the detail, so `CLAUDE.md` stays short enough to load into every session. Read `CLAUDE.md` for the current text; this doc describes its shape, not a second copy.
 
 ## Path-scoped rules
 
@@ -53,15 +53,15 @@ paths:
 ---
 # Terraform rules
 - Pin provider versions; commit .terraform.lock.hcl.
-- Tag every resource: env, owner, cost-center, profile.
+- Tag every resource: env, owner, cost-center, edition.
 - No public IPs on NICs. All PaaS behind private endpoints.
 - Module interfaces follow terraform/modules/network. Read it first.
 ```
 
 - `terraform.md` also carries the subscription rule: every environment takes `subscription_id` as a variable, and every resource name includes its environment.
-- `terragrunt.md` carries the wiring rules: every stack includes `root.hcl`; cross-stack values come only from `dependency` blocks; mock outputs are allowed for `validate`, `plan` and `destroy` only; environment values belong in `env.hcl` or a profile file, never in a stack; every stack carries the standard `exclude` block reading `include.root.locals.enabled`; sizing comes from the profile, never from editing a stack; Enterprise components get no stack folders. Whether a stack is deployed is decided only in the deployment lists, and removing a stack from a list requires destroying it first in the same PR.
+- `terragrunt.md` carries the wiring rules: every stack includes `root.hcl`; cross-stack values come only from `dependency` blocks; mock outputs are allowed for `validate`, `plan` and `destroy` only; environment values belong in `env.hcl`, never in a stack; every stack carries the standard `exclude` block reading `include.root.locals.enabled`; sizing comes from `env.hcl`, never from editing a stack; Enterprise components get no stack folders. Whether a stack is deployed is decided only in the deployment lists, and removing a stack from a list requires destroying it first in the same PR.
 - `hub-stacks.md` carries the numbered-stack rule and the 30-minute apply limit.
-- `governance.md` carries the persistent-layer rules: `_global` stacks set `prevent_destroy`, are applied by the engineer only, and every policy rule gets a matching Conftest rule with the same `profile` condition.
+- `governance.md` carries the persistent-layer rules: `_global` stacks set `prevent_destroy`, are applied by the engineer only, and every policy rule gets a matching Conftest rule with the same `edition` condition.
 - `observability.md` carries the rules in [Observability](12-observability.md): Azure Monitor and Log Analytics for Azure resources, the self-hosted stack for Kubernetes, never Managed Prometheus or Container Insights, a diagnostic setting in every Azure resource module, no alert rules in Grafana, and dashboards as JSON in Git.
 
 ## MCP server and CLIs
@@ -154,7 +154,7 @@ Any change to the permissions file is called out in the PR description with the 
 | Name | What it does |
 | --- | --- |
 | `/plan-phase <n>` | Reads `docs/architecture/README.md` and the files it lists for phase \<n>, drafts ADRs for the open questions, and creates epics, features and stories via Azure DevOps MCP once the engineer has decided them |
-| `/walkthrough <n>` | Writes docs/walkthrough/phase-\<n>.md: what was built, why each decision was made, what was rejected, and the three questions an interviewer would ask about it |
+| `/walkthrough <n>` | Writes docs/walkthrough/phase-\<n>.md: what was built, why each decision was made, what was rejected, and three key design questions about it |
 | `/pick-ticket` | Takes the top story, sets it to Doing, creates the branch and writes a short plan |
 | `/review` | Runs the three review agents on the diff and summarises their findings |
 | `terraform-reviewer` | Naming, tags, pinned versions, private endpoints, no public IPs; module tests meet the definition of done |

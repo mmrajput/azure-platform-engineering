@@ -4,6 +4,8 @@
 - **Decided by:** Mahmood Rajput, 2026-12-04
 - **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Images from ACR only"), [`11-security.md`](../architecture/11-security.md) (supply-chain row), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR line)
 
+Revised 2026-12-07.
+
 ## Decision
 
 **ACR Premium stays session-scoped**, created and destroyed with `hub/02-shared`: €0 between sessions, about €0.07/hour while a session runs (Azure Pricing Calculator, 26 November 2026). **`ghcr.io/<owner>/<repo>` is the persistent canonical store** — the `release-images` workflow pushes every third-party and workload image there once per upstream tag, signed and attested. The per-session `after_hook` on `hub/02-shared` rehydrates ACR from ghcr.io with `oras cp -r` for images and `cosign copy` for signatures; nothing is re-signed, nothing is pulled from Docker Hub.
@@ -12,7 +14,7 @@
 
 Short summary: *"ACR is session-scoped to keep ~€45/month off the budget. Images live signed and attested in ghcr.io — free for a public repo — and every session copies them into the session ACR with `oras cp` and `cosign copy`. No Docker Hub pull per session, no re-signing, no rate-limit."*
 
-The five rejected alternatives — keeping Docker Hub as the per-session upstream, moving ACR Premium persistent, splitting ACR tier, pointing AKS at ghcr.io directly, ACR Connected Registry — each break one of: cost, Docker Hub rate limits, ACR-Premium-only features on Basic, the "images from ACR only" policy, or Demo-scope.
+The five rejected alternatives — keeping Docker Hub as the per-session upstream, moving ACR Premium persistent, splitting ACR tier, pointing AKS at ghcr.io directly, ACR Connected Registry — each break one of: cost, Docker Hub rate limits, ACR-Premium-only features on Basic, the "images from ACR only" policy, or Base Edition scope.
 
 ## Consequences
 

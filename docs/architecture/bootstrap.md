@@ -13,7 +13,7 @@ Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [
 | Azure tenant with an Owner account | Every API call signs in as somebody | Manual (Azure Free sign-up) |
 | Two break-glass accounts with permanent Global Administrator | Nothing else may lock the tenant out — the break-glass accounts have no PIM, no Conditional Access, no MFA requirement enforced by policy | Manual, Entra admin centre |
 | Azure CLI logged in as the Owner, with the target subscription set | Terraform's `azurerm` provider reads this login | `az login`, `az account set` |
-| `ARM_SUBSCRIPTION_ID` set in the shell (and never committed) | `env.hcl` reads it; the repo is public | Manual, `export ARM_SUBSCRIPTION_ID=…` or direnv `.envrc` outside the repo |
+| `ARM_SUBSCRIPTION_ID_HUB`, `ARM_SUBSCRIPTION_ID_DEV`, `ARM_SUBSCRIPTION_ID_PROD` set in the shell (and never committed) | `env.hcl` reads the matching variable; the repo is public. In this project all three point to the same subscription | Manual, `export ARM_SUBSCRIPTION_ID_HUB=…` etc., or direnv `.envrc` outside the repo |
 | `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_EXT_PAT` set in the shell | Claude Code's MCP server reads them; the repo is public | Manual, direnv `.envrc` outside the repo (see [Claude Code Setup](18-claude-code-setup.md)) |
 | The Terraform state storage account | Every Terragrunt stack writes its state here | **`terraform/bootstrap/`** (plain Terraform, local state, applied once by the engineer) |
 | `_global/foundation` applied | Every later stack reads resource groups, OIDC identities and budgets from it | Terragrunt, by the engineer |
@@ -51,8 +51,9 @@ Steps `B4`–`B8` are the first Terraform applied in this project. They are the 
 ### B4 — `terraform/bootstrap/`
 
 - Plain Terraform (no Terragrunt), with **local state** on the engineer's machine. There is no backend yet to store it in.
-- Creates: the `rg-shared-tfstate` resource group and the `sttfstateplatform` storage account with a `tfstate` container. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
-- Role assignment: the engineer is granted Storage Blob Data Contributor on the container so they can read and write state.
+- Creates: the `rg-shared-tfstate` resource group and the `sttfstateplatform` storage account with three containers: `tfstate-hub`, `tfstate-dev`, and `tfstate-prod`. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
+- Each container's ACL is scoped to the pipeline identity for that environment (`id-oidc-hub`, `id-oidc-dev`, `id-oidc-prod`). The engineer is granted Storage Blob Data Contributor on each container for the initial applies.
+- `env.hcl` in each environment declares `state_account = "sttfstateplatform"` and `state_container = "tfstate-<env>"`, read from the matching `ARM_STATE_ACCOUNT_<ENV>` and `ARM_STATE_CONTAINER_<ENV>` environment variables. `root.hcl` reads those locals and passes them to the `remote_state` block.
 
 ### B5 — Migrate the bootstrap state
 
@@ -65,7 +66,7 @@ terraform {
   backend "azurerm" {
     resource_group_name  = "rg-shared-tfstate"
     storage_account_name = "sttfstateplatform"
-    container_name       = "tfstate"
+    container_name       = "tfstate-hub"
     key                  = "bootstrap/terraform.tfstate"
     use_azuread_auth     = true
   }
@@ -92,12 +93,12 @@ Management groups, policy definitions, initiatives, assignments and exemptions; 
 
 ### B9 — Policy propagation wait
 
-**Azure Policy takes 5–30 minutes to take effect after an assignment is created.** During that window the policy appears in the portal but neither audits nor denies yet. A session that applies a Demo stack during this window would see "no deny" and misread it as "compliant".
+**Azure Policy takes 5–30 minutes to take effect after an assignment is created.** During that window the policy appears in the portal but neither audits nor denies yet. A Base Edition session that applies during this window would see "no deny" and misread it as "compliant".
 
 The design handles this in two ways:
 
 1. **`_global/governance` is applied once in phase 2 and then survives every teardown.** The propagation wait is paid once in the whole project, not every session.
-2. **Phase 2 ends with a verification step**, before phase 3 starts: a short script (`scripts/smoke/wait-for-policy.sh`) creates a deliberately non-compliant test resource in `rg-ci-test` (a storage account with public network access enabled, tagged `profile = enterprise` where appropriate) and polls for the Policy deny or an Activity Log `PolicyEvaluationDetails` event. The script exits 0 once the deny fires or a 30-minute timeout is reached. Phase 2 is not released until it passes.
+2. **Phase 2 ends with a verification step**, before phase 3 starts: a short script (`scripts/smoke/wait-for-policy.sh`) creates a deliberately non-compliant test resource in `rg-ci-test` (a storage account with public network access enabled, and one of the named expensive SKUs from the budget guard deny list) and polls for the Policy deny or an Activity Log `PolicyEvaluationDetails` event. The script exits 0 once the deny fires or a 30-minute timeout is reached. Phase 2 is not released until it passes.
 
 Normal sessions after phase 2 do not pay this wait at all, because policy is already live.
 
@@ -105,14 +106,14 @@ Normal sessions after phase 2 do not pay this wait at all, because policy is alr
 
 ## Order on a fresh re-bootstrap (recovery scenario)
 
-If the state account is lost (platform-wide disaster; not covered by the Demo's `prevent_destroy` + versioning), the recovery order differs because the policy already exists:
+If the state account is lost (platform-wide disaster; not covered by Base Edition's `prevent_destroy` + versioning), the recovery order differs because the policy already exists:
 
 1. Fail over the state storage account to the secondary region if available (see [`13-storage-backup-dr.md`](13-storage-backup-dr.md)).
 2. If a full recreate is needed, **first** create the policy exemption for the new account's name in `_global/governance` (manual portal action is acceptable; the state is lost, so Terragrunt cannot help here).
 3. Only then recreate the state account via `terraform/bootstrap/`.
 4. Import the recreated state account into the bootstrap state, re-migrate the bootstrap state, and re-apply `_global/*`.
 
-This path is documented for completeness; the Demo's `prevent_destroy` and versioning should keep it from ever running.
+This path is documented for completeness; the Base Edition's `prevent_destroy` and versioning should keep it from ever running.
 
 ## What the README index says
 
