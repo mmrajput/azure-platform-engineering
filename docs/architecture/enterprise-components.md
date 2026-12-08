@@ -366,6 +366,56 @@ locals {
 
 ---
 
+## Search Engine (dev / prod)
+
+**Requirement trigger:** full-text catalogue search response times or relevance quality have degraded under load, or PostgreSQL FTS becomes a bottleneck at scenario B/C scale.
+
+At scenario A (50 req/s) PostgreSQL full-text search is adequate. At scenario B (1M DAU, 500 req/s catalogue), FTS on a GP D4ds server becomes the dominant CPU consumer for search queries; at scenario C it is a hard ceiling.
+
+**Options:**
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| **Meilisearch on AKS** (recommended) | Open-source, fast relevance, runs in-cluster with no extra Azure service | Requires Saleor plugin (`meilisearch` extra), AKS PVC for index storage, operational toil for upgrades |
+| Azure AI Search | Managed, HA, integrates with Azure Monitor | Highest cost; overkill at scenario B for catalogue search alone |
+| OpenSearch on AKS | Mature, Saleor has an OpenSearch plugin | Higher memory footprint than Meilisearch; more complex ops |
+
+**Tree location:**
+```
+terraform/
+  modules/search/        # Kubernetes Deployment + PVC; no Azure resource in Base Edition path
+  live/prod/search/
+```
+
+**Module interface (seam already in `modules/postgres` or `modules/workload`):**
+
+| Input | Base Edition value | Enterprise Edition value |
+| --- | --- | --- |
+| `search_endpoint` | `null` (Saleor uses PostgreSQL FTS) | `http://meilisearch.search.svc:7700` or Azure AI Search endpoint |
+| `search_api_key` | `null` | Key Vault secret reference |
+
+The seam ensures the Saleor Helm values can switch from FTS to an external search engine without an AKS rebuild or PostgreSQL change. `search_endpoint = null` means no external search; Saleor falls back to its built-in FTS path.
+
+**`env.hcl` changes:**
+```hcl
+stacks  = [..., "search"]
+settings = {
+  workload = {
+    search_endpoint = "http://meilisearch.search.svc:7700"
+  }
+}
+```
+
+**Cost (Meilisearch on AKS, West Europe, pay-as-you-go):** one additional spot node or a Deployment on
+existing headroom; at scenario B, a D2ds_v5 node (~€0.08/hour spot) is sufficient. PVC storage at
+Premium SSD P10 rates (~€4.60/month per 32 GiB). Azure AI Search Standard S1: ~€210/month.
+See [Cost Estimate](14-cost-estimate.md).
+
+**Seam tests:** `terraform/modules/workload/tests/seam_search.tftest.hcl` — plan with a non-null
+`search_endpoint`; asserts the secret reference and ConfigMap are valid.
+
+---
+
 ## Data Platform (Fabric + Purview)
 
 **Requirement trigger:** analytics must not query the production database, and reports need a near-real-time copy of shop data in a governed lakehouse.
