@@ -1,6 +1,6 @@
 # Azure Platform Engineering
 
-A production-style Azure platform on AKS, built by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
+An Azure platform on AKS, built with production practices (IaC, GitOps, policy-as-code and supply-chain security) at sandbox scale, by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
 
 **Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [`docs/architecture/19-portfolio-delivery-plan.md`](docs/architecture/19-portfolio-delivery-plan.md).
 
