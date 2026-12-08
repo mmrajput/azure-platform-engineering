@@ -1,6 +1,6 @@
 # ADR 0012 — Next.js Storefront as the Platform's Second Workload
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-08  
 **Requirement IDs:** FR-10, NFR-04  
 **Author:** platform team
