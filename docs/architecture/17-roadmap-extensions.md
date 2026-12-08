@@ -1,6 +1,8 @@
 # Roadmap: SRE Practice and Enterprise Edition Extensions
 
-The SRE practice is **Base Edition** and built in phase 6. Everything after it is an **Enterprise Edition component**: documented with the need that would justify it, built per customer requirement. Moving any of them into a build is an ADR. See [Enterprise Components](enterprise-components.md) for the per-component playbook.
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+
+The SRE practice (rows 1–2) is **Base Edition**, built in phase 6. All other items are **Enterprise Edition components**: built per customer requirement, preceded by an ADR. See [Enterprise Components](enterprise-components.md) for the per-component playbook.
 
 | # | Item | Edition | What it contains | Why it is needed at scale |
 | --- | --- | --- | --- | --- |
