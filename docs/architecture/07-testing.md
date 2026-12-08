@@ -276,6 +276,18 @@ deny contains msg if {
 
 Each rule has a `conftest verify` test with sample plans in `policy/testdata/`, including one where the block a rule reads is missing entirely, so a rule that silently never fires is caught.
 
+**Two-configuration testdata requirement (SA-42):** `policy/testdata/` must include plan fixtures for both configurations, for every `require-*` rule:
+
+| Fixture file | Configuration | Expected Conftest result |
+| --- | --- | --- |
+| `policy/testdata/base_plan.json` | Base Edition values (`ha_mode = null`, `zones = [1]`, `sku = "B_Standard_B1ms"`) | **No violation** — `require-*` rules are in Audit effect; Conftest produces no `deny` message |
+| `policy/testdata/enterprise_valued_plan.json` | Enterprise Edition variable values in a Base Edition module (`ha_mode = "ZoneRedundant"`, `zones = [1,2,3]`, `sku = "GP_Standard_D2ds_v5"`) | **No violation from `edition.rego`** — all resources still carry `edition = base`; the `require-*` rules pass because the requirements ARE met; Conftest produces no `deny` message |
+| `policy/testdata/noncompliant_plan.json` | Enterprise Edition values but missing a required setting (e.g. `ha_mode = "ZoneRedundant"` demanded by policy but server configured with `ha_mode = null`) | **Violation expected** — `conftest verify` asserts this fixture produces a `deny` from `policy/postgres.rego` |
+
+The `noncompliant_plan.json` fixture proves the rule fires when the requirement is not met; the `enterprise_valued_plan.json` fixture proves it does not false-positive when the requirement IS met; the `base_plan.json` fixture proves the Audit-mode Base Edition path produces no noise.
+
+Add a `conftest verify` run for each fixture to `policy/tests/` and reference all three in the CI policy-check step.
+
 The same rule is checked at three points, each earlier and cheaper than the next:
 
 | Point | Tool | When it stops a bad change |
