@@ -41,7 +41,7 @@ terraform/
 **Plug-in effects:**
 
 - `AzureFirewallSubnet` and `AzureFirewallManagementSubnet` are reserved in every Base Edition hub VNet at no cost (see [Networking](03-networking.md)). The Firewall stack simply deploys into them.
-- AKS clusters must be rebuilt (`outbound_type` is creation-time-fixed). Treat this as the point of no easy return.
+- AKS `outbound_type` is changed **in place** via `az aks update --outbound-type userDefinedRouting` on a BYO VNet cluster. Expect brief connection disruption and a new egress IP; update any system that allowlists the egress IP. See register row 4 and ADR 0001 spike 1.
 - UDR is added to each spoke subnet, pointing `0.0.0.0/0` at the firewall's private IP.
 
 **`env.hcl` changes:**
