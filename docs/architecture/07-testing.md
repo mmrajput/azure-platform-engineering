@@ -182,11 +182,21 @@ run "three_zone_values_accepted" {
 - every validation rule has a test that proves it rejects bad input
 - every conditional resource is tested both present and absent
 - **seam tests** — each Base Edition module ships tests for every seam an Enterprise Edition component needs:
-  - subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`)
+  - subnet reservations (`AzureFirewallSubnet`, `AzureFirewallManagementSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`)
   - `outbound_type` and `firewall_private_ip` inputs (Base Edition and Enterprise Edition values)
   - `origin_lock` inputs on the edge module (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default
   - `ddos_protection_plan_id` input
+  - `flow_log` input (null and non-null)
+  - `cmk_key_id` / `disk_encryption_set_id` inputs (null and non-null) on PostgreSQL, Storage and AKS modules
+  - `georeplications = []` input on ACR module
   - per-environment `subscription_id`, `state_account` and `state_container` variables
+- **Edition-tag rule for seam tests (SA-37):** when a seam test passes Enterprise Edition variable values (e.g. `outbound_type = "userDefinedRouting"`, `zones = [1,2,3]`, `cmk_key_id = "<id>"`), it must still assert that every resource the module creates carries `edition = "base"`. The module IS a Base Edition module regardless of which settings are passed; the Conftest `edition.rego` rule (Guard 3 of ADR 0001) must pass under both configurations. Add this assertion to every seam test run that uses Enterprise Edition values:
+  ```hcl
+  assert {
+    condition     = alltrue([for r in values(azurerm_resource_group.this) : r.tags["edition"] == "base"])
+    error_message = "All resources must carry edition = base in a Base Edition module, even with Enterprise Edition variable values."
+  }
+  ```
 - **upgrade-value tests** — each module is tested with its Base Edition values **and** with its Enterprise Edition values (e.g. `zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgrade path is proven at plan time without any Enterprise Edition module
 - computed names and tags are asserted
 
