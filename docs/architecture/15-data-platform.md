@@ -156,7 +156,7 @@ Nothing here is built; it is an Enterprise Edition component like everything els
 - **A Fabric trial capacity:** free for 60 days.
 - **One session with the dev PostgreSQL server switched to General Purpose:** Burstable cannot be mirrored.
 
-**Interview answer:** "How would you add analytics without slowing down the shop?" Analytics never queries the production database. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
+**Why this design:** "How would you add analytics without slowing down the shop?" Analytics never queries the production database. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
 
 **Sources (checked 26 November 2026):**
 

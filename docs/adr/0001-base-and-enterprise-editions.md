@@ -28,13 +28,13 @@ Ten points, in the order the rest of the design should read them.
 
 Every stack and every resource carries one of two tag values: `edition = base` or `edition = enterprise`. The label never changes on a resource; a resource is Base Edition or Enterprise Edition from creation to destruction. There is no third edition and no "mode".
 
-**Terminology (strict).** In every doc, heading, table and diagram label, write exactly **Base Edition** and **Enterprise Edition**, capitalised, with no short forms. "Base", "Ent", "Enterprise version", "full version" are forbidden. The only lowercase forms are the tag values in code and config (`edition = base`, `edition = enterprise`). "Demo", "profile" and "version" are not edition terms. "Version" keeps only its existing meanings: release versions (v0.x) and module versions.
+**Terminology (strict).** In every doc, heading, table and diagram label, write exactly **Base Edition** and **Enterprise Edition**, capitalised, with no short forms. The only lowercase forms are the tag values in code and config (`edition = base`, `edition = enterprise`). "Version" keeps only its existing meanings: release versions (v0.x) and module versions.
 
 *Why: a strict label removes the ambiguity that sent the old model into a global switch.*
 
 ### 2. Base Edition is always deployed
 
-Base Edition is the platform this project builds end to end. Its goal is to prove the architecture, the workflows and the repository structure work on a single engineer's budget. It is a small but faithful slice of the full design, not a throwaway demo.
+Base Edition is the platform this project builds end to end. Its goal is to prove the architecture, the workflows and the repository structure work on a single engineer's budget. It is a small but faithful slice of the full design, not a throwaway prototype.
 
 *Why: the thing we deliver deserves a label that treats it as the deliverable.*
 
@@ -59,7 +59,7 @@ Each environment's `env.hcl` holds both:
 - `stacks` — which stacks run in this environment.
 - `settings` — how big and resilient the Base Edition components are.
 
-There is no global switch, no `_profiles/` folder, no `demo.hcl`, no `enterprise.hcl`, no `profile = "demo"` variable in `root.hcl`.
+Each environment's `env.hcl` holds its own `stacks` list and `settings` block; there is no global switch.
 
 *Why: the two knobs are independent, so they live in the same file but in separate blocks.*
 
@@ -104,8 +104,6 @@ Each Enterprise Edition component's documentation records its effects on Base Ed
 - PostgreSQL Flexible Server General Purpose and higher with `HighAvailability.Mode = ZoneRedundant`
 - Storage account `account_replication_type` `RA-GZRS` at any resource group other than the state account's
 - Azure Managed Redis
-
-The Deny on `tags.profile == "enterprise"` is removed — with no Enterprise Edition stacks in the tree, there is no tag-shaped category to deny.
 
 **Budget guard exemption.** A time-boxed exemption is available for spikes and for the first Enterprise Edition component a customer needs: an Azure Policy exemption resource scoped to a single resource group, with a mandatory expiry date, a reason field, and the requester's name. The exemption grants a temporary window without removing the subscription-level guard.
 

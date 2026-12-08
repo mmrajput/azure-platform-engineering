@@ -90,7 +90,7 @@ The largest lines are the two Application Gateway for Containers instances (the 
 | Persistent layer for about 3 months | €10–25 |
 | **Build and recording total** | **€145–230** |
 | Live sessions: 10 to 20 live sessions, each 3–4 hours of platform walkthrough plus about 2 hours to apply and destroy (5–6 billed hours at €1.27–1.62) | €65–195 |
-| Restore test sessions: one every month during the build, two during interviews (€2.50–3.00 per 2-hour run, see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session) | €10–20 |
+| Restore test sessions: one every month during the build, two during live sessions (€2.50–3.00 per 2-hour run, see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session) | €10–20 |
 | Recorded walkthrough: one recorded 10-hour session that stands up prod, runs one dev→prod digest promotion, tears down (see [ADR 0010](../adr/0010-delivery-scope.md), Option A) | €13–16 |
 | Persistent layer for about 2 more months | €6–16 |
 | **Total** | **€240–475** |

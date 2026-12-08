@@ -1,6 +1,6 @@
 # Enterprise Azure Layer
 
-This layer adds what Azure interviewers check first: governance, privileged access, Azure-native delivery, hybrid networking and day-two AKS operations. Most of it costs almost nothing to run, and it lives in the persistent `_global` layer (see [Infrastructure as Code](05-iac-terragrunt.md)), so it is built once and survives every teardown.
+This layer covers governance, privileged access, Azure-native delivery, hybrid networking and day-two AKS operations — the foundation every production Azure platform needs. Most of it costs almost nothing to run, and it lives in the persistent `_global` layer (see [Infrastructure as Code](05-iac-terragrunt.md)), so it is built once and survives every teardown.
 
 ## Management group hierarchy
 
