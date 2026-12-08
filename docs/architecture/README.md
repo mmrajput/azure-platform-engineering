@@ -24,6 +24,7 @@ The platform is created from code at the start of each working session and destr
 
 | File | What it covers | Read when |
 | --- | --- | --- |
+| [00-requirements.md](00-requirements.md) | Purpose, scope, reference customers, stakeholders, FR, NFR, CR, OR, CON — the traceability yardstick | Before any design decision, ADR, review finding, or Stage 2 work |
 | [01-overview.md](01-overview.md) | Architecture diagram, building blocks mapped to Azure services, Cilium on AKS note | Starting any phase; deciding which Azure service fills a role |
 | [02-subscription-model.md](02-subscription-model.md) | Enterprise subscription-per-environment pattern, single-subscription compensating controls | Identities, RBAC scopes, resource group naming, policy scope, budgets |
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
@@ -86,6 +87,7 @@ Always read this index first. Files marked **core** are needed for the phase's m
 | 5. Promotion (v0.5) | 06, 08, 01, 10, 11, 13 | 04 for the gated apply workflow; 07 for prod policy rules; 14 before adding prod stacks |
 | 6. SRE and operations (v0.6) | 17, 14, 12, 11, 13 | 04 for should-have components (Defender, DR, cost governance); 07 for the load test |
 | Enterprise Edition (not built) | 01 for the component catalog; 17, 16, 12, 15 for the extensions; enterprise-components.md for each component's playbook | Read only to answer a design question or draft an ADR that adds an Enterprise Edition component |
+| Any phase, any design decision or ADR | 00 | — |
 | Any phase, at release | 19 | 14 for the cost page |
 
 ## For Claude Code
