@@ -5,6 +5,8 @@
 - **Applies to:** every AKS cluster — dev, prod, management. Creation-time-fixed; changing requires a cluster rebuild.
 - **Requirement IDs:** FR-11 (hybrid connectivity), NFR-04 (load targets), CON-01 (Azure-only).
 
+Revised 2026-12-08: wording shortened; decision unchanged.
+
 ## Context
 
 `03-networking.md` states the Azure CNI Overlay pod CIDR default is `192.168.0.0/16`. Azure's documented default for Azure CNI Overlay is `10.244.0.0/16`. The discrepancy must be resolved before the AKS module is written because pod CIDR is set at cluster creation and cannot be changed without rebuilding the cluster.
@@ -19,8 +21,6 @@ Pod CIDR is cluster-internal (Azure CNI Overlay: only AKS nodes consume VNet IPs
 3. `172.16.0.0/12` — commonly used by Docker (`172.17.0.0/16` default bridge) and many corporate VMware/Hyper-V environments.
 4. `169.254.0.0/16` — link-local; reserved.
 5. `100.64.0.0/10` — RFC 6598 Shared Address Space; often used by carrier-grade NAT; avoid overlap with ISP infrastructure if pods must reach external carriers.
-
----
 
 ## Options
 
@@ -50,8 +50,6 @@ Within RFC 6598 (100.64.0.0/10, Shared Address Space). Never routed in private R
 
 Less familiar to operators; requires explanation every time it appears in a routing table or NSG log. Not worth the unfamiliarity given that Option 1 is similarly safe for the target customer profile.
 
----
-
 ## Recommendation
 
 **Option 1 — `172.20.0.0/16`.**
@@ -76,8 +74,6 @@ variable "pod_cidr" {
 **Cost:** no cost impact. Pod CIDR is an overlay; it does not consume VNet address space.
 
 **Creation-time register:** add a row for pod CIDR. Base Edition picks `172.20.0.0/16`; Enterprise Edition (hybrid connectivity via VPN Gateway) must verify the customer's on-premises plan excludes this range before the cluster is created.
-
----
 
 ## Consequences
 
