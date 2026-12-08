@@ -39,7 +39,7 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 
 **Why `/20` per VNet:** Small enough to avoid wasting RFC-1918 space across many environments, large enough to hold three-zone AKS node pools, private endpoint subnets, and room for new services without renumbering. The `/14` superblock makes spoke ranges easy to summarise in firewall rules and routing tables.
 
-**Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods receive addresses from a cluster-internal overlay CIDR (`192.168.0.0/16` by default, configurable per cluster). This means a small node subnet (a `/24` supports 251 nodes after Azure-reserved addresses) covers a large cluster without a matching large VNet subnet for pods. The node subnet size is still the right number to plan for.
+**Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods receive addresses from a cluster-internal overlay CIDR. The module sets this explicitly to `172.20.0.0/16` (see [ADR 0014](../adr/0014-aks-pod-cidr.md) for the range justification — `192.168.0.0/16` and `10.x` are avoided because they conflict with common on-premises and corporate ranges). This means a small node subnet (a `/24` supports 251 nodes after Azure-reserved addresses) covers a large cluster without a matching large VNet subnet for pods. The node subnet size is still the right number to plan for.
 
 ---
 
@@ -52,8 +52,8 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 | `AzureBastionSubnet` | `10.0.0.0/26` | 64 | Bastion Standard — required name, minimum /26 for IP-based connections | — | `base` | |
 | `GatewaySubnet` | `10.0.0.64/27` | 32 | VPN Gateway — required name, cannot be changed later | — | `base` (reserved) | Reserved in Base Edition; VPN Gateway is an Enterprise Edition component |
 | `snet-runner` | `10.0.0.128/26` | 64 | Container Apps Environment for hub runner; minimum /27, /26 gives headroom | `Microsoft.App/environments` | `base` | |
-| `snet-resolver-inbound` | `10.0.0.192/28` | 16 | DNS Private Resolver inbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component |
-| `snet-resolver-outbound` | `10.0.0.208/28` | 16 | DNS Private Resolver outbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component |
+| `snet-resolver-inbound` | `10.0.0.192/27` | 32 | DNS Private Resolver inbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component. `/27` chosen over the `/28` minimum to allow a second endpoint pair if a future customer needs split-horizon DNS across two zones. Subnet size is creation-time-fixed. |
+| `snet-resolver-outbound` | `10.0.0.224/27` | 32 | DNS Private Resolver outbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component. `/27` for the same reason as inbound. |
 | `snet-mgmt-nodes` | `10.0.1.0/24` | 256 | AKS management cluster nodes (Cilium overlay, nodes only) | — | `base` | |
 | `snet-shared` | `10.0.2.0/24` | 256 | Private endpoints: ACR, hub Key Vault, Blob (state, monitoring) | — | `base` | |
 

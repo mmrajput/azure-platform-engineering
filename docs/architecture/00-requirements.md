@@ -150,7 +150,7 @@ Enterprise Edition.
 | ID | Constraint | Detail | Source |
 | --- | --- | --- | --- |
 | CON-01 | Azure-only | AKS, Key Vault, PostgreSQL Flexible Server, ACR, Blob; no multi-cloud infrastructure in Base Edition | CLAUDE.md |
-| CON-02 | Region: West Europe primary | West Europe + North Europe DR recommended; Germany West Central variant documented for in-country data requirement | 13-storage-backup-dr.md |
+| CON-02 | Region: West Europe primary | West Europe + North Europe DR is the Base Edition default. Germany West Central is the documented variant for in-country residency; see [ADR 0013](../adr/0013-primary-region.md) for conditions and pre-steps. | 13-storage-backup-dr.md; ADR 0013 |
 | CON-03 | €500 hard budget | Azure budget alert at €450; Azure Policy denies named expensive SKUs; no Enterprise Edition component is ever created in this project | 14-cost-estimate.md; ADR 0001 §8 |
 | CON-04 | One engineer | All design, build, review and operations by one engineer; decisions are the engineer's (ADR discipline) | CLAUDE.md |
 | CON-05 | Session-based environments | Base Edition environments are created at session start and destroyed at session end; a small persistent layer survives | 06-deployment-control.md; 14-cost-estimate.md |
@@ -170,7 +170,6 @@ Requirements whose "met by" column is "gap".
 - **OR-01** Support hours: not formalised; target accepted (A-12); to be recorded in a customer SLA at first onboarding.
 - **OR-05** Maintenance windows: not formalised; target accepted (A-15); to be confirmed in first customer SLA.
 - **OR-06** Documentation language: English only today; German-language compliance summary not yet produced.
-- **Region** The design uses West Europe; German regulated customers often prefer data in Germany. Germany West Central as primary is an open decision, to be checked against service availability and cost before phase 1.
 
 ---
 
