@@ -1,18 +1,18 @@
 # Deployment Control and Apply Rules
 
-Which stacks are deployed in which environment, how to exclude them, and who may apply what. The Terragrunt setup these rules build on is in [Infrastructure as Code](05-iac-terragrunt.md); where each stack runs is in [Deployment Workflow](08-deployment-workflow.md).
+*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0002](../adr/0002-prod-approval-gate.md), [0003](../adr/0003-persistent-key-vault.md)*
+
+Which stacks are deployed in which environment, how to exclude them, and who may apply what. Terragrunt setup is in [Infrastructure as Code](05-iac-terragrunt.md); stack run-order is in [Deployment Workflow](08-deployment-workflow.md).
 
 ## Controlling what is deployed, and where
 
-Three layers decide what reaches Azure. Each answers one question, and none of them overlaps with another:
+Three independent layers decide what reaches Azure — a new stack is off everywhere until it is added to a list, so nothing deploys by accident:
 
 | Layer | Question it answers | Where it lives | Changed by |
 | --- | --- | --- | --- |
 | Folder tree | Can this stack exist in this environment at all? | `terraform/live/<env>/<stack>/` | A PR that adds the folder |
 | Deployment list | Is this stack deployed in this environment? | `stacks` in each environment's `env.hcl` | A PR that edits the list |
 | Command scope | Which listed stacks does this one run touch? | The folder you run from, plus `--filter` | The person or workflow running it |
-
-A stack is deployed only if all three agree: its folder exists, the environment's `env.hcl.stacks` lists it, and the command's scope includes it. As the number of stacks grows, a new stack is off everywhere until it is added to a list, so nothing is ever deployed by accident.
 
 ### The deployment list
 
@@ -110,10 +110,10 @@ For a single run, `--filter` narrows the scope further without touching any file
 
 ### Rules that keep the list safe
 
-- **Destroy before you remove.** Removing a stack from the list stops Terragrunt from planning or applying it. It does **not** delete what is already running in Azure. To retire a stack, run `terragrunt destroy` in its folder first (through the workflow for prod), confirm its state is empty, then remove it from the list in the same PR.
-- **Dependencies must be listed too.** If `prod/aks` is listed, everything it depends on (`prod/network`, `hub/02-shared`) must be listed as well. An enabled stack that depends on an excluded one fails at apply, because mock outputs are never allowed for apply. A dependency block switched off with `enabled = false` does not count.
-- **Teardown must actually finish.** Resources bill until they are deleted, and a destroy that stops halfway leaves the rest running. What commonly stops it: delete locks on prod data resources and Backup vault soft delete. The prod destroy workflow removes the locks first; the Backup vault name carries a per-build suffix and runs with soft delete off; Key Vault is in the persistent layer and `terragrunt destroy` never reaches it (see [ADR 0003](../adr/0003-persistent-key-vault.md)). `down.sh` ends by listing every resource still left in the platform resource groups, failing if the list is not empty. Costs per hour are in [Cost Estimate](14-cost-estimate.md).
-- **Destroy is never excluded.** The `exclude` block blocks only `plan` and `apply`, so a `run --all destroy` reaches every stack, listed or not, and teardown leaves nothing behind. A stack that was never applied has empty state, and its destroy is a no-op. The `_global` stacks are the exception: `prevent_destroy` stops them.
+- **Destroy before you remove.** Removing a stack from the list stops plan and apply — it does not delete what is already running. To retire a stack: `terragrunt destroy` in its folder first (through the prod workflow for prod stacks), confirm state is empty, then remove from the list in the same PR.
+- **Dependencies must be listed too.** If `prod/aks` is listed, everything it depends on (`prod/network`, `hub/02-shared`) must be listed as well. Mock outputs are never allowed for apply, so an enabled stack depending on an excluded one fails at apply time.
+- **Teardown must actually finish.** Resources bill until deleted. Common blockers: delete locks on prod data resources and Backup vault soft delete. The prod destroy workflow removes locks first; the Backup vault carries a per-build suffix and runs with soft delete off; Key Vault is in the persistent layer and `terragrunt destroy` never reaches it ([ADR 0003](../adr/0003-persistent-key-vault.md)). `down.sh` lists remaining resources and fails if any are left. Hourly costs in [Cost Estimate](14-cost-estimate.md).
+- **Destroy is never excluded.** The `exclude` block blocks only `plan` and `apply`, so `run --all destroy` reaches every stack. A stack never applied has empty state; its destroy is a no-op. The `_global` stacks are the exception: `prevent_destroy` stops them.
 
 `scripts/check-units.sh` enforces these rules in CI on every PR that touches `terraform/live/`:
 
