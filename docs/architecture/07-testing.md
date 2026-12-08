@@ -96,9 +96,17 @@ run "no_nat_gateway_when_firewall_handles_egress" {
   }
 }
 
-# Seam test: GatewaySubnet and resolver subnets are reserved in Base Edition.
+# Seam test: all Enterprise Edition subnet reservations exist in Base Edition.
 run "reserved_subnets_exist" {
   command = plan
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "AzureFirewallSubnet")
+    error_message = "AzureFirewallSubnet must be reserved in Base Edition (creation-time-fixed, /26 minimum, costs nothing)."
+  }
+  assert {
+    condition     = contains(keys(azurerm_subnet.this), "AzureFirewallManagementSubnet")
+    error_message = "AzureFirewallManagementSubnet must be reserved in Base Edition."
+  }
   assert {
     condition     = contains(keys(azurerm_subnet.this), "GatewaySubnet")
     error_message = "GatewaySubnet must be reserved in Base Edition (creation-time-fixed, costs nothing)."

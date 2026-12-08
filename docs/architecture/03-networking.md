@@ -19,7 +19,7 @@ Related files: [Overview](01-overview.md), [Security](11-security.md), [Storage,
 | VNet flow logs with Traffic Analytics | `enterprise` | Enterprise Edition component; see [Enterprise Components](enterprise-components.md) |
 | Hub-DR and prod-DR VNets in a second region | `enterprise` | Enterprise Edition component; see [Enterprise Components](enterprise-components.md) |
 
-**Subnet reservations in Base Edition:** `GatewaySubnet`, `snet-resolver-inbound` and `snet-resolver-outbound` are created in Base Edition even though the VPN Gateway and DNS Private Resolver are Enterprise Edition components. Subnet boundaries are creation-time-fixed and cost nothing to reserve. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 6 and the register in [Enterprise Components](enterprise-components.md). Likewise, `AzureFirewallSubnet` is not reserved as a named subnet (it must be sized at `/26` minimum), but the hub CIDR plan leaves a contiguous block for it.
+**Subnet reservations in Base Edition:** `AzureFirewallSubnet`, `AzureFirewallManagementSubnet`, `GatewaySubnet`, `snet-resolver-inbound` and `snet-resolver-outbound` are all created as named subnets in Base Edition even though the components that use them are Enterprise Edition additions. Subnet boundaries are creation-time-fixed and cost nothing to reserve. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 6 and the register in [Enterprise Components](enterprise-components.md).
 
 ---
 
@@ -54,10 +54,12 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 | `snet-runner` | `10.0.0.128/26` | 64 | Container Apps Environment for hub runner; minimum /27, /26 gives headroom | `Microsoft.App/environments` | `base` | |
 | `snet-resolver-inbound` | `10.0.0.192/27` | 32 | DNS Private Resolver inbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component. `/27` chosen over the `/28` minimum to allow a second endpoint pair if a future customer needs split-horizon DNS across two zones. Subnet size is creation-time-fixed. |
 | `snet-resolver-outbound` | `10.0.0.224/27` | 32 | DNS Private Resolver outbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component. `/27` for the same reason as inbound. |
+| `AzureFirewallSubnet` | `10.0.3.0/26` | 64 | Azure Firewall — required name, minimum /26 | — | `base` (reserved) | Reserved in Base Edition; Azure Firewall is an Enterprise Edition component |
+| `AzureFirewallManagementSubnet` | `10.0.3.64/26` | 64 | Azure Firewall forced-tunnelling management interface — required name, minimum /26 | — | `base` (reserved) | Reserved in Base Edition; required when forced tunnelling is used |
 | `snet-mgmt-nodes` | `10.0.1.0/24` | 256 | AKS management cluster nodes (Cilium overlay, nodes only) | — | `base` | |
 | `snet-shared` | `10.0.2.0/24` | 256 | Private endpoints: ACR, hub Key Vault, Blob (state, monitoring) | — | `base` | |
 
-Remaining hub space (`10.0.3.0/21`) is reserved for future services added by ADR.
+Remaining hub space (`10.0.3.128/25` and `10.0.4.0/22`) is reserved for future services added by ADR.
 
 ### Dev spoke — `10.0.16.0/20`
 
