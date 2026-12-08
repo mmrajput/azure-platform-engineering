@@ -132,6 +132,47 @@ terraform/
 
 ---
 
+## VNet Flow Logs with Traffic Analytics (hub)
+
+**Requirement trigger:** a network audit or security policy requires visibility into accepted and denied traffic flows across all VNets, with anomaly detection via Traffic Analytics.
+
+**Tree location:**
+```
+terraform/
+  modules/network/   # flow_log variable added to existing module; no separate module needed
+```
+
+**Module interface (seam already in `modules/network`):**
+
+| Input | Base Edition value | Enterprise Edition value |
+| --- | --- | --- |
+| `flow_log` | `null` | `{ workspace_id = <log analytics resource ID>, storage_account_id = <storage resource ID>, enabled = true, retention_days = 30 }` |
+
+**Plug-in effects:**
+
+- An `azurerm_network_watcher_flow_log` resource is created for each VNet's NSG when `flow_log` is non-null. No VNet or NSG rebuild required.
+- Traffic Analytics processes raw flow logs via the existing Log Analytics workspace in `rg-hub-monitoring`.
+
+**`env.hcl` changes:**
+```hcl
+settings = {
+  network = {
+    flow_log = {
+      workspace_id       = dependency.monitoring.outputs.log_analytics_workspace_id
+      storage_account_id = dependency.monitoring.outputs.diagnostics_storage_account_id
+      enabled            = true
+      retention_days     = 30
+    }
+  }
+}
+```
+
+**Cost (West Europe, pay-as-you-go):** ~€0.07/GB of flow log data processed by Traffic Analytics; storage for raw logs at Blob LRS rates. At Base Edition traffic volumes, typically <€5/month. See [Cost Estimate](14-cost-estimate.md).
+
+**Seam tests:** `terraform/modules/network/tests/seam_flow_log.tftest.hcl` — plan with non-null `flow_log`; asserts `azurerm_network_watcher_flow_log` resources are created for each NSG. Written in phase 1b with the network module.
+
+---
+
 ## DDoS Network Protection (subscription)
 
 **Requirement trigger:** a customer's compliance framework requires DDoS Network Protection on all public IP addresses, or the platform hosts high-value public endpoints that justify the cost.

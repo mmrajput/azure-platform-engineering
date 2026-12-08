@@ -259,6 +259,7 @@ variable "peering_hub_id"      {}  # empty string in the hub itself
 variable "private_dns_zone_ids"{}  # list of zone resource IDs to link
 variable "bastion_enabled"     {}  # false in spokes unless needed
 variable "firewall_private_ip" {}  # null in Base Edition; required when outbound_type = userDefinedRouting
+variable "flow_log"            {}  # null in Base Edition; set to { workspace_id, storage_account_id, enabled = true } when VNet flow logs Enterprise Edition component is added
 ```
 
 Environment-specific values come from `env.hcl.settings`; topology values (which subnets exist, whether Firewall is active) come from each environment's `env.hcl.stacks` list.
