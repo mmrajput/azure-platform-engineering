@@ -39,6 +39,8 @@ Any Django workload adopting this platform inherits this contract; it is not Sal
 
 **Static files in Base Edition:** the Saleor chart runs `python manage.py collectstatic` in the image build (the `release-images` workflow adds the step), and serves the files from the container with WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware` already in Saleor's middleware list). No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise Edition upgrade (Blob with static website hosting or Front Door, driven by cost and traffic). Baking the files into the image keeps the Base Edition chart self-contained and keeps the pod startup under 10 seconds.
 
+**APQ and Front Door caching (Enterprise Edition):** GraphQL API requests use POST by default. HTTP caches — including Front Door Premium — cannot cache POST responses. When the Front Door Premium Enterprise Edition component is added, Automatic Persisted Queries (APQ) must be enabled on the Saleor API (`apq_enabled = true` in the Saleor Helm values). APQ converts repeated catalogue queries to GET requests with a hash parameter; Front Door can then cache GET responses that match the catalogue path rules (`/product/*`, `/category/*`). Without APQ the edge cache is bypassed entirely and every catalogue request lands on PostgreSQL. Cart and checkout paths send mutations and are always POST — they must be excluded from Front Door cache rules regardless of APQ. See ADR 0012 §decision point 5 for the cache-rule configuration.
+
 ## Data services
 
 PostgreSQL Flexible Server is the default and the only engine built now. It is not a platform assumption. Every managed data service is one Terraform module behind the same contract:
