@@ -577,9 +577,23 @@ When a component requires a separate subscription (QA, DR region, data spoke):
 3. Add `ARM_SUBSCRIPTION_ID_<ENV>` and `ARM_STATE_ACCOUNT_<ENV>` to the GitHub Actions environment secrets for the new environment.
 4. Update `terraform/live/<env>/env.hcl` with `state_account` and `state_container` from the new variables.
 5. Apply `_global/foundation` to create the new resource groups and OIDC identity in the new subscription.
-6. Continue with the component's normal stack applies.
+6. **Grant cross-subscription RBAC role assignments** (see table below) — these cannot be created by the new environment's pipeline identity itself because it has no rights in the hub subscription yet. Apply them from the hub identity or the engineer's break-glass account.
+7. Continue with the component's normal stack applies.
 
 The root `root.hcl` already reads `local.env.state_account` and `local.env.state_container`, so no changes to `root.hcl` are needed. The move is entirely in `env.hcl` values and GitHub Actions secrets.
+
+#### Cross-subscription RBAC role assignments (step 6)
+
+Each new environment's pipeline identity (`id-oidc-<env>`) needs the following roles in the hub subscription before its first stack apply can succeed. These assignments live in `_global/foundation` as `azurerm_role_assignment` resources scoped to the hub subscription resources.
+
+| Role | Scope (hub subscription) | Why needed | Applied by |
+| --- | --- | --- | --- |
+| **Private DNS Zone Contributor** | Each `privatelink.*` zone in `rg-hub-network` | AKS cluster creation registers its private API endpoint in the hub-owned DNS zone; the cluster identity needs write access to that zone before the cluster is created | Hub pipeline identity (`id-oidc-hub`) or engineer break-glass |
+| **Network Contributor** | Hub VNet (`vnet-hub`) | Spoke peering and VNet links for private DNS zones are created by the spoke pipeline identity but target hub resources | Hub pipeline identity or engineer break-glass |
+| **Storage Blob Data Contributor** | Terraform state account (`sttfstateplatform`) in `rg-hub-state` | In a single-state-account layout the new environment reads and writes its state container in the hub account | Hub pipeline identity or engineer break-glass |
+| **AcrPull** | ACR in `rg-hub-acr` | The new environment's AKS cluster pulls images from the hub ACR; the cluster's kubelet identity needs pull rights | Hub pipeline identity or engineer break-glass |
+
+These assignments are idempotent: they can be applied before the new environment's subscription exists by targeting the hub subscription's resource IDs directly. Add them to `_global/foundation/main.tf` as conditional `azurerm_role_assignment` resources, one block per environment, so they are part of the normal `_global/foundation` apply.
 
 ---
 
