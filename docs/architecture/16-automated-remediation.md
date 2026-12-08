@@ -1,6 +1,8 @@
 # Automated Remediation
 
-**Enterprise Edition component: documented, built per customer requirement.** When something breaks, the platform fixes simple problems by itself, and an AI agent investigates the rest and suggests a fix. A human approves anything risky. The core platform's alerting (see [Observability](12-observability.md)) is designed so this can be added without changing it: every alert already goes to a webhook receiver.
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+
+**Enterprise Edition component:** known alerts route to runbook automation; unknown ones go to an AI agent that investigates and proposes a fix — an engineer approves anything risky. Every alert already routes to a webhook receiver, so this component plugs in without changing the core alerting (see [Observability](12-observability.md)).
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontSize": "16px", "lineColor": "#64748b"}}}%%
@@ -56,7 +58,7 @@ The agent checks the usual causes in order:
 4. **Too many connections:** is the pool full? If so, propose scaling down the busiest service or restarting PgBouncer, for approval.
 5. **Database itself:** is Azure doing a failover? If so, wait and retry — the agent never *triggers* a failover, it only observes. Zone-redundant HA (Enterprise) does its own failover; otherwise call an engineer.
 
-**Safety rules:** the agent has read-only access except for the listed actions, may act only a few times per hour, stops if errors rise after a fix, and can be switched off with one setting. Start in read-only mode and allow automatic fixes only once its diagnoses prove reliable.
+**Safety rules:** the agent has read-only access except for the listed actions, may act only a few times per hour, stops if errors rise after a fix, and can be switched off with one setting.
 
 **Prompt injection:** the agent reads logs, and logs contain text an attacker controls, such as request paths, user agents and form input. Every proposed action is checked by a policy outside the model (OPA) against the table above before it runs, and no action is ever derived from log content alone. See [Security](11-security.md).
 
