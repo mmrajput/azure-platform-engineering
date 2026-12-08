@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** L7 (workload contract), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (migrations), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (seed bucket)
+- **Applies to:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) (migrations), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (seed bucket)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 
@@ -14,7 +15,7 @@ On every session, the database starts empty. Running the full Saleor migration f
 
 Short summary: *"Migrations are a PreSync hook with hook-weight -1 so they run once, before the app. The dev database starts from a Blob seed dump, not from scratch — 30 seconds instead of 4 minutes per session."*
 
-Two rejected alternatives: running migrations at container start (races between replicas; the 2026-11 review called it out), and shipping the seed as a Helm `ConfigMap` (seed is tens of megabytes compressed, well past the 1 MiB `ConfigMap` limit).
+Two rejected alternatives: running migrations at container start (races between replicas), and shipping the seed as a Helm `ConfigMap` (seed is tens of megabytes compressed, well past the 1 MiB `ConfigMap` limit).
 
 ## Consequences
 

@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-05
-- **Applies to:** L12 (scope vs budget), [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Scenarios)
+- **Applies to:** [`19-delivery-plan.md`](../architecture/19-delivery-plan.md), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (Scenarios)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 
@@ -45,6 +46,6 @@ Short summary: *"The live build stops after phase 4; phases 5–6 are design and
 
 ## Consequences
 
-- **Code impact:** none. The scope decision gates *what* is built; the delivery plan in [`19-portfolio-delivery-plan.md`](../architecture/19-portfolio-delivery-plan.md) is updated once A is accepted to mark phases 5 and 6 as "design + recorded walkthrough", and `14-cost-estimate.md` adds the "promotion walkthrough" row to its Scenarios table.
+- **Code impact:** none. The scope decision gates *what* is built; the delivery plan in [`19-delivery-plan.md`](../architecture/19-delivery-plan.md) is updated once A is accepted to mark phases 5 and 6 as "design + recorded walkthrough", and `14-cost-estimate.md` adds the "promotion walkthrough" row to its Scenarios table.
 - **Budget:** chosen option A keeps the total inside €215–440 + ~€16 for the one promotion walkthrough = €230–460, with the €500 limit covering the top of the band with a thin margin.
 - **Reversible:** picking A does not prevent a phase-5 build later on the same code; it changes only what is built and run continuously.
