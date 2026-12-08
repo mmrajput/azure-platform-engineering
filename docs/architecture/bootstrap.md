@@ -47,7 +47,7 @@ flowchart TB
     class B9 wait
 ```
 
-Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B8` are the first Terraform applied; see [Delivery Plan](19-delivery-plan.md) for phase assignments.
+Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B8` cover phases 1 (`v0.1`) and 2 (`v0.2`); see [Delivery Plan](19-delivery-plan.md).
 
 ### B4 — `terraform/bootstrap/`
 
