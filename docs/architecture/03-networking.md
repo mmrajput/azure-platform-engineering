@@ -52,8 +52,8 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 | `AzureBastionSubnet` | `10.0.0.0/26` | 64 | Bastion Standard — required name, minimum /26 for IP-based connections | — | `base` | |
 | `GatewaySubnet` | `10.0.0.64/27` | 32 | VPN Gateway — required name, cannot be changed later | — | `base` (reserved) | Reserved in Base Edition; VPN Gateway is an Enterprise Edition component |
 | `snet-runner` | `10.0.0.128/26` | 64 | Container Apps Environment for hub runner; minimum /27, /26 gives headroom | `Microsoft.App/environments` | `base` | |
-| `snet-resolver-inbound` | `10.0.0.192/28` | 16 | DNS Private Resolver inbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component |
-| `snet-resolver-outbound` | `10.0.0.208/28` | 16 | DNS Private Resolver outbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component |
+| `snet-resolver-inbound` | `10.0.0.192/27` | 32 | DNS Private Resolver inbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component. `/27` chosen over the `/28` minimum to allow a second endpoint pair if a future customer needs split-horizon DNS across two zones. Subnet size is creation-time-fixed. |
+| `snet-resolver-outbound` | `10.0.0.224/27` | 32 | DNS Private Resolver outbound endpoint | `Microsoft.Network/dnsResolvers` | `base` (reserved) | Reserved in Base Edition; DNS Private Resolver is an Enterprise Edition component. `/27` for the same reason as inbound. |
 | `snet-mgmt-nodes` | `10.0.1.0/24` | 256 | AKS management cluster nodes (Cilium overlay, nodes only) | — | `base` | |
 | `snet-shared` | `10.0.2.0/24` | 256 | Private endpoints: ACR, hub Key Vault, Blob (state, monitoring) | — | `base` | |
 
