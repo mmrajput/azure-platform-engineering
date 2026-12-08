@@ -98,7 +98,7 @@ Every storage account comes from one module with secure defaults (see [Security]
 | Prod media | `blob.prod_media_redundancy` setting: `LRS` (Base Edition default) or `RA-GZRS` (Base Edition upgraded) | Versioning, blob soft delete 14 days, change feed, point-in-time restore for block blobs (14 days) | Old versions to Cool after 30 days |
 | Dev media | LRS | Soft delete 7 days | — |
 | Monitoring data (Loki, Tempo, Prometheus long-term) | ZRS | None beyond redundancy; tier 3 | Delete after the retention period, 30 days in Base Edition, 13 months when the retention requirement is adopted |
-| Audit logs | ZRS | Time-based immutability policy (write once, read many) for the retention period, not locked in the demo | Cool after 30 days, Archive after 180 days |
+| Audit logs | ZRS | Time-based immutability policy (write once, read many) for the retention period, not locked in Base Edition | Cool after 30 days, Archive after 180 days |
 | `pg_dump` exports | LRS (Base Edition); RA-GZRS when `blob.prod_media_redundancy = "RA-GZRS"` | Versioning, soft delete | Delete after 90 days |
 
 The data platform has no storage account of its own: its tables live in Fabric's OneLake and are recovered by re-initialising the mirror from PostgreSQL and re-running the transformations from Git (see [Data Platform](15-data-platform.md)).

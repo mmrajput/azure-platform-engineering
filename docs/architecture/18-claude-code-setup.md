@@ -20,7 +20,7 @@ Claude Code acts as a senior engineer who proposes; the engineer decides archite
 | --- | --- |
 | Module internals: variable and output shapes, `for_each` structure, local names | Anything that adds, removes or changes a component in `docs/architecture/` |
 | Resource naming and tagging within the conventions | Which Azure service or feature fills a requirement when several would |
-| SKU and tier choices already allowed by the profile | Anything that cannot be undone, such as a state migration or a resource with a delete lock |
+| SKU and tier choices within the env.hcl settings | Anything that cannot be undone, such as a state migration or a resource with a delete lock |
 | Where a rule belongs: CLAUDE.md, a path-scoped rule, or a hook | Spending that moves the monthly estimate by more than ~20% |
 | Test cases for the module's definition of done | A change to the phase boundaries or delivery order |
 
@@ -53,15 +53,15 @@ paths:
 ---
 # Terraform rules
 - Pin provider versions; commit .terraform.lock.hcl.
-- Tag every resource: env, owner, cost-center, profile.
+- Tag every resource: env, owner, cost-center, edition.
 - No public IPs on NICs. All PaaS behind private endpoints.
 - Module interfaces follow terraform/modules/network. Read it first.
 ```
 
 - `terraform.md` also carries the subscription rule: every environment takes `subscription_id` as a variable, and every resource name includes its environment.
-- `terragrunt.md` carries the wiring rules: every stack includes `root.hcl`; cross-stack values come only from `dependency` blocks; mock outputs are allowed for `validate`, `plan` and `destroy` only; environment values belong in `env.hcl` or a profile file, never in a stack; every stack carries the standard `exclude` block reading `include.root.locals.enabled`; sizing comes from the profile, never from editing a stack; Enterprise components get no stack folders. Whether a stack is deployed is decided only in the deployment lists, and removing a stack from a list requires destroying it first in the same PR.
+- `terragrunt.md` carries the wiring rules: every stack includes `root.hcl`; cross-stack values come only from `dependency` blocks; mock outputs are allowed for `validate`, `plan` and `destroy` only; environment values belong in `env.hcl`, never in a stack; every stack carries the standard `exclude` block reading `include.root.locals.enabled`; sizing comes from `env.hcl`, never from editing a stack; Enterprise components get no stack folders. Whether a stack is deployed is decided only in the deployment lists, and removing a stack from a list requires destroying it first in the same PR.
 - `hub-stacks.md` carries the numbered-stack rule and the 30-minute apply limit.
-- `governance.md` carries the persistent-layer rules: `_global` stacks set `prevent_destroy`, are applied by the engineer only, and every policy rule gets a matching Conftest rule with the same `profile` condition.
+- `governance.md` carries the persistent-layer rules: `_global` stacks set `prevent_destroy`, are applied by the engineer only, and every policy rule gets a matching Conftest rule with the same `edition` condition.
 - `observability.md` carries the rules in [Observability](12-observability.md): Azure Monitor and Log Analytics for Azure resources, the self-hosted stack for Kubernetes, never Managed Prometheus or Container Insights, a diagnostic setting in every Azure resource module, no alert rules in Grafana, and dashboards as JSON in Git.
 
 ## MCP server and CLIs

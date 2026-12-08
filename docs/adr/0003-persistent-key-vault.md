@@ -6,11 +6,9 @@
 
 Revised 2026-12-07.
 
-**Terminology note (ADR 0001), 2026-12-07:** read "Demo" as "Base Edition" and "Enterprise" as "Enterprise Edition"; the profile-based design is replaced after ADR 0001.
-
 ## Decision
 
-Key Vault moves into `_global/foundation`, the persistent layer. One vault per environment (`kv-hub-<region-short>`, `kv-dev-<region-short>`, `kv-prod-<region-short>`), **never destroyed between sessions**, with 90-day soft delete and purge protection on in both Demo and Enterprise. The Demo gets the Enterprise lifecycle — the simplest honest way to keep the blueprint claim literally true and to preserve externally-provided secrets across teardown.
+Key Vault moves into `_global/foundation`, the persistent layer. One vault per environment (`kv-hub-<region-short>`, `kv-dev-<region-short>`, `kv-prod-<region-short>`), **never destroyed between sessions**, with 90-day soft delete and purge protection on in both Base Edition and Enterprise Edition. Base Edition gets the Enterprise Edition lifecycle — the simplest honest way to keep the blueprint claim literally true and to preserve externally-provided secrets across teardown.
 
 Cost is negligible: Key Vault bills per operation, not per hour. An idle vault between sessions carries no fixed charge.
 

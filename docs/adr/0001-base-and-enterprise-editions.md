@@ -8,26 +8,17 @@ Revised 2026-12-07.
 
 ## Short summary
 
-The project switches from the **Demo vs Enterprise profile** model (one global switch, `profile = enterprise` tag, four guards, one-shot flip) to a **two-Edition** model. Every stack and resource carries `edition = base` or `edition = enterprise`; the label never changes. **Base Edition** is always deployed and is a small but faithful slice of the full design. **Enterprise Edition** components are additional stacks added one at a time when a real customer requirement calls for them. Upgrades inside Base Edition (zones, SKU, HA, redundancy, retention, tier) are settings in `env.hcl`, not components. Only Base Edition modules and stacks are built in this repository; Enterprise Edition stays as detailed documentation plus seam tests inside Base Edition modules, because without a customer's specification any Enterprise Edition module would be a guess.
+The platform uses a **two-Edition** model. Every stack and resource carries `edition = base` or `edition = enterprise`; the label never changes. **Base Edition** is always deployed and is a small but faithful slice of the full design. **Enterprise Edition** components are additional stacks added one at a time when a real customer requirement calls for them. Upgrades inside Base Edition (zones, SKU, HA, redundancy, retention, tier) are settings in `env.hcl`, not components. Only Base Edition modules and stacks are built in this repository; Enterprise Edition stays as detailed documentation plus seam tests inside Base Edition modules, because without a customer's specification any Enterprise Edition module would be a guess.
 
 ## Context
 
-The current model is defined in [ADR 0001](0001-base-and-enterprise-editions.md). Every Enterprise component has a Terraform module in `terraform/modules/<name>/`, a stack folder in `terraform/live/` and an entry in `terraform/live/_profiles/enterprise.hcl`. Every resource under those stacks carries `tags.profile = enterprise`. Four independent guards keep Enterprise stacks from being deployed to this subscription:
+Five requirements shaped the two-Edition model:
 
-1. `terraform/live/_profiles/demo.hcl` never lists an Enterprise stack.
-2. `scripts/check-units.sh` fails the PR on a mismatch.
-3. `policy/profile.rego` fails a Demo plan that contains `tags.profile == "enterprise"`.
-4. Azure Policy, effect Deny, at the Demo subscription scope, rejects any resource creation with `tags.profile == "enterprise"`.
-
-The flip to Enterprise is a one-shot procedure in `enterprise-rollout.md`: unassign guard 4, copy `demo.hcl` to `enterprise.hcl`, change `profile = "demo"` to `profile = "enterprise"` in `terraform/live/root.hcl`, add every Enterprise stack and rebuild creation-time-fixed resources (AKS `outbound_type`, PostgreSQL zone-redundant HA).
-
-Five problems with that model have accumulated:
-
-- **The profile is a global switch, but sizing is per-environment.** Demo wants `zones = [1]` in dev and `zones = [1,2,3]` in prod inside the same subscription; "flip the profile" cannot express this because the profile is one value for the whole deployment.
-- **"Demo" is misleading.** The platform this project delivers is the thing an engineer runs. Calling it "Demo" invites the reader to treat it as throwaway; it is not.
-- **A one-shot flip encourages treating Enterprise as a mode.** Real customers don't buy "Enterprise" as a package — they buy Azure Firewall, or Front Door, or a DR region, one at a time, when a requirement forces it.
-- **`tags.profile = enterprise` guards against an impossible situation.** The resources that would carry it don't exist in the deployed stack list. Guard 4 denies a tag that never appears; the risk it addresses ("an engineer manually creates an expensive resource") is not tag-shaped.
-- **Writing Enterprise Edition modules without a customer specification is guesswork.** Region, compliance regime, SLA, traffic, on-premises connectivity and budget drive the module's shape. Any module built today is likely to be redone when a customer actually needs it — so it is wasted effort, and worse, it anchors future customer discussions to the wrong shape.
+- **Per-environment sizing is a first-class need.** Dev and prod differ in zones, SKU and HA mode inside the same subscription. Any architecture where sizing is a global switch forces per-environment differences into workarounds.
+- **The platform is not throwaway.** The thing this project delivers is a small but faithful slice of a production design. Its label should reflect what it is.
+- **Enterprise Edition components are added one at a time.** Real customers buy Azure Firewall, or Front Door, or a DR region, one at a time, when a requirement forces it — not as a single mode.
+- **Guards should match the risk they address.** A guard shaped as a tag deny can only stop resources that carry that tag. A guard on an expensive SKU stops the actual risk directly.
+- **Writing Enterprise Edition modules without a customer specification is guesswork.** Region, compliance regime, SLA, traffic, on-premises connectivity and budget drive a module's shape. Any module built without a specification is likely to be redone when a real customer arrives — wasted effort, and worse, it anchors future customer discussions to the wrong shape.
 
 ## Decision
 
@@ -233,13 +224,11 @@ When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in 
 
 ## Alternatives rejected
 
-**A single global switch for all environments.** Rejected. A single profile value cannot express different settings in different environments — dev and prod differ in zones, SKU and HA mode inside the same subscription. Any per-environment sizing becomes a workaround layered on the switch.
+**A single global switch for all environments.** Rejected. A single switch value cannot express different settings in different environments — dev and prod differ in zones, SKU and HA mode inside the same subscription. Any per-environment sizing becomes a workaround layered on the switch.
 
 **Build every Enterprise Edition module now (the ADR 0001 model).** Rejected. Without a customer's specification, each module is a guess that a real customer would likely change. The effort is wasted twice: once to write, once to redo. Worse, a built-but-unapplied module anchors future customer discussions to the wrong shape. The seam tests inside Base Edition modules prove the risky *interfaces* without the cost of maintaining a speculative implementation.
 
 **Build only the riskiest Enterprise Edition modules now** (e.g. Azure Firewall, Front Door Premium). Rejected. "Riskiest" without a customer context is still a guess, and the marginal proof from a built-but-unapplied module is small vs. the cost of keeping it in sync as the rest of the design evolves. Seam tests already prove that the module interfaces (`outbound_type`, `firewall_private_ip`, origin-lock inputs, `ddos_protection_plan_id`) hold.
-
-**Keep ADR 0001 but rename "Demo" to "Base" everywhere.** Rejected. The problem is not vocabulary; it is that the model is anchored on a global switch (`profile`) and a tag that denies an impossible situation. A rename would not fix the per-environment sizing problem, the one-shot flip, or the mismatch between `tags.profile = enterprise` and the resources that actually exist in the tree.
 
 ## Consequences
 

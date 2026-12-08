@@ -73,7 +73,7 @@ This is the reference for the figures above and for the "left running" rows. Eac
 | Bastion Standard | €190.04 | €0.26 per hour |
 | **Total, both always on** | **€1,178.69** | €1.62 per hour |
 
-The largest lines are the two Application Gateway for Containers instances (the association alone is €0.14 an hour each), Bastion and the OS disks. Switching OS disks to Standard SSD would lower the disk line; it was not priced. Outbound internet traffic and Key Vault operations are not included; both are small for a demo.
+The largest lines are the two Application Gateway for Containers instances (the association alone is €0.14 an hour each), Bastion and the OS disks. Switching OS disks to Standard SSD would lower the disk line; it was not priced. Outbound internet traffic and Key Vault operations are not included; both are small for a live session.
 
 **Identity licence:** PIM and Conditional Access need Microsoft Entra ID P2, about $9 per user per month (US list price, annual commitment). PIM approval needs a second admin identity, so keeping PIM after the free trial means two licences, about $18 a month. The plan is the free P2 trial during phase 2, then either the licences or the free fallback described in [Security](11-security.md). It is billed outside Azure and not included in the figures here.
 

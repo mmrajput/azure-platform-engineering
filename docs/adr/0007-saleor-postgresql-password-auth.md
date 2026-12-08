@@ -6,8 +6,6 @@
 
 Revised 2026-12-07.
 
-**Terminology note (ADR 0001), 2026-12-07:** read "the Demo" as "Base Edition"; the profile-based design is replaced after ADR 0001.
-
 ## Decision
 
 Saleor connects to its PostgreSQL Flexible Server with a **username and password**, stored in Key Vault as the platform-generated secret `pg-admin-password` (per [ADR 0003](0003-persistent-key-vault.md)) and mounted into the Saleor pods through the Secrets Store CSI driver. The platform default remains Entra ID authentication — this ADR is the recorded exception, scoped to Saleor only.
@@ -16,7 +14,7 @@ The reason is upstream Saleor runs Django with `psycopg` (`psycopg2`/`psycopg[bi
 
 Short summary: *"Platform default is passwordless with Workload Identity. Saleor is the recorded exception because psycopg can't refresh AAD tokens; its password sits in Key Vault, mounted by the CSI driver, rotated by writing a new version."*
 
-The two alternatives — patching Saleor's database layer to refresh the token, or running a connection-proxy sidecar (pgbouncer with a token-refreshing wrapper) — are rejected: the patch forks an upstream image this project only mirrors, and the proxy adds a stateful hop the Demo does not otherwise have. Both are revisited if Saleor upstream adopts first-class AAD refresh or the platform grows a workload that genuinely needs the sidecar.
+The two alternatives — patching Saleor's database layer to refresh the token, or running a connection-proxy sidecar (pgbouncer with a token-refreshing wrapper) — are rejected: the patch forks an upstream image this project only mirrors, and the proxy adds a stateful hop Base Edition does not otherwise have. Both are revisited if Saleor upstream adopts first-class AAD refresh or the platform grows a workload that genuinely needs the sidecar.
 
 ## Consequences
 

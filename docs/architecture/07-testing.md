@@ -188,7 +188,7 @@ No Enterprise Edition modules exist in `terraform/`. The seam tests above are th
 
 ## Plan policy tests
 
-Unit tests check a module on its own. Plan policy tests check what Terragrunt actually builds for one environment and profile. For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
+Unit tests check a module on its own. Plan policy tests check what Terragrunt actually builds for one environment. For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
 
 ```bash
 # Run by CI in each changed stack folder

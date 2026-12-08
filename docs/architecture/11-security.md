@@ -1,6 +1,6 @@
 # Security
 
-Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain). This file closes the gaps in detection and response, names the licences the identity controls depend on, and records what is accepted as risk in the demo.
+Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain). This file closes the gaps in detection and response, names the licences the identity controls depend on, and records what is accepted as risk in Base Edition.
 
 Related files: [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
 
