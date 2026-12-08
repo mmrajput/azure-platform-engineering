@@ -39,7 +39,7 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 
 **Why `/20` per VNet:** Small enough to avoid wasting RFC-1918 space across many environments, large enough to hold three-zone AKS node pools, private endpoint subnets, and room for new services without renumbering. The `/14` superblock makes spoke ranges easy to summarise in firewall rules and routing tables.
 
-**Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods receive addresses from a cluster-internal overlay CIDR (`192.168.0.0/16` by default, configurable per cluster). This means a small node subnet (a `/24` supports 251 nodes after Azure-reserved addresses) covers a large cluster without a matching large VNet subnet for pods. The node subnet size is still the right number to plan for.
+**Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods receive addresses from a cluster-internal overlay CIDR. The module sets this explicitly to `172.20.0.0/16` (see [ADR 0014](../adr/0014-aks-pod-cidr.md) for the range justification — `192.168.0.0/16` and `10.x` are avoided because they conflict with common on-premises and corporate ranges). This means a small node subnet (a `/24` supports 251 nodes after Azure-reserved addresses) covers a large cluster without a matching large VNet subnet for pods. The node subnet size is still the right number to plan for.
 
 ---
 
