@@ -1,5 +1,7 @@
 # Implementation Workflow: Azure DevOps, MCP and GitHub
 
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: OR-01*
+
 Azure DevOps Boards holds the work, GitHub holds the code, and Claude Code connects them through the Azure DevOps MCP server and the gh CLI; a human approves the backlog, every architecture decision and every merge.
 
 ```mermaid
@@ -60,7 +62,7 @@ flowchart LR
 
 ## Azure DevOps scope and cost
 
-Azure DevOps is used for work tracking only. No pipelines, no repos, no artifacts; Terraform and git run from GitHub Actions and the terminal.
+Azure DevOps is used for work tracking only — Boards, the MCP server and the GitHub integration; no pipelines, repos, artifacts or Test Plans.
 
 | Service | Use here | Cost |
 | --- | --- | --- |
@@ -69,8 +71,8 @@ Azure DevOps is used for work tracking only. No pipelines, no repos, no artifact
 | Azure Boards GitHub integration | `Fixes AB#<id>` links, item moves to Done on merge | Free |
 | Azure Pipelines, Repos, Artifacts, Test Plans | Not used | — |
 
-No Azure subscription is linked to the organisation for billing, so no charge is possible. The free tier has no overage billing: limits block rather than bill. Two services would cost money if enabled, so they stay off: Test Plans (per user) and GitHub Advanced Security for Azure DevOps (per committer). Scanning happens in Actions with Trivy and Checkov instead.
+No Azure subscription is linked to the organisation for billing. Test Plans (per user) and GitHub Advanced Security for Azure DevOps (per committer) stay off; scanning runs in Actions with Trivy and Checkov instead.
 
 The one limit that affects the MCP loop is the per-identity throughput cap of 200 TSTUs in a sliding five-minute window. Batch work item creation, cache board queries instead of re-polling, and back off on HTTP 429 rather than retrying immediately.
 
-**GitHub-native teams** run the same loop with GitHub Issues and a Projects board through the gh CLI, `Closes #<id>` in the PR, and no MCP server at all. Azure Boards with GitHub Actions is a common real-world state, because organisations with years of Boards history move delivery to GitHub while keeping the backlog where their project managers work.
+**GitHub-native teams** run the same loop with GitHub Issues and a Projects board through the gh CLI and `Closes #<id>` in the PR, with no MCP server.
