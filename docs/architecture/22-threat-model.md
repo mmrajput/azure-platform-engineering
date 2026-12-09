@@ -385,15 +385,15 @@ Each gap has no existing control in the design. Gaps requiring a phase 2 or late
 
 ## 8. Creation-time findings
 
-One creation-time finding emerged from the threat model: **encryption at host on AKS node pools** is a creation-time-fixed setting (node pool recreate required to change). It is currently an accepted risk in [11-security.md](11-security.md) and is not set in the Base Edition AKS module.
+One creation-time finding emerged from the threat model: **encryption at host on AKS node pools** is a creation-time-fixed setting (node pool recreate required to change). It was an accepted risk in [11-security.md](11-security.md); ADR 0015 (Accepted 2026-12-09) enables it in the Base Edition AKS module from the first cluster.
 
 **Finding:** AKS `enableEncryptionAtHost` must be set to `true` on every node pool before the cluster is created. If the cluster is built without it, enabling it later requires recreating each node pool, causing workload disruption.
 
-**Proposed remedy:** ADR 0015 (Proposed) — enable from day one; add `EncryptionAtHost` subscription feature registration to `terraform/bootstrap/`; verify VM size support (`Standard_D2as_v5`, `Standard_D4as_v5`) before the phase 3 apply; confirm cost (expected negligible). See [ADR 0015](../adr/0015-aks-encryption-at-host.md).
+**Decision:** ADR 0015 (Accepted 2026-12-09) — enable from day one; add `EncryptionAtHost` subscription feature registration to `terraform/bootstrap/`; verify VM size support (`Standard_D2as_v5`, `Standard_D4as_v5`) before the phase 3 apply; confirm cost (expected negligible). See [ADR 0015](../adr/0015-aks-encryption-at-host.md).
 
 **Creation-time register:** row added to [enterprise-components.md](enterprise-components.md) under AKS (Networking and identity section).
 
-**11-security.md:** the "Encryption at host for AKS nodes" accepted-risk row is updated to reference ADR 0015 as the proposed resolution; the row remains in the accepted-risk table until the ADR is accepted and the module change is applied.
+**11-security.md:** the "Encryption at host for AKS nodes" accepted-risk row is updated to reference ADR 0015 as the resolution; ADR 0015 is accepted; the row stays in the table, marked resolved, until the AKS module applies the change in phase 3.
 
 ---
 
@@ -405,3 +405,4 @@ This model is reviewed at every phase release and whenever an ADR changes a trus
 | --- | --- | --- |
 | 2026-12-09 | Mahmood Rajput | Initial version. 47 threats across 15 trust boundaries. 4 gaps; 1 creation-time finding (ADR 0015 Proposed). |
 | 2026-12-09 | Mahmood Rajput | Revision 1. 52 entries (51 active threats + TM-42 merged into TM-13); 5 new IDs (TM-48–TM-52). 3 gaps (TM-48, TM-50, TM-52). OR-04 removed from header (trace fails); doc inconsistency note deleted (08-deployment-workflow.md fixed to GitHub App only); TM-04 split (bot traffic accepted risk; dashboard exposure TM-48 Gap); TM-12/TM-40 changed from Gap to Accepted risk; TM-37 reframed (compromised on-prem host, EE mitigated by NSG/Firewall); TM-44 disposition updated (evidence pending phase 6); TM-47 changed to Accepted risk; ADR 0015 CR-04 removed, cost updated. |
+| 2026-12-09 | Mahmood Rajput | ADR 0015 accepted: encryption at host enabled on every node pool from phase 3; creation-time finding resolved. No other changes. |

@@ -134,7 +134,7 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | Identity | Strong, while licensed | PIM and Conditional Access need Entra ID P2; the fallback plan above keeps it safe without them |
 | Governance | Strong | Policy at every management group level, scope variable for the single subscription, built once in the persistent layer |
 | Network | Partial in Base Edition; strengthened when Enterprise Edition components are added | Base Edition uses NAT Gateways, so outbound traffic is not filtered, and has no WAF in front of the gateway. Azure Firewall and Front Door Premium are Enterprise Edition components that change this. |
-| Data | Strong | Hardened state, passwordless databases where possible. Customer-managed keys and encryption at host are accepted risks in Base Edition (see below) |
+| Data | Strong | Hardened state, passwordless databases where possible. Customer-managed keys are an accepted risk in Base Edition (see below); encryption at host is enabled per ADR 0015 |
 | Supply chain | Strong | Mirrored images by digest; keyless signing with SBOM and provenance |
 | Kubernetes workloads | Strong | Default deny and Pod Security Standards "restricted" made explicit |
 | Detection and response | Basic | Security alerts and a runbook; no SIEM, accepted in Base Edition. Microsoft Sentinel is an Enterprise Edition component |
@@ -181,7 +181,7 @@ The docs say **"interface validated by seam tests in Base Edition; integration b
 | Control not built | Why accepted | What a regulated customer would get |
 | --- | --- | --- |
 | Customer-managed keys (PostgreSQL, Storage, disks) and the KMS plugin for etcd | Platform-managed keys suffice in Base Edition | Keys in Key Vault, rotated, with access logged (BaFin, health data) |
-| Encryption at host for AKS nodes | Same; proposed resolution: [ADR 0015](../adr/0015-aks-encryption-at-host.md) (enable from day one — decision pending) | Enabled on every node pool |
+| Encryption at host for AKS nodes | Resolved by [ADR 0015](../adr/0015-aks-encryption-at-host.md) (Accepted 2026-12-09): enabled on every node pool from the first cluster in phase 3. This row is removed when the AKS module applies it. | Enabled on every node pool |
 | Telemetry flowing between management and spoke clusters (TB-11) may carry personal data in log payloads, traces or metrics labels | Log content is not filtered at the cluster boundary; filtering would be costly and require workload changes; Base Edition holds no production customer data (CON-06) | DSGVO-compliant log pipeline with PII scrubbing at the spoke before export |
 | mTLS between services | Default-deny network policy and private networking cover Base Edition | Cilium mutual authentication or a service mesh |
 | L7 and FQDN NetworkPolicies, Hubble flow observability | Managed Azure CNI powered by Cilium does not expose any of them, and Microsoft-managed Cilium is the chosen CNI in both Base Edition and Enterprise Edition so the gap is permanent | L3/L4 NetworkPolicy from managed Cilium stays; FQDN egress is enforced by Azure Firewall application rules when that Enterprise Edition component is added; L7 controls sit at Application Gateway for Containers and Kyverno at admission; Hubble-style flow observability is accepted as not available (Azure Firewall logs and VNet flow logs provide the Azure-side equivalent) |

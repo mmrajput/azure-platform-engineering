@@ -1,6 +1,7 @@
 # ADR 0015 — Enable encryption at host on AKS node pools from day one
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Decided by:** Mahmood Rajput, 2026-12-09
 - **Applies to:** `terraform/modules/aks`, `terraform/bootstrap/` (feature registration), [`11-security.md`](../architecture/11-security.md) (accepted-risk update), [`enterprise-components.md`](../architecture/enterprise-components.md) (creation-time register)
 - **Requirements:** CR-02 (ISO 27001 A.8.24), CR-03 (DORA Art. 9 ICT risk)
 
