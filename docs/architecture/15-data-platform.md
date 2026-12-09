@@ -2,7 +2,7 @@
 
 *Owner: Mahmood Rajput · Status: planned*
 
-**Enterprise Edition component:** built when analytics must not query production. Prod PostgreSQL is copied continuously into Microsoft Fabric via **Fabric mirroring** (no pipeline code), stored in **OneLake**, modelled as a lakehouse and reported in **Power BI**; **Microsoft Purview Unified Catalog** governs the data. Running 24/7 in West Europe: about **€340–410/month** plus Power BI Pro licences. Module interface and plug-in effects: [Enterprise Components](enterprise-components.md).
+**Enterprise Edition component:** built when analytics must not query production. Prod PostgreSQL is copied continuously into Microsoft Fabric via **Fabric mirroring** (no pipeline code), stored in **OneLake**, modeled as a lakehouse and reported in **Power BI**; **Microsoft Purview Unified Catalog** governs the data. Running 24/7 in West Europe: about **€340–410/month** plus Power BI Pro licenses. Module interface and plug-in effects: [Enterprise Components](enterprise-components.md).
 
 ## Is a data platform needed at all?
 
@@ -11,7 +11,7 @@ Start with the simplest option that meets the requirement.
 | Option | What it is | When it is enough |
 | --- | --- | --- |
 | 1. Power BI on the PostgreSQL read replica | Reports query the Enterprise Edition read replica directly | One source, a handful of reports, no history beyond what the shop keeps. No new platform to run |
-| 2. **Fabric with mirroring (this design)** | A near-real-time copy in OneLake, modelled for reporting | Several sources to join, history and snapshots, analysts who need SQL or notebooks, or reports that would load the replica too much |
+| 2. **Fabric with mirroring (this design)** | A near-real-time copy in OneLake, modeled for reporting | Several sources to join, history and snapshots, analysts who need SQL or notebooks, or reports that would load the replica too much |
 | 3. Full lakehouse (Iceberg, Trino, Spark on AKS) | Self-run open table formats and query engines | Multi-cloud or open-format requirements, or data volumes and teams large enough to staff it. Over-engineered for this shop |
 
 Option 1 covers most cases. Option 2 is documented here because it is the Azure-native step up and shows how the platform's network, identity and governance extend to data.
@@ -92,7 +92,7 @@ Mirroring does **not** carry PostgreSQL permissions into Fabric, so access has t
 | Row and column limits | Row-level and column-level security on the lakehouse SQL analytics endpoint; row-level security in the semantic model for report users |
 | Personal data (DSGVO) | Mirror only the tables reporting needs. Pseudonymise names, e-mail addresses and street addresses in silver; gold contains no direct identifiers |
 | Right to erasure | A deletion in PostgreSQL replicates to bronze automatically. Silver and gold are rebuilt from bronze on each run, so the deletion flows through. Delta file retention is kept short (7 days) so deleted rows do not survive in old files |
-| Catalogue and lineage | **Purview Unified Catalog** scans the Fabric tenant and the PostgreSQL server: data owners, a business glossary, sensitivity classification of personal-data columns, and lineage from PostgreSQL to report. This is the evidence for the DSGVO record of processing activities |
+| Catalog and lineage | **Purview Unified Catalog** scans the Fabric tenant and the PostgreSQL server: data owners, a business glossary, sensitivity classification of personal-data columns, and lineage from PostgreSQL to report. This is the evidence for the DSGVO record of processing activities |
 | Data quality | Purview data quality rules on the few gold tables that finance relies on (optional) |
 | Admin access | Fabric admin and capacity admin roles through PIM, like every other admin role in [Security](11-security.md) |
 
@@ -113,9 +113,9 @@ Mirroring does **not** carry PostgreSQL permissions into Fabric, so access has t
 | --- | --- | --- |
 | **Mirroring stops while the replication slot stays open.** PostgreSQL keeps all WAL for the slot, so prod storage fills up. This is the most serious risk, because it endangers the shop database | Azure Monitor alerts on PostgreSQL storage used and on replication lag; mirroring status in the Fabric monitoring hub | Restart mirroring. If it cannot recover quickly, drop the mirror so the slot is released; the shop matters more than the reports. Storage autogrow on the server buys time |
 | HA failover on PostgreSQL | Azure Resource Health event | Automatic on PostgreSQL 17 and later; on older versions re-establish mirroring (runbook) |
-| Capacity overloaded (throttling) | Fabric Capacity Metrics app; alert on sustained utilisation | Spread heavy jobs out of business hours, or scale F2 to F4 (a resize, not a rebuild) |
+| Capacity overloaded (throttling) | Fabric Capacity Metrics app; alert on sustained utilization | Spread heavy jobs out of business hours, or scale F2 to F4 (a resize, not a rebuild) |
 | Capacity paused, by accident or to save money | Reports and mirroring stop; mirrored storage starts to be billed | Resume. Pausing is only safe when nobody needs fresh data |
-| Bronze lost or corrupted | Mirroring errors, missing tables | Re-initialise the mirror: a new snapshot from PostgreSQL |
+| Bronze lost or corrupted | Mirroring errors, missing tables | Re-initialize the mirror: a new snapshot from PostgreSQL |
 | Silver or gold wrong after a bad change | Data quality rules, report owners | Revert in Git and re-run the transformations |
 
 Recovery needs no backup of the data platform itself: everything is rebuilt from PostgreSQL and Git. Recovery tier 2 in [Storage, Backup and DR](13-storage-backup-dr.md).
@@ -134,7 +134,7 @@ Recovery needs no backup of the data platform itself: everything is rebuilt from
 | Power BI Pro, 10 users (outside Azure) | about €125 | $14 per user per month, annual commitment. Below F64, every report viewer needs Pro, not only authors |
 
 - **Reservation:** a one-year reservation on the capacity costs €171 a month instead of €288. Worth it once the platform runs all year.
-- **F64 instead of Pro licences:** from F64 upwards, viewers need no paid licence. F64 costs about €5,500 a month with a reservation, so it pays off only from roughly 400 report viewers.
+- **F64 instead of Pro licenses:** from F64 upwards, viewers need no paid license. F64 costs about €5,500 a month with a reservation, so it pays off only from roughly 400 report viewers.
 - **Replaces:** the earlier Enterprise Edition row "Fabric F2 + Power BI, €270–360", which assumed a separate ADLS account and a US price.
 
 ## Essential and optional parts

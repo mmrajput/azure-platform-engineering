@@ -129,7 +129,7 @@ The same script prints the deployment list as an environment-by-stack table in t
 
 ### Guards
 
-Four independent guards enforce what can and cannot be deployed. Each works on its own, and together they are defence in depth. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 8.
+Four independent guards enforce what can and cannot be deployed. Each works on its own, and together they are defense in depth. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 8.
 
 | # | Guard | Where it lives | What it stops |
 | --- | --- | --- | --- |

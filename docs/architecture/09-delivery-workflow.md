@@ -50,7 +50,7 @@ flowchart LR
 ```
 
 1. Claude Code reads the architecture index (`docs/architecture/README.md`) and the files it lists for the phase and, through the Azure DevOps MCP server, creates epics per phase, features per component and user stories with acceptance criteria. Open design questions become ADR drafts with options, for the engineer to decide.
-2. The engineer reviews and prioritises the backlog, decides the ADRs, and moves stories into the sprint.
+2. The engineer reviews and prioritizes the backlog, decides the ADRs, and moves stories into the sprint.
 3. Claude Code picks the top story via MCP, sets it to Doing, creates a branch and implements it.
 4. With the gh CLI it opens a pull request whose description contains `Fixes AB#<id>`, which links it to the work item and moves the item to Done on merge. A bare `AB#<id>` only links.
 5. GitHub Actions runs fmt, validate, lint, security scans, tests and plan; the engineer reviews and merges.
@@ -71,7 +71,7 @@ Azure DevOps is used for work tracking only — Boards, the MCP server and the G
 | Azure Boards GitHub integration | `Fixes AB#<id>` links, item moves to Done on merge | Free |
 | Azure Pipelines, Repos, Artifacts, Test Plans | Not used | — |
 
-No Azure subscription is linked to the organisation for billing. Test Plans (per user) and GitHub Advanced Security for Azure DevOps (per committer) stay off; scanning runs in Actions with Trivy and Checkov instead.
+No Azure subscription is linked to the organization for billing. Test Plans (per user) and GitHub Advanced Security for Azure DevOps (per committer) stay off; scanning runs in Actions with Trivy and Checkov instead.
 
 The one limit that affects the MCP loop is the per-identity throughput cap of 200 TSTUs in a sliding five-minute window. Batch work item creation, cache board queries instead of re-polling, and back off on HTTP 429 rather than retrying immediately.
 

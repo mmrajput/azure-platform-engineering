@@ -6,14 +6,14 @@ Most of the platform is created from code and destroyed every evening. A handful
 
 Read this once before starting phase 1 on a fresh tenant. Later sessions never run it; the persistent layer and the state account survive every teardown.
 
-Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [Governance](04-governance-enterprise-layer.md) for the state-account policy exemption, [Security](11-security.md) for the licence plan.
+Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [Governance](04-governance-enterprise-layer.md) for the state-account policy exemption, [Security](11-security.md) for the license plan.
 
 ## What has to exist before Terragrunt can run
 
 | Thing | Why it is first | Created by |
 | --- | --- | --- |
 | Azure tenant with an Owner account | Every API call signs in as somebody | Manual (Azure Free sign-up) |
-| Two break-glass accounts with permanent Global Administrator | Nothing else may lock the tenant out — the break-glass accounts have no PIM, no Conditional Access, no MFA requirement enforced by policy | Manual, Entra admin centre |
+| Two break-glass accounts with permanent Global Administrator | Nothing else may lock the tenant out — the break-glass accounts have no PIM, no Conditional Access, no MFA requirement enforced by policy | Manual, Entra admin center |
 | Azure CLI logged in as the Owner, with the target subscription set | Terraform's `azurerm` provider reads this login | `az login`, `az account set` |
 | `ARM_SUBSCRIPTION_ID_HUB`, `ARM_SUBSCRIPTION_ID_DEV`, `ARM_SUBSCRIPTION_ID_PROD` set in the shell (and never committed) | `env.hcl` reads the matching variable; the repo is public. In this project all three point to the same subscription | Manual, `export ARM_SUBSCRIPTION_ID_HUB=…` etc., or direnv `.envrc` outside the repo |
 | `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_EXT_PAT` set in the shell | Claude Code's MCP server reads them; the repo is public | Manual, direnv `.envrc` outside the repo (see [Claude Code Setup](18-claude-code-setup.md)) |

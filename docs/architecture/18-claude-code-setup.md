@@ -87,7 +87,7 @@ paths:
 
 | Variable | Purpose | Where it is set |
 | --- | --- | --- |
-| `AZURE_DEVOPS_ORG` | Azure DevOps organisation slug the MCP server points at | Shell profile or a direnv `.envrc` outside the repo |
+| `AZURE_DEVOPS_ORG` | Azure DevOps organization slug the MCP server points at | Shell profile or a direnv `.envrc` outside the repo |
 | `AZURE_DEVOPS_EXT_PAT` | Personal access token, scoped to one project, work items read and write | Shell profile or a direnv `.envrc` outside the repo |
 
 A missing variable makes the MCP server fail to start; it does not leak into the repository. The package version in `args` is pinned on first use and bumped by an ADR, not by `latest`.
@@ -158,7 +158,7 @@ Any change to the permissions file is called out in the PR description with the 
 | `/plan-phase <n>` | Reads `docs/architecture/README.md` and the files it lists for phase \<n>, drafts ADRs for the open questions, and creates epics, features and stories via Azure DevOps MCP once the engineer has decided them |
 | `/walkthrough <n>` | Writes docs/walkthrough/phase-\<n>.md: what was built, why each decision was made, what was rejected, and three key design questions about it |
 | `/pick-ticket` | Takes the top story, sets it to Doing, creates the branch and writes a short plan |
-| `/review` | Runs the three review agents on the diff and summarises their findings |
+| `/review` | Runs the three review agents on the diff and summarizes their findings |
 | `terraform-reviewer` | Naming, tags, pinned versions, private endpoints, no public IPs; module tests meet the definition of done |
 | `k8s-reviewer` | Resource limits, PodDisruptionBudgets, NetworkPolicy, non-root containers, images from ACR by digest |
 | `security-reviewer` | Secrets, RBAC, Key Vault access, checkov findings |

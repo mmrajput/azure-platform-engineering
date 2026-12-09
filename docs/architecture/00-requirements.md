@@ -11,10 +11,10 @@ This document is the traceability yardstick: every design decision, ADR and test
 ## 1. Purpose and scope
 
 The platform is an application-agnostic Azure platform, built with production practices at sandbox scale,
-for teams shipping containerised services. It provides governed infrastructure (AKS, Key Vault, PostgreSQL,
+for teams shipping containerized services. It provides governed infrastructure (AKS, Key Vault, PostgreSQL,
 ACR, Blob), a GitOps delivery path (ArgoCD, GitHub Actions), and the security and observability a workload
 requires. Application teams own their source build; the platform provides the reusable scan, sign and
-promotion workflow as a template they adopt into their own CI. It runs any containerised application without
+promotion workflow as a template they adopt into their own CI. It runs any containerized application without
 change.
 
 **Base Edition proves** the architecture, the workflows, and the repository structure end to end, on
@@ -27,7 +27,7 @@ including availability (zone-redundant HA, DR, QA environment, one subscription 
 Redis, on-premises connectivity) when a customer requirement calls for them. Enterprise Edition components
 are built per customer; none exist in this repository.
 
-**Out of scope:** application source code and build steps; data-centre hardware; workload-specific database
+**Out of scope:** application source code and build steps; data-center hardware; workload-specific database
 schema; licensing of end-user devices.
 
 ---
@@ -36,7 +36,7 @@ schema; licensing of end-user devices.
 
 **Primary — regulated German enterprise**  
 A fictional German insurer, bank, or health provider. 2–5 million end customers; regulated under DORA/BaFin
-or KRITIS/NIS2; connected to its own on-premises data centre; 5–20 application teams on the platform.
+or KRITIS/NIS2; connected to its own on-premises data center; 5–20 application teams on the platform.
 Requires evidence-based compliance, hybrid connectivity, and a documented exit strategy.
 
 **Secondary — German commerce or travel platform**  
@@ -55,7 +55,7 @@ reference workload is Saleor e-commerce (API + workers + PostgreSQL + Redis) plu
 | --- | --- | --- |
 | Application teams | Self-service onboarding, fast deploy path, clear contract, per-team dashboards | FR-01, FR-02, FR-07, NFR-08 |
 | Platform team | Governed, testable, low-toil operations; one fact in one place | OR-01–OR-06, CON-01–CON-06 |
-| CISO / ISO | Defence in depth, supply-chain integrity, incident audit trail, no standing admin | CR-01–CR-07, FR-04 |
+| CISO / ISO | Defense in depth, supply-chain integrity, incident audit trail, no standing admin | CR-01–CR-07, FR-04 |
 | Compliance / DPO | EU data residency, DSGVO Article 30 records, data retention, breach notification | CR-01, NFR-06, NFR-07 |
 | Auditors | Evidence per control, traceability to requirement, documented gaps | CR-01–CR-07, Section 10 |
 | Operations / on-call | Runbooks, SLO burn-rate alerts, tested restores, low MTTR | FR-07, FR-08, NFR-09, OR-02 |
@@ -78,7 +78,7 @@ reference workload is Saleor e-commerce (API + workers + PostgreSQL + Redis) plu
 | FR-07 | Each team has dashboards, SLO alerts, and log/trace access for its workloads | Grafana on mgmt cluster; Prometheus + Loki + Tempo; SLO via Sloth; per-namespace isolation | Azure Managed Grafana for cross-session persistence; one view of Azure + Kubernetes | 12-observability.md, ADR 0009 | 12-observability.md, ADR 0009 | Phase 6: SLO burn-rate alert fires on injected error |
 | FR-08 | The platform protects data against accidental deletion, bad migrations, and failures, with timed restore targets | PITR 7 days dev / 35 days prod (13-storage-backup-dr.md); Blob versioning + soft delete; Azure Backup for AKS; tested in restore test session | Zone-redundant HA (RPO 0 on zone failure); geo-restore; regional DR; on-prem copy | 13-storage-backup-dr.md | 13-storage-backup-dr.md | Phase 6 restore test session; results in docs/dr/results.md |
 | FR-09 | Cost per session, workload, and environment is visible before and after every change | Infracost diff on every PR; OpenCost in cluster; `env`/`edition`/`cost-center` tags; per-env budget alerts; session cost in docs/cost/sessions.md | Reservations and savings plans for long-running environments | 14-cost-estimate.md | 14-cost-estimate.md | Phase 1: budget alert fires; phase 4: OpenCost metrics in Grafana |
-| FR-10 | The platform runs a complete e-commerce application (storefront + API + workers) as the reference workload, proving application-agnosticism | Next.js storefront for Saleor on AKS, built and signed by the platform CI; cacheable catalogue pages; live cart and checkout | Same at Enterprise Edition scale and HA settings | Engineer decision, 2026-12-08 | ADR 0012, 10-workload-contract.md, 19-delivery-plan.md | Phase 4: storefront loads catalogue, adds to cart, reaches checkout |
+| FR-10 | The platform runs a complete e-commerce application (storefront + API + workers) as the reference workload, proving application-agnosticism | Next.js storefront for Saleor on AKS, built and signed by the platform CI; cacheable catalog pages; live cart and checkout | Same at Enterprise Edition scale and HA settings | Engineer decision, 2026-12-08 | ADR 0012, 10-workload-contract.md, 19-delivery-plan.md | Phase 4: storefront loads catalog, adds to cart, reaches checkout |
 
 ---
 
@@ -89,7 +89,7 @@ reference workload is Saleor e-commerce (API + workers + PostgreSQL + Redis) plu
 | NFR-01 | Availability SLO | No SLO; availability observed per live session | 99.9% | Engineer decision, 2026-12-08 (A-01) | gap | Enterprise Edition: Sloth SLO with 30-day error budget |
 | NFR-02 | RTO per data tier | Tier 0 (state) <2 hr; Tier 1 DB <1 hr PITR; Tier 2 (platform) ~10 min (`up.sh`); Tier 3: not recovered (13-storage-backup-dr.md) | Zone failure Tier 1: ~2 min (zone-redundant HA); region failure Tier 1: 4 hr design target (13-storage-backup-dr.md, not drilled) | 13-storage-backup-dr.md | 13-storage-backup-dr.md | Phase 1 (state); phase 4 (PITR); phase 6 restore test session; docs/dr/results.md |
 | NFR-03 | RPO per data tier | Tier 1 DB: <5 min (PITR); Tier 1 media: <15 min (RA-GZRS secondary); Tier 2: 0 (Git) (13-storage-backup-dr.md) | Zone failure: RPO 0 (HA); region DB: <1 hr (geo-restore); media: ~15 min (RA-GZRS) | 13-storage-backup-dr.md | 13-storage-backup-dr.md | Phase 6 restore test session |
-| NFR-04 | Normal and peak load | 50 req/s | 500 req/s catalogue (cacheable) / 50 req/s cart+checkout (live) normal; 5–10× peak | Market context (peak factor); engineer decision, 2026-12-08 (A-03–A-05) | 01-overview.md | Phase 6 k6 load test; docs/slo/ |
+| NFR-04 | Normal and peak load | 50 req/s | 500 req/s catalog (cacheable) / 50 req/s cart+checkout (live) normal; 5–10× peak | Market context (peak factor); engineer decision, 2026-12-08 (A-03–A-05) | 01-overview.md | Phase 6 k6 load test; docs/slo/ |
 | NFR-05 | Latency | p99 <2 s page load, <500 ms API response | Same | Engineer decision, 2026-12-08 (A-06) | gap | Phase 6 k6 load test |
 | NFR-06 | Data residency | EU: West Europe (primary) + North Europe (DR); data never leaves the EU (13-storage-backup-dr.md) | Same; Germany-only variant: Germany West Central (accessible; PostgreSQL capacity restricted for Pay-As-You-Go — verify quota before committing) + Germany North (restricted region: access request required via Azure support) | 13-storage-backup-dr.md; Azure region docs | 13-storage-backup-dr.md | Azure region label on every resource |
 | NFR-07 | Data retention | Audit logs: 13 months (when requirement adopted, 13-storage-backup-dr.md); PostgreSQL dev: 7 days; prod: 35 days when setting adopted (13-storage-backup-dr.md) | Same; vaulted long-term PostgreSQL backups: 12 months | 13-storage-backup-dr.md | 13-storage-backup-dr.md, Azure Policy | Phase 2: Conftest backup rules; Azure Policy audit at prod scope |
@@ -110,21 +110,21 @@ Status verified 2026-12-08. No certification is claimed; this table answers the 
 | CR-03 | DORA (EU 2022/2554) | Applicable from 17 Jan 2025; entered into force 16 Jan 2023; KAIT, VAIT, ZAIT abrogated 16 Jan 2025; BAIT excluded for DORA-regulated firms from 17 Jan 2025; BAIT completely withdrawn 31 Dec 2026 | ICT risk management: Azure Policy + Kyverno + supply chain; incident reporting: security alert runbook; resilience testing: phase 6 load test + restore test session; third-party ICT risk: ACR by digest + Trivy; exit strategy: FR-13 | docs/runbooks/; docs/dr/results.md; docs/slo/; Defender CSPM; [22-threat-model.md](22-threat-model.md) | Base (design evidence for regulated customers); Enterprise (Sentinel, CMK, on-prem copy meet full ICT risk and exit requirements) |
 | CR-04 | BaFin supervisory expectations (BAIT/VAIT) | DORA-regulated firms (Art. 5–15 or Art. 16): BAIT excluded from 17 Jan 2025; DORA is the sole framework. Firms brought under DORA via FinmadiG (§1a para 2 Banking Act): BAIT still applies until 31 Dec 2026, then DORA mandatory from 1 Jan 2027. BAIT (Circular 10/2017) completely withdrawn 31 Dec 2026. BaFin Art. 16 simplified ICT guidance published Aug 2025. | See DORA (CR-03); BaFin-specific: private AKS API + Bastion (no public admin); Entra ID P2 + PIM (privileged access); Key Vault persistent with purge protection (key management) | BaFin supervisory guidance Jul 2024, Aug 2025; 11-security.md | Base (design evidence only; no BaFin engagement in Base Edition); Enterprise (full ICT risk framework, CMK, Sentinel) |
 | CR-05 | NIS2 / KRITIS (Germany) | NIS2UmsuCG in force 6 Dec 2025 (Directive 2022/2555; ~29,500 orgs in Germany regulated as "important" or "particularly important"); KRITIS-Dachgesetz: `verify: exact enactment date` | Registration with BSI; incident reporting: security alert workflow + runbook; risk management: Azure Policy + Kyverno + supply chain; network segmentation: hub-and-spoke + private endpoints + NSGs | BSI press release 2025-12-05; docs/runbooks/; policy/; [22-threat-model.md](22-threat-model.md) | Base (design evidence only; no BSI registration); Enterprise (formal registration, Sentinel, Azure Firewall) |
-| CR-06 | BSI C5:2020 | Azure holds C5 Type 2 attestation (combined with SOC 2 Type 2 report, latest March 2025); C5 catalogue revised 2025/26 | Azure-managed controls inherited from attestation; platform: private endpoints, Entra-only auth, AKS private API, Key Vault purge protection, diagnostic settings on all resources | Azure C5 attestation report (Service Trust Portal); 11-security.md | Base (Azure-side controls inherited; platform-layer controls designed); Enterprise (CMK, Sentinel close remaining gaps) |
+| CR-06 | BSI C5:2020 | Azure holds C5 Type 2 attestation (combined with SOC 2 Type 2 report, latest March 2025); C5 catalog revised 2025/26 | Azure-managed controls inherited from attestation; platform: private endpoints, Entra-only auth, AKS private API, Key Vault purge protection, diagnostic settings on all resources | Azure C5 attestation report (Service Trust Portal); 11-security.md | Base (Azure-side controls inherited; platform-layer controls designed); Enterprise (CMK, Sentinel close remaining gaps) |
 | CR-07 | BSI IT-Grundschutz | Edition 2023 (last published edition; BSI transitioning to digital IT-Grundschutz++ format, 921 requirements in 19 practices) | ISMS.1: ADR discipline + standing rules; OPS.1.1.3: AKS auto-upgrade + Renovate; OPS.1.1.5: diagnostic settings + Log Analytics; DER.2: PITR + Blob versioning + restore test; mapping in 11-security.md | 11-security.md BSI IT-Grundschutz mapping table; docs/adr/ | Base (informational mapping, no certification claim); Enterprise (CMK and Sentinel close additional controls) |
 
 ---
 
 ## 7. Hybrid connectivity and portability
 
-The primary customer profile requires private connectivity to its own data centre, identity continuity with
+The primary customer profile requires private connectivity to its own data center, identity continuity with
 on-premises Active Directory, and a documented exit path that works without Azure. These are requirements
 of the platform, not optional features. Seams for all three exist in Base Edition; full implementation is
 Enterprise Edition.
 
 | ID | Requirement | Base Edition target | Enterprise Edition target | Source or assumption | Met by | Verified by |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-11 | Private connectivity to on-prem data centre | GatewaySubnet + AzureFirewallSubnet reserved in every hub VNet at no cost (seam exists) | VPN Gateway (active-active, VpnGw1); DNS Private Resolver; on-prem machines resolve private endpoint FQDNs | 03-networking.md; enterprise-components.md | 03-networking.md (seams); enterprise-components.md (component) | Base: seam test `modules/network`; Enterprise: first customer build |
+| FR-11 | Private connectivity to on-prem data center | GatewaySubnet + AzureFirewallSubnet reserved in every hub VNet at no cost (seam exists) | VPN Gateway (active-active, VpnGw1); DNS Private Resolver; on-prem machines resolve private endpoint FQDNs | 03-networking.md; enterprise-components.md | 03-networking.md (seams); enterprise-components.md (component) | Base: seam test `modules/network`; Enterprise: first customer build |
 | FR-12 | On-prem identity federation with the platform's Entra ID tenant | Entra ID is the authority; no federation in Base Edition | Entra ID Connect Sync or SAML/OIDC federation; Conditional Access scoped to federated users | Market context (regulated German enterprise) | gap | Customer ADR at first onboarding |
 | FR-13 | Exit strategy: workload can restart outside Azure from an on-prem copy | Clusters rebuild from Git; IaC in GitHub; Terraform state RA-GZRS readable in secondary region (13-storage-backup-dr.md) | Nightly pg_dump + media + Git mirror + signed images to on-prem object storage; restore into on-prem PostgreSQL proven; on-prem workload started against restored data | 13-storage-backup-dr.md | 13-storage-backup-dr.md (design); enterprise-components.md (on-prem copy component) | Enterprise: on-prem restore test |
 
@@ -177,8 +177,8 @@ Requirements whose "met by" column is "gap".
 | --- | --- | --- | --- |
 | A-01 | Enterprise Edition availability SLO: 99.95% | Typical for a German regulated platform (bank, insurer, health provider) | 99.9%; end-to-end availability is the product of component SLAs; 99.9% is common for regulated customer portals |
 | A-03 | Normal load Base Edition: 50 req/s | Single-team reference workload; no traffic data | Accepted |
-| A-04 | Normal load Enterprise Edition: 500 req/s catalogue (cacheable); 50 req/s cart+checkout (live) | Typical for a German online insurer or bank portal | Accepted |
-| A-05 | Peak load Enterprise Edition: 2,500–5,000 req/s catalogue; 250–500 req/s cart+checkout | 5–10× of A-04; commerce/travel profile per market context | Accepted |
+| A-04 | Normal load Enterprise Edition: 500 req/s catalog (cacheable); 50 req/s cart+checkout (live) | Typical for a German online insurer or bank portal | Accepted |
+| A-05 | Peak load Enterprise Edition: 2,500–5,000 req/s catalog; 250–500 req/s cart+checkout | 5–10× of A-04; commerce/travel profile per market context | Accepted |
 | A-06 | p99 latency: <2 s page load, <500 ms API response | Typical e-commerce and insurance portal SLA | Accepted |
 | A-07 | MTTR Base Edition: 4 hours | One engineer; business hours only | Accepted |
 | A-08 | MTTR Enterprise Edition: 1 hour | Typical regulated platform expectation | Accepted |

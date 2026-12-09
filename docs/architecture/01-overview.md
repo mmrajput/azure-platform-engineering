@@ -133,7 +133,7 @@ Running costs are in [Cost Estimate](14-cost-estimate.md).
 
 ## Capacity and design ceiling
 
-The platform is sized to [NFR-04](00-requirements.md): **500 req/s catalogue (cacheable) / 50 req/s cart and checkout normal; 5–10× peak** (2,500–5,000 req/s catalogue; 250–500 req/s cart and checkout). Front Door Premium absorbs catalogue peak at the edge; cart and checkout land on AKS and PostgreSQL. See [Enterprise Components](enterprise-components.md) for the Front Door Premium component.
+The platform is sized to [NFR-04](00-requirements.md): **500 req/s catalog (cacheable) / 50 req/s cart and checkout normal; 5–10× peak** (2,500–5,000 req/s catalog; 250–500 req/s cart and checkout). Front Door Premium absorbs catalog peak at the edge; cart and checkout land on AKS and PostgreSQL. See [Enterprise Components](enterprise-components.md) for the Front Door Premium component.
 
 **Design ceiling:** this platform covers the NFR-04 load targets with the Enterprise Edition components in the catalog above (zone-redundant AKS, GP PostgreSQL with zone-redundant HA, Front Door Premium, Regional DR). Traffic at an order of magnitude above NFR-04 requires a multi-region active/active topology — it is not an add-on to this design.
 
@@ -151,7 +151,7 @@ Tier upgrade within General Purpose is in-place (parameter change). Moving from 
 
 ### Read-replica limitation
 
-PostgreSQL Flexible Server supports read replicas, but Saleor's Django ORM does not route reads to a replica without an application-side database router. An infra-only alternative: enable Automatic Persisted Queries (APQ) on the Saleor API (`apq_enabled = true` in Helm values) so catalogue GraphQL queries become GET requests that Front Door Premium can cache at the edge. Cart and checkout remain live and bypass the cache. See the APQ note in [Workload Contract](10-workload-contract.md).
+PostgreSQL Flexible Server supports read replicas, but Saleor's Django ORM does not route reads to a replica without an application-side database router. An infra-only alternative: enable Automatic Persisted Queries (APQ) on the Saleor API (`apq_enabled = true` in Helm values) so catalog GraphQL queries become GET requests that Front Door Premium can cache at the edge. Cart and checkout remain live and bypass the cache. See the APQ note in [Workload Contract](10-workload-contract.md).
 
 ### NAT Gateway outbound capacity
 
