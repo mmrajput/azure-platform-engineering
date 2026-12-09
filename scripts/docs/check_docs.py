@@ -268,11 +268,37 @@ TONE_PATTERNS = [
     ("cutting-edge",        re.compile(r'\bcutting-edge\b', re.IGNORECASE)),
     ("seamless",            re.compile(r'\bseamless\b', re.IGNORECASE)),
     ("robust adjective",    re.compile(r'\brobust\b', re.IGNORECASE)),
+    # British spellings → American English (decided 2026-12-08)
+    # Patterns skip fenced code, inline code, and URLs (see tone_check_file).
+    ("British: licence",    re.compile(r'\blicence\w*\b', re.IGNORECASE)),
+    ("British: centre",     re.compile(r'\bcentre[sd]?\b|\bcentring\b', re.IGNORECASE)),
+    ("British: behaviour",  re.compile(r'\bbehaviour[s]?\b', re.IGNORECASE)),
+    ("British: colour",     re.compile(r'\bcolour\w*\b', re.IGNORECASE)),
+    ("British: catalogue",  re.compile(r'\bcatalogue\w*\b', re.IGNORECASE)),
+    ("British: defence",    re.compile(r'\bdefence[s]?\b', re.IGNORECASE)),
+    ("British: favour",     re.compile(r'\bfavour\w*\b', re.IGNORECASE)),
+    # Covers organis*, prioritis*, summaris*, utilis*, optimis*, minimis*.
+    # Uses explicit suffixes to avoid false positives (optimism, optimistic).
+    ("British: -ise/-isation", re.compile(
+        r'\b(?:organis|prioritis|summaris|utilis|optimis|minimis)'
+        r'(?:e[sd]?|ing|ation[s]?|er[s]?|able|ably)\b',
+        re.IGNORECASE,
+    )),
+    # Only the British verb forms; avoids flagging analysis/analyst/analytical.
+    ("British: analyse",    re.compile(r'\banalyse[sd]?\b|\banalysing\b|\banalyser[s]?\b', re.IGNORECASE)),
+    ("British: modell",     re.compile(r'\bmodell(?:ing|ed)\b', re.IGNORECASE)),
+    ("British: labelled",   re.compile(r'\blabelled\b|\blabelling\b', re.IGNORECASE)),
+    ("British: cancelled",  re.compile(r'\bcancelled\b', re.IGNORECASE)),
 ]
 
 ABOUT_SECTION_PATTERN = re.compile(
     r'##\s+About this project.*?(?=\n##\s|\Z)', re.DOTALL
 )
+
+# Helpers used by tone_check_file to skip non-prose content.
+_FENCED_RE     = re.compile(r'^[ \t]*(`{3,}|~{3,})')
+_INLINE_CODE_RE = re.compile(r'`[^`\n]*`')
+_URL_RE        = re.compile(r'https?://\S+')
 
 
 def strip_about_section(text: str) -> str:
@@ -290,12 +316,32 @@ def tone_check_file(path: Path, is_readme: bool = False) -> list[dict]:
 
     check_text = strip_about_section(text) if is_readme else text
 
-    # Work line by line for accurate line numbers
-    # Build a map of char offset → line number
     lines = check_text.splitlines(keepends=True)
+    in_fence = False
+    fence_char = ""
+
     for lineno, line in enumerate(lines, 1):
+        # Track fenced code blocks (``` or ~~~).
+        m = _FENCED_RE.match(line)
+        if m:
+            char = m.group(1)[0]
+            if not in_fence:
+                in_fence = True
+                fence_char = char
+            elif char == fence_char:
+                in_fence = False
+                fence_char = ""
+            continue
+
+        if in_fence:
+            continue
+
+        # Strip inline code spans and URLs before pattern matching.
+        check_line = _INLINE_CODE_RE.sub("", line)
+        check_line = _URL_RE.sub("", check_line)
+
         for label, pattern in TONE_PATTERNS:
-            if pattern.search(line):
+            if pattern.search(check_line):
                 hits.append({
                     "label": label,
                     "line": lineno,
