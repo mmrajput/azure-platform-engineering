@@ -63,7 +63,7 @@ A failing policy blocks the PR before review. The engineer reviewing sees only g
 
 ### 4. Merge
 
-Branch protection enforces required reviews via `CODEOWNERS` and all green checks. Merge triggers no further action in GitHub Actions for application-only changes — the next step belongs to ArgoCD.
+Branch protection enforces required reviews via `CODEOWNERS` and all green checks — see [PR review policy](11-security.md#pr-review-policy) for the one-engineer setup. Merge triggers no further action in GitHub Actions for application-only changes — the next step belongs to ArgoCD.
 
 ArgoCD's `ApplicationSet` for the `workloads` directory discovers the new chart from the repo pattern and syncs it to the dev cluster on its next poll (default 3 minutes; or `argocd app sync` for immediate).
 

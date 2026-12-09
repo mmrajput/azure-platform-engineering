@@ -144,7 +144,7 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | Phase | Item | Implemented in |
 | --- | --- | --- |
 | 1 | **Harden the Terraform state.** Shared key access disabled (Entra ID only), blob versioning and soft delete, delete lock, data access only for the CI identities and the engineer. GitHub-hosted runners and the engineer's machine reach it over a public endpoint with Entra-only authentication; the policy exemption for that is created in the same apply as the "deny public network access" rule in phase 2 (see [`bootstrap.md`](bootstrap.md)) and recorded in an ADR drafted then | `terraform/bootstrap/` |
-| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`) — see the full credential list in the "GitHub OIDC federated credentials" table below; workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Renovate or Dependabot; no subscription IDs committed | `.github/`, repository settings |
+| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`) — see the full credential list in the "GitHub OIDC federated credentials" table below; workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Dependabot for alerts and security updates; Renovate for version updates (Terraform, Terragrunt, GitHub Actions, Helm charts in ArgoCD manifests, images.lock digests), set up in phase 1a; no subscription IDs committed | `.github/`, repository settings |
 | 1 | **Limit Claude Code** to a Reader identity with no data-plane roles, a separate Azure CLI configuration and the permission rules and hooks in [Claude Code Setup](18-claude-code-setup.md) | `_global/foundation`, `.claude/` |
 | 2 | **Identity on the license plan above:** Entra ID P2 trial, PIM with an approver identity, Conditional Access, break-glass accounts with permanent roles | `_global/governance`, Entra admin center |
 | 2 | **Defender for Cloud foundational CSPM** (free) with the Microsoft cloud security benchmark, reviewed in the weekly operations check | `_global/governance` |
@@ -160,6 +160,24 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | 6 | **More security alerts:** Key Vault access denied, policy compliance dropping, Defender high-severity findings | `_global/monitoring`, `hub/04-observability` |
 | 6 | **Security incident runbook:** contain (revoke tokens, disable the identity, isolate the namespace), investigate (Activity Log, Entra logs, Loki), recover, postmortem | `docs/runbooks/` |
 | 7 | **Guard the remediation agent against prompt injection.** Logs contain attacker-controlled text, such as request paths and user agents. The agent's proposed actions are checked by a policy outside the model (OPA) against the allow-list in [Automated Remediation](16-automated-remediation.md), and never derived from log content alone | Agent configuration |
+
+## GitHub repository settings
+
+Configured manually on 2026-12-09; will be managed as code with the Terraform GitHub provider in phase 1b.
+
+- Private vulnerability reporting: enabled
+- Dependency graph: enabled
+- Dependabot alerts and malware alerts: enabled
+- Dependabot security updates and grouped security updates: enabled
+- Secret scanning with push protection: enabled
+- CodeQL default setup with Copilot Autofix: enabled (suggestions only)
+- AI scan and agentic autofix: off
+
+Ruleset on `main`: pull request required, branch must be up to date, code scanning results required, no force push or deletion.
+
+### PR review policy
+
+Base Edition (one engineer, CON-04): every change goes through a PR with green checks and a self-review; Claude Code never merges. A required approval from a second CODEOWNER applies once the team has two engineers.
 
 ## Base Edition and Enterprise Edition security claims
 
