@@ -1,6 +1,6 @@
 # Claude Code Setup in the Repository
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned*
 
 Claude Code works inside guardrails committed to the repo: `CLAUDE.md` for rules, `.mcp.json` for tools, `.claude/settings.json` for permissions and hooks. These are guardrails against mistakes, not a security boundary — a command written another way can slip past a rule. The real boundary is the read-only identity Claude Code runs as (`sp-claude-reader`).
 

@@ -1,6 +1,6 @@
 # Observability
 
-*Owner: Platform team · Status: planned · ADRs: 0003, 0009 · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0003, 0009*
 
 Azure-native monitoring for Azure resources, the self-hosted open-source stack for Kubernetes. The design is built in two stages:
 

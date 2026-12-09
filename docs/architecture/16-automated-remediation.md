@@ -1,6 +1,6 @@
 # Automated Remediation
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned*
 
 **Enterprise Edition component:** known alerts route to runbook automation; unknown ones go to an AI agent that investigates and proposes a fix — an engineer approves anything risky. Every alert already routes to a webhook receiver, so this component plugs in without changing the core alerting (see [Observability](12-observability.md)).
 

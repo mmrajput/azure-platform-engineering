@@ -1,6 +1,6 @@
 # Security
 
-*Owner: Platform team · Status: planned · ADRs: 0002, 0003, 0005, 0006, 0007 · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0002, 0003, 0005, 0006, 0007*
 
 Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain); detection gaps, licence requirements and accepted risks are recorded here.
 

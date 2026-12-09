@@ -1,6 +1,6 @@
 # Infrastructure as Code: Terraform with Terragrunt
 
-*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0003](../adr/0003-persistent-key-vault.md)*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0003](../adr/0003-persistent-key-vault.md)*
 
 Terraform describes the resources; Terragrunt wires the stacks together. Modules stay plain Terraform with no Terragrunt inside them. Governance (management groups, Azure Policy, PIM) is Terraform too — one toolchain, one set of tests.
 

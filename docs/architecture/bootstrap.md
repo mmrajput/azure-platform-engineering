@@ -1,6 +1,6 @@
 # Bootstrap: first-time manual order
 
-*Owner: Platform team · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md)*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md)*
 
 Most of the platform is created from code and destroyed every evening. A handful of objects cannot be, because the tools that build the rest need them first. This file is the one place that records that order.
 

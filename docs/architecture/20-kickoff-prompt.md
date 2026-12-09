@@ -1,6 +1,6 @@
 # Claude Code Kickoff Prompt
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0010*
 
 Copy this folder to `docs/architecture/` in an empty GitHub repository, then paste the prompt below into Claude Code to build the Base Edition components of the Azure architecture phase by phase.
 

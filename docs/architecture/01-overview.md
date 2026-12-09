@@ -1,6 +1,6 @@
 # Azure Reference Architecture
 
-*Owner: Platform team · Status: planned · ADRs: 0001 · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0001 · Requirements: NFR-04*
 
 The cloud-agnostic design mapped to Azure, following the landing zone pattern: one subscription per environment in an enterprise, spoke VNets peered to a hub VNet, all PaaS services behind private endpoints. This project runs every environment in a single subscription; see [Subscription Model](02-subscription-model.md).
 

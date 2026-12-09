@@ -1,6 +1,6 @@
 # Roadmap: SRE Practice and Enterprise Edition Extensions
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned*
 
 The SRE practice (rows 1–2) is **Base Edition**, built in phase 6. All other items are **Enterprise Edition components**: built per customer requirement, preceded by an ADR. See [Enterprise Components](enterprise-components.md) for the per-component playbook.
 
