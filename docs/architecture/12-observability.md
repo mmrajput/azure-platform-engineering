@@ -30,7 +30,7 @@ The stores, collectors and alert rules are identical in both stages; the migrati
 
 **What survives teardown for the self-hosted stores.** Prometheus, Loki and Tempo run inside the management cluster, which is destroyed every evening. The split is explicit so a stale query does not silently return partial data in the next session:
 
-| Store | What is in Blob (persists) | What is lost on teardown | Behaviour on first query of a new session |
+| Store | What is in Blob (persists) | What is lost on teardown | Behavior on first query of a new session |
 | --- | --- | --- | --- |
 | Prometheus (kube-prometheus-stack) | Nothing — Prometheus is not configured for remote-write in Base Edition | Metrics older than the current session | Fresh series only |
 | Loki | Chunks and the boltdb-shipper index are both uploaded to `st-obs-<region>/loki/` (schema v13); per-ingester WAL is lost | WAL entries not yet flushed at destroy; compactor state | Historical logs query correctly after the ingester finishes its first periodic index-shipper sync (~15 min) |

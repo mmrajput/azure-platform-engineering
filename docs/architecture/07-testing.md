@@ -300,7 +300,7 @@ When a module version is tagged, CI runs `tests-integration/` with `command = ap
 
 - A separate OIDC identity is used, with Contributor on `rg-ci-test` only.
 - The run is limited to the region and SKUs of the Base Edition settings, to keep cost down.
-- A scheduled cleanup deletes anything in `rg-ci-test` older than two hours, in case a run was cancelled before its own destroy.
+- A scheduled cleanup deletes anything in `rg-ci-test` older than two hours, in case a run was canceled before its own destroy.
 - A module version is tagged only when its integration tests pass.
 
 ## Smoke tests after apply

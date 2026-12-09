@@ -113,7 +113,7 @@ vnet-hub ──── vnet-dev
 | Allow gateway transit | Yes | — |
 | Use remote gateways | — | Yes when VPN Gateway (Enterprise Edition component) is provisioned |
 
-**Use remote gateways** is set on the spoke side so VPN traffic from an on-premises data centre reaches spokes through the hub gateway without a gateway in every spoke. This setting requires the hub peering to have `Allow gateway transit = true` before the spoke peering is created; Terragrunt dependency order enforces this.
+**Use remote gateways** is set on the spoke side so VPN traffic from an on-premises data center reaches spokes through the hub gateway without a gateway in every spoke. This setting requires the hub peering to have `Allow gateway transit = true` before the spoke peering is created; Terragrunt dependency order enforces this.
 
 ---
 
@@ -260,7 +260,7 @@ Environment-specific values come from `env.hcl.settings`; topology values (which
 | --- | --- | --- |
 | **Pod IP model** | Azure CNI Overlay (pods use overlay CIDR, nodes use VNet IPs) | Azure CNI without overlay: requires a large pod subnet that exhausts VNet space for large clusters; Kubenet: not supported with Cilium |
 | **Outbound egress (Base Edition)** | NAT Gateway per VNet (fixed IP, no SNAT exhaustion) | Load-balancer outbound rules: SNAT port exhaustion risk; a shared NAT across VNets: not possible, NAT only serves subnets in its own VNet |
-| **Outbound egress (Enterprise Edition component)** | Azure Firewall with forced tunnelling | Third-party NVA: licence cost and patching; Firewall Basic: lower throughput, no IDPS |
+| **Outbound egress (Enterprise Edition component)** | Azure Firewall with forced tunnelling | Third-party NVA: license cost and patching; Firewall Basic: lower throughput, no IDPS |
 | **Inbound layer-7** | Application Gateway for Containers (Gateway API) | NGINX in-cluster: you run and patch it; Application Gateway v2 with AGIC: older API model, slower HTTPRoute updates |
 | **Private DNS zone ownership** | Hub owns all zones, linked to all VNets | Zones per spoke: splits resolution; each spoke has its own records for the same service, causing drift and inconsistency |
 | **AKS private API DNS** | **Hub-owned zone (BYO):** `hub/01-network` creates `privatelink.<region>.azmk8s.io`, links it to every VNet, and each cluster passes the zone's ID in `private_dns_zone_id`; the cluster's identity holds Private DNS Zone Contributor before creation | AKS-managed zone (zone created by the cluster, linked only to its own VNet): simplest but ArgoCD and the hub runner cannot resolve spoke API names across peered VNets without an extra link added after the fact — exactly the dependency the hub-owned zone avoids |

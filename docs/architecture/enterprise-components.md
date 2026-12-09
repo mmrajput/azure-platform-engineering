@@ -366,16 +366,16 @@ locals {
 
 ## Search Engine (dev / prod)
 
-**Requirement trigger:** full-text catalogue search response times or relevance quality have degraded under load, or PostgreSQL FTS becomes a bottleneck at [NFR-04](00-requirements.md) load targets or beyond.
+**Requirement trigger:** full-text catalog search response times or relevance quality have degraded under load, or PostgreSQL FTS becomes a bottleneck at [NFR-04](00-requirements.md) load targets or beyond.
 
-At Base Edition load levels PostgreSQL full-text search is adequate. At NFR-04 sustained catalogue load (500 req/s), FTS on a GP D4ds server becomes the dominant CPU consumer for search queries; at NFR-04 peak (2,500–5,000 req/s catalogue) it is a hard ceiling.
+At Base Edition load levels PostgreSQL full-text search is adequate. At NFR-04 sustained catalog load (500 req/s), FTS on a GP D4ds server becomes the dominant CPU consumer for search queries; at NFR-04 peak (2,500–5,000 req/s catalog) it is a hard ceiling.
 
 **Options:**
 
 | Option | Pros | Cons |
 | --- | --- | --- |
 | **Meilisearch on AKS** (recommended) | Open-source, fast relevance, runs in-cluster with no extra Azure service | Requires Saleor plugin (`meilisearch` extra), AKS PVC for index storage, operational toil for upgrades |
-| Azure AI Search | Managed, HA, integrates with Azure Monitor | Highest cost; overkill at NFR-04 for catalogue search alone |
+| Azure AI Search | Managed, HA, integrates with Azure Monitor | Highest cost; overkill at NFR-04 for catalog search alone |
 | OpenSearch on AKS | Mature, Saleor has an OpenSearch plugin | Higher memory footprint than Meilisearch; more complex ops |
 
 **Tree location:**
@@ -564,7 +564,7 @@ terraform/
 
 ## Air-gapped Delivery
 
-**Requirement trigger:** a customer's site has no internet access (regulated, defence, or factory floor), and all container images and Helm charts must be delivered from an offline bundle.
+**Requirement trigger:** a customer's site has no internet access (regulated, defense, or factory floor), and all container images and Helm charts must be delivered from an offline bundle.
 
 **Plug-in effects:**
 
@@ -706,6 +706,6 @@ Every architectural choice that is fixed at resource creation time, or whose cha
 
 | Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| Entra licence tier | Entra Free with security defaults (fallback path per [11-security.md](11-security.md)) | Entra P2 with PIM, Conditional Access | migration (tenant-level change; affects every subscription) | ✅ (fallback documented) | settled (reasoning): upgrading Entra from Free to P2 is a tenant-level licence assignment with no data migration or resource rebuild. | |
+| Entra license tier | Entra Free with security defaults (fallback path per [11-security.md](11-security.md)) | Entra P2 with PIM, Conditional Access | migration (tenant-level change; affects every subscription) | ✅ (fallback documented) | settled (reasoning): upgrading Entra from Free to P2 is a tenant-level license assignment with no data migration or resource rebuild. | |
 | ACR tier and geo-replication | Premium tier; `georeplications = []` (empty list, no replicas); `ghcr.io` as persistent upstream (ADR 0006) | Premium, persistent, geo-replicated — `georeplications = [{ location = "northeurope", zone_redundancy_enabled = true }]` | in place (replication add; each replica is an independent resource) | ✅ — module must expose `georeplications = []` as a variable with an empty-list default; a non-empty value adds replicas without recreating the registry. **Seam test:** `terraform/modules/acr/tests/seam_georeplications.tftest.hcl` — plan with one replica in `northeurope`; asserts the replication resource is planned and the registry is not recreated. Written in phase 3. | verified: 2026-12-07 — geo-replication can be added to an existing Premium registry at any time. | https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus |
 | Key Vault placement | `_global/foundation` persistent, one per env, 90-day soft delete + purge protection (per ADR 0003) | Same, per environment subscription | in place (per-sub replication at bootstrap) | ✅ | verified: 2026-12-07 — soft delete and purge protection can be enabled on existing Key Vaults; per-subscription Key Vaults are created by the bootstrap stack. | |

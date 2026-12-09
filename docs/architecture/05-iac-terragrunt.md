@@ -238,7 +238,7 @@ Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-ne
 
 Modules start as local paths so they can change quickly while a phase is built. Once a module is reviewed and frozen, it is tagged (`modules/network/v1.0.0`) and stacks switch to a Git source pinned to that tag. Prod moves to a new module version only after dev has run it, which is the same promotion rule as application images. Tags and the platform changelog are created by release-please from conventional commits.
 
-**Provider pin.** Every module declares `required_providers` with `azurerm` pinned to one concrete minor (`version = "~> 4.20"`, chosen at phase 1a and shared by every module through a tiny `versions.tf` template). A provider bump is a PR of its own: edit the pin, re-run every module's `terraform test`, and only then tag the module versions that moved. The pin covers azuread, kubernetes and helm the same way. Unpinned providers would let `terraform init` resolve a different minor between dev and prod and silently change cluster behaviour.
+**Provider pin.** Every module declares `required_providers` with `azurerm` pinned to one concrete minor (`version = "~> 4.20"`, chosen at phase 1a and shared by every module through a tiny `versions.tf` template). A provider bump is a PR of its own: edit the pin, re-run every module's `terraform test`, and only then tag the module versions that moved. The pin covers azuread, kubernetes and helm the same way. Unpinned providers would let `terraform init` resolve a different minor between dev and prod and silently change cluster behavior.
 
 ## Version context and caveats
 
