@@ -54,6 +54,7 @@ The platform is created from code at the start of each working session and destr
 | File | What it covers | Read when |
 | --- | --- | --- |
 | [11-security.md](11-security.md) | Entra ID, security layers in Azure and Kubernetes, three attack paths, posture, gaps closed per phase, accepted risks | Identity, access, PIM, network policy, admission policy, secrets, supply chain, GitHub hardening, any security review |
+| [22-threat-model.md](22-threat-model.md) | STRIDE threat register across 15 trust boundaries; data flow diagrams; gaps; creation-time findings | Any security review, compliance audit (CR-02/CR-03/CR-05), adding a trust boundary, changing network segmentation or identity flows |
 | [12-observability.md](12-observability.md) | Azure Monitor for Azure resources, self-hosted stack for Kubernetes; Grafana on mgmt cluster, Azure Managed Grafana target; alerting split, migration path | Anything about monitoring, logging, alerting, diagnostic settings, dashboards, the `04-observability` and `_global/monitoring` stacks |
 | [13-storage-backup-dr.md](13-storage-backup-dr.md) | Region choice, data inventory and tiers, recovery targets, protection per data store, DR with hub-dr and prod-dr, on-premises copy, restore tests | Any data store, backup setting, storage account, region choice, DR drill or runbook |
 | [14-cost-estimate.md](14-cost-estimate.md) | Cost per hour and per session, 24/7 Base Edition breakdown, build scenarios, FinOps practice, per-Enterprise-Edition-component add-on costs | Choosing a SKU or tier, any change expected to move cost by more than ~20% |
@@ -88,6 +89,7 @@ Always read this index first. Files marked **core** are needed for the phase's m
 | 6. SRE and operations (v0.6) | 17, 14, 12, 11, 13 | 04 for should-have components (Defender, DR, cost governance); 07 for the load test |
 | Enterprise Edition (not built) | 01 for the component catalog; 17, 16, 12, 15 for the extensions; enterprise-components.md for each component's playbook | Read only to answer a design question or draft an ADR that adds an Enterprise Edition component |
 | Any phase, any design decision or ADR | 00 | — |
+| Any security review, trust-boundary change, compliance audit | 11, 22 | — |
 | Any phase, at release | 19 | 14 for the cost page |
 
 ## For Claude Code

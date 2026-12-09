@@ -4,7 +4,7 @@
 
 Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain); detection gaps, licence requirements and accepted risks are recorded here.
 
-Related files: [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
+Related files: [Threat Model](22-threat-model.md) for the STRIDE register, trust-boundary map and accepted-risk rationale; [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
 
 ## Licences and subscriptions
 
@@ -181,7 +181,8 @@ The docs say **"interface validated by seam tests in Base Edition; integration b
 | Control not built | Why accepted | What a regulated customer would get |
 | --- | --- | --- |
 | Customer-managed keys (PostgreSQL, Storage, disks) and the KMS plugin for etcd | Platform-managed keys suffice in Base Edition | Keys in Key Vault, rotated, with access logged (BaFin, health data) |
-| Encryption at host for AKS nodes | Same | Enabled on every node pool |
+| Encryption at host for AKS nodes | Same; proposed resolution: [ADR 0015](../adr/0015-aks-encryption-at-host.md) (enable from day one — decision pending) | Enabled on every node pool |
+| Telemetry flowing between management and spoke clusters (TB-11) may carry personal data in log payloads, traces or metrics labels | Log content is not filtered at the cluster boundary; filtering would be costly and require workload changes; Base Edition holds no production customer data (CON-06) | DSGVO-compliant log pipeline with PII scrubbing at the spoke before export |
 | mTLS between services | Default-deny network policy and private networking cover Base Edition | Cilium mutual authentication or a service mesh |
 | L7 and FQDN NetworkPolicies, Hubble flow observability | Managed Azure CNI powered by Cilium does not expose any of them, and Microsoft-managed Cilium is the chosen CNI in both Base Edition and Enterprise Edition so the gap is permanent | L3/L4 NetworkPolicy from managed Cilium stays; FQDN egress is enforced by Azure Firewall application rules when that Enterprise Edition component is added; L7 controls sit at Application Gateway for Containers and Kyverno at admission; Hubble-style flow observability is accepted as not available (Azure Firewall logs and VNet flow logs provide the Azure-side equivalent) |
 | Microsoft Sentinel | Real SIEM cost; Defender plus targeted alerts is proportionate in Base Edition | Sentinel with Entra, Activity Log, Defender and firewall connectors. **Regulated customers:** Sentinel is a floor for BaFin-regulated firms (Art. 25a KWG / DORA Art. 11 ICT risk), KRITIS/NIS2 operators, and healthcare under DiGA/KHZG. Add it via the [Sentinel Enterprise Edition component](enterprise-components.md#microsoft-sentinel-hub) when any of these regimes apply. |
