@@ -9,6 +9,7 @@
 - The platform is application-agnostic. Never assume the workload's language, framework or database. Saleor is the reference workload only; application-specific configuration belongs in Helm values, never in a Terraform module.
 - Write simple, readable code a junior engineer can follow. Prefer the obvious construction over the clever one. Comment why a choice was made, not what the line does.
 - The design lives in `docs/architecture/`. Read `docs/architecture/README.md` first, then only the files it lists for the current phase or task. Never read the whole folder.
+- Docs use American English (matches Microsoft, Kubernetes and tool documentation); product names, code and quotes stay as written. `check_docs.py tone` enforces it.
 - Requirements are the yardstick: trace every design decision, ADR and fix to a requirement ID in [`docs/architecture/00-requirements.md`](docs/architecture/00-requirements.md).
 - You decide implementation details and note them in the PR. Architecture decisions are drafted as ADRs in `docs/adr/` with options and a recommendation, and decided by the engineer before implementation.
 - Modules in `terraform/modules` are plain Terraform. Wiring between stacks lives only in `terraform/live` as Terragrunt dependency blocks; never use `terraform_remote_state`.
