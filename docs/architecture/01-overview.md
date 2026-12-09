@@ -130,3 +130,29 @@ This table is the single list of what is in scope. Other files refer to it rathe
 **Kept from the cloud-agnostic design:** ArgoCD for GitOps and cert-manager for certificates. Keycloak and Vault are replaced by Entra ID and Key Vault on Azure.
 
 Running costs are in [Cost Estimate](14-cost-estimate.md).
+
+## Capacity and design ceiling
+
+The platform is sized to [NFR-04](00-requirements.md): **500 req/s catalogue (cacheable) / 50 req/s cart and checkout normal; 5–10× peak** (2,500–5,000 req/s catalogue; 250–500 req/s cart and checkout). Front Door Premium absorbs catalogue peak at the edge; cart and checkout land on AKS and PostgreSQL. See [Enterprise Components](enterprise-components.md) for the Front Door Premium component.
+
+**Design ceiling:** this platform covers the NFR-04 load targets with the Enterprise Edition components in the catalog above (zone-redundant AKS, GP PostgreSQL with zone-redundant HA, Front Door Premium, Regional DR). Traffic at an order of magnitude above NFR-04 requires a multi-region active/active topology — it is not an add-on to this design.
+
+### PostgreSQL SKU progression
+
+The prod `env.hcl` in ADR 0001 defaults to `GP_Standard_D2ds_v5` (Base Edition prod). NFR-04 sustained cart and checkout load (~50 req/s normal, 250–500 req/s peak) requires more connections:
+
+| SKU | vCores | Approx. max_connections | When |
+| --- | --- | --- | --- |
+| GP_Standard_D2ds_v5 | 2 | ~100 | Base Edition prod |
+| GP_Standard_D4ds_v5 | 4 | ~250 | NFR-04 normal |
+| GP_Standard_D8ds_v5 + PgBouncer | 8 | 550 direct + pool | NFR-04 peak |
+
+Tier upgrade within General Purpose is in-place (parameter change). Moving from Burstable to General Purpose requires a PITR restore to a new server (creation-time-fixed; see the creation-time register in [Enterprise Components](enterprise-components.md)).
+
+### Read-replica limitation
+
+PostgreSQL Flexible Server supports read replicas, but Saleor's Django ORM does not route reads to a replica without an application-side database router. An infra-only alternative: enable Automatic Persisted Queries (APQ) on the Saleor API (`apq_enabled = true` in Helm values) so catalogue GraphQL queries become GET requests that Front Door Premium can cache at the edge. Cart and checkout remain live and bypass the cache. See the APQ note in [Workload Contract](10-workload-contract.md).
+
+### NAT Gateway outbound capacity
+
+Each NAT Gateway public IP supports approximately 64,000 concurrent SNAT tuples. At NFR-04 peak with Celery workers making outbound API calls, the prod spoke NAT Gateway should carry 3–4 public IPs (~192–256k concurrent tuples). This is an `env.hcl.settings.network.nat_gateway_pip_count` value. Base Edition carries 1 PIP (sufficient for Base Edition load).
