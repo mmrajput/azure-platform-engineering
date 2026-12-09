@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Applies to:** `terraform/modules/aks`, `terraform/bootstrap/` (feature registration), [`11-security.md`](../architecture/11-security.md) (accepted-risk update), [`enterprise-components.md`](../architecture/enterprise-components.md) (creation-time register)
-- **Requirements:** CR-02 (ISO 27001 A.8.24), CR-03 (DORA Art. 9 ICT risk), CR-04 (BaFin memory protection)
+- **Requirements:** CR-02 (ISO 27001 A.8.24), CR-03 (DORA Art. 9 ICT risk)
 
 ## Context
 
@@ -23,7 +23,7 @@ Set `enableEncryptionAtHost = true` on every node pool in the `aks` module. Add 
 **Advantages:**
 - Satisfies regulated customer requirements without a cluster rebuild.
 - Keeps the blueprint claim literal: Base Edition builds into an Enterprise Edition deployment for a regulated customer without cluster recreation.
-- No additional cost for the feature itself (verify: confirm against current Azure pricing before accepting).
+- No additional cost with platform-managed keys (Microsoft Q&A answer, not the pricing page). Note: v5 VMs already encrypt temp and ephemeral OS disks; encryption at host additionally covers disk caches and the encrypted flow from host to storage. VM size support: verify that `Standard_D2as_v5` and `Standard_D4as_v5` are on the supported list before the phase 3 apply.
 
 **Disadvantages:**
 - Subscription feature registration must be added to `terraform/bootstrap/` and `bootstrap.md`.
@@ -46,4 +46,4 @@ Option 1 — enable from day one, before the phase 3 cluster creation. The boots
 - `terraform/bootstrap/` adds subscription feature registration for `Microsoft.Compute/EncryptionAtHost`; `bootstrap.md` documents the step and its 15–30 minute wait.
 - The accepted-risk row for "Encryption at host for AKS nodes" in `11-security.md` is updated: status changes from accepted risk to mitigated, referencing this ADR.
 - The creation-time register row in `enterprise-components.md` is updated with ✅ once the module change is applied.
-- **Budget:** verify — encryption at host is expected to carry no additional hourly charge; confirm against Azure pricing before the phase 3 build.
+- **Budget:** no additional cost with platform-managed keys (Microsoft Q&A answer, not the pricing page); encryption at host adds no extra charge in this configuration. Note: v5 VMs already encrypt temp and ephemeral OS disks; encryption at host extends coverage to disk caches and the encrypted host-to-storage flow. VM size support: verify that `Standard_D2as_v5` and `Standard_D4as_v5` are on the supported list before the phase 3 apply.
