@@ -616,6 +616,8 @@ All environments share one subscription and one state account (`sttfstateplatfor
 
 When a component requires a separate subscription (QA, DR region, data spoke):
 
+0. **Request vCPU quota in the new subscription** before running any Terraform. Each new subscription starts with low default quota. File a quota increase request via the Azure portal (Subscriptions → Usage + Quotas) for at least `Standard_D*s_v5` (AKS system and user nodes) and `Standard_B*ms` (burstable nodes if still used). Quota increases typically approve within minutes for small requests and up to a business day for larger ones. Do not proceed to step 1 until the quota is confirmed. Add the quota confirmation (ticket number, date) as a comment in the environment's `env.hcl`.
+
 1. Run `terraform/bootstrap/<env>/` (plain Terraform, local state) in the new subscription. This creates the state account or adds a new container to the existing account.
 2. Add the per-environment container (`tfstate-qa`, `tfstate-hub-dr`, `tfstate-data`) with its ACL scoped to the new pipeline identity.
 3. Add `ARM_SUBSCRIPTION_ID_<ENV>` and `ARM_STATE_ACCOUNT_<ENV>` to the GitHub Actions environment secrets for the new environment.
