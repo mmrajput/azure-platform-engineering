@@ -1,22 +1,6 @@
-# Azure Reference Architecture
+# Azure Platform Engineering
 
-An Azure platform on AKS, built with production practices (IaC, GitOps, policy-as-code and supply-chain security) at sandbox scale, by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerized application.
-
-**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Delivery Plan](19-delivery-plan.md).
-
-To understand the project, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how Base Edition costs are managed and what each Enterprise Edition component adds.
-
-## Status
-
-| Part | Status |
-| --- | --- |
-| Hub and spoke network, private AKS with Cilium, ArgoCD GitOps, PostgreSQL, Blob, Key Vault, ACR, ingress through Application Gateway for Containers, signed images | Base Edition: planned (phases 3–4) |
-| Management groups, Azure Policy, PIM, OIDC from GitHub, budgets, security alerts | Base Edition: planned (phases 1–2), in the persistent layer |
-| Observability: Azure Monitor for Azure resources; Prometheus, Loki, Tempo and Grafana for Kubernetes; SLOs, load test, tested restores | Base Edition: planned (phases 3–6) |
-| Azure Firewall, VPN Gateway, DNS Private Resolver, Front Door Premium with WAF, three availability zones, zone-redundant PostgreSQL, Azure Managed Redis, a QA environment, one subscription per environment | Enterprise Edition component: documented, built per customer requirement |
-| Regional DR, on-premises backup copy, Azure Managed Grafana, Sentinel, remediation agent, Arc, GPU pool, data platform | Enterprise Edition component: documented, built per customer requirement |
-
-The platform is created from code at the start of each working session and destroyed at the end. Base Edition costs about €1.27 per hour (€1.62 with Bastion and Defender on), roughly €13 per 10-hour session. Left running 24/7 it would cost about €930–1,180 a month; built and shown on demand, the whole project is estimated at €240–475 against a €500 limit (prices from the Azure Pricing Calculator, 26 November 2026; details in the [Cost Estimate](14-cost-estimate.md)). Only a small persistent layer stays: the Terraform state, resource groups, identities, policy, budgets and one capped Log Analytics workspace.
+For project status and an introduction, see the [repository README](../../README.md).
 
 ## Files
 
@@ -92,14 +76,3 @@ Always read this index first. Files marked **core** are needed for the phase's m
 | Any security review, trust-boundary change, compliance audit | 11, 22 | — |
 | Any phase, at release | 19 | 14 for the cost page |
 
-## For Claude Code
-
-Read this index first, then only the files listed for the current phase or task in the tables above. Do not read the whole folder. If a task touches a topic not listed for its phase, look it up in the file table and read that one file. This folder lives at `docs/architecture/` in the repository.
-
-### Keeping this folder useful
-
-- One topic per file. A new topic gets a new numbered file and a row in both tables above, in the same PR.
-- Keep each file under about 300 lines. When a file grows past that, split it, as was done for 05 and 06.
-- Link between files with relative links, e.g. `[Testing](07-testing.md)`, never by copying content. One fact lives in one place.
-- Decisions made during the build go into `docs/adr/`, not into these files. Update a file here only when the design itself changes, and only after the engineer has decided the change.
-- Do not import these files into `CLAUDE.md` with `@`: imported files load into every session, which is the cost this split avoids.

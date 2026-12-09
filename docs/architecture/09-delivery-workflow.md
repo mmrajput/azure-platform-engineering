@@ -56,7 +56,7 @@ flowchart LR
 5. GitHub Actions runs fmt, validate, lint, security scans, tests and plan; the engineer reviews and merges.
 6. Terraform is applied from merged `main`: the `_global` stacks by the engineer locally, everything else through the `up` and `apply` workflows (see [Deployment Control](06-deployment-control.md)). ArgoCD deploys from `main`.
 
-**Guardrails:** Claude Code never merges, applies or decides architecture; branch protection requires review and green CI; the Azure DevOps MCP token is scoped to one project and the GitHub token to one repository; Claude Code's Azure access is a Reader identity (see [Claude Code Setup](18-claude-code-setup.md)). The repository itself is hardened as in [Security](11-security.md): OIDC credentials scoped to one environment, least-privilege workflow permissions, actions pinned to a commit SHA, CODEOWNERS, and secret scanning with push protection.
+**Guardrails:** Claude Code never merges, applies or decides architecture; branch protection requires review and green CI (see [PR review policy](11-security.md#pr-review-policy)); the Azure DevOps MCP token is scoped to one project and the GitHub token to one repository; Claude Code's Azure access is a Reader identity (see [Claude Code Setup](18-claude-code-setup.md)). The repository itself is hardened as in [Security](11-security.md): OIDC credentials scoped to one environment, least-privilege workflow permissions, actions pinned to a commit SHA, CODEOWNERS, and secret scanning with push protection.
 
 **Model spend:** capped with the spend limit on the Claude account and tracked per ticket with `/cost`. No separate AI gateway is needed for one engineer.
 
