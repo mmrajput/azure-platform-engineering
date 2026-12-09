@@ -2,29 +2,29 @@
 
 *Owner: Mahmood Rajput · Status: planned · ADRs: [0002](../adr/0002-prod-approval-gate.md), [0003](../adr/0003-persistent-key-vault.md), [0005](../adr/0005-secrets-delivery-csi-not-eso.md), [0006](../adr/0006-acr-session-scoped-ghcr-upstream.md), [0007](../adr/0007-saleor-postgresql-password-auth.md) · Requirements: CR-01, CR-04, CR-06, CR-07, OR-04*
 
-Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain); detection gaps, licence requirements and accepted risks are recorded here.
+Defense in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain); detection gaps, license requirements and accepted risks are recorded here.
 
 Related files: [Threat Model](22-threat-model.md) for the STRIDE register, trust-boundary map and accepted-risk rationale; [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
 
-## Licences and subscriptions
+## Licenses and subscriptions
 
 Two separate purchases, billed separately:
 
 | What | Pays for | Bought in |
 | --- | --- | --- |
 | Azure subscription (Free account, then Pay-As-You-Go) | Azure resources | Azure portal; billed by usage |
-| Microsoft Entra ID P2 licence | PIM, Conditional Access, risk-based policies, Entra sign-in logs in Log Analytics | Microsoft 365 admin center or Entra admin center → Billing → Licenses; billed per user |
+| Microsoft Entra ID P2 license | PIM, Conditional Access, risk-based policies, Entra sign-in logs in Log Analytics | Microsoft 365 admin center or Entra admin center → Billing → Licenses; billed per user |
 
 Pay-As-You-Go does not include Entra ID P2.
 
-| Licence | US list price per user per month | Unlocks |
+| License | US list price per user per month | Unlocks |
 | --- | --- | --- |
 | Entra ID Free | $0 | Security defaults (MFA for everyone), RBAC |
 | Entra ID P1 | $6 | Conditional Access, sign-in and audit logs exported to Log Analytics |
 | Entra ID P2 | $9 | Everything in P1, plus PIM and risk-based Conditional Access |
 | Entra ID Governance | $7, requires P1 | PIM and access reviews; $13 with P1, so more than P2 here |
 
-Prices are list prices for an annual commitment, checked November 2026; check the euro price and monthly-commitment options when buying. Licences are per account, not per person. Break-glass accounts are excluded from Conditional Access and hold permanent roles, so they normally need no licence.
+Prices are list prices for an annual commitment, checked November 2026; check the euro price and monthly-commitment options when buying. Licenses are per account, not per person. Break-glass accounts are excluded from Conditional Access and hold permanent roles, so they normally need no license.
 
 ### Plan for this project
 
@@ -34,7 +34,7 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 4. **Before the trial ends,** decide: buy P2 for the admin and approver accounts (about $18 a month), or fall back to the free tier. The fallback is already proven (step 2). To fall back safely:
    - the two break-glass accounts keep their permanent assignments; nothing to change
    - PIM-eligible assignments are removed; the permanent resource-group-scoped assignments from phase 1 continue to work
-   - Conditional Access policies are switched off by hand (they are not disabled automatically when the licence expires), then security defaults are switched on again
+   - Conditional Access policies are switched off by hand (they are not disabled automatically when the license expires), then security defaults are switched on again
    - an ADR records that PIM and Conditional Access are the enterprise design, demonstrated during the trial
 5. **Before phase 3:** upgrade the Azure account to Pay-As-You-Go. The Free account allows no quota increases, and its vCPU quota is too low for several clusters. Upgrading keeps every resource.
 
@@ -112,11 +112,11 @@ Every CI job authenticates to Azure with a GitHub Actions OIDC token exchanged f
 ### Limits and non-concerns
 
 - **Microsoft caps federated credentials per identity at 20.** The design uses at most three credentials per CI identity (`plan`, `apply`, `destroy`), well under the limit. Adding QA and data environments as Enterprise Edition components would raise `mi-ci-dev` and `mi-ci-prod` to five subjects at the extreme, still under 20.
-- **GitHub private-repo environment soft-limit (~5 environments) does not apply.** This repository is public, so GitHub allows unlimited environments and no GitHub Pro licence is needed.
+- **GitHub private-repo environment soft-limit (~5 environments) does not apply.** This repository is public, so GitHub allows unlimited environments and no GitHub Pro license is needed.
 - **Every subject matches a workflow that declares `environment:` with the same name.** A workflow missing the `environment:` block fails the token exchange with a 400 `AADSTS700016` from the exact subject mismatch; the CI templates in `.github/workflows/` carry a `concurrency:` group named after the environment so a forgotten block fails obviously.
 - **`sp-claude-reader` is never at subscription scope.** Both the Reader and Cost Management Reader role assignments are at individual resource-group scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription.
 
-## Secrets catalogue
+## Secrets catalog
 
 Every secret the platform depends on is inventoried in `scripts/bootstrap/secrets.yaml` (created in phase 1b); that file is the source of truth, reviewable in PRs, greppable for new workloads. The design is in [ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md).
 
@@ -134,7 +134,7 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | Identity | Strong, while licensed | PIM and Conditional Access need Entra ID P2; the fallback plan above keeps it safe without them |
 | Governance | Strong | Policy at every management group level, scope variable for the single subscription, built once in the persistent layer |
 | Network | Partial in Base Edition; strengthened when Enterprise Edition components are added | Base Edition uses NAT Gateways, so outbound traffic is not filtered, and has no WAF in front of the gateway. Azure Firewall and Front Door Premium are Enterprise Edition components that change this. |
-| Data | Strong | Hardened state, passwordless databases where possible. Customer-managed keys and encryption at host are accepted risks in Base Edition (see below) |
+| Data | Strong | Hardened state, passwordless databases where possible. Customer-managed keys are an accepted risk in Base Edition (see below); encryption at host is enabled per ADR 0015 |
 | Supply chain | Strong | Mirrored images by digest; keyless signing with SBOM and provenance |
 | Kubernetes workloads | Strong | Default deny and Pod Security Standards "restricted" made explicit |
 | Detection and response | Basic | Security alerts and a runbook; no SIEM, accepted in Base Edition. Microsoft Sentinel is an Enterprise Edition component |
@@ -146,7 +146,7 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | 1 | **Harden the Terraform state.** Shared key access disabled (Entra ID only), blob versioning and soft delete, delete lock, data access only for the CI identities and the engineer. GitHub-hosted runners and the engineer's machine reach it over a public endpoint with Entra-only authentication; the policy exemption for that is created in the same apply as the "deny public network access" rule in phase 2 (see [`bootstrap.md`](bootstrap.md)) and recorded in an ADR drafted then | `terraform/bootstrap/` |
 | 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`) — see the full credential list in the "GitHub OIDC federated credentials" table below; workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Renovate or Dependabot; no subscription IDs committed | `.github/`, repository settings |
 | 1 | **Limit Claude Code** to a Reader identity with no data-plane roles, a separate Azure CLI configuration and the permission rules and hooks in [Claude Code Setup](18-claude-code-setup.md) | `_global/foundation`, `.claude/` |
-| 2 | **Identity on the licence plan above:** Entra ID P2 trial, PIM with an approver identity, Conditional Access, break-glass accounts with permanent roles | `_global/governance`, Entra admin center |
+| 2 | **Identity on the license plan above:** Entra ID P2 trial, PIM with an approver identity, Conditional Access, break-glass accounts with permanent roles | `_global/governance`, Entra admin center |
 | 2 | **Defender for Cloud foundational CSPM** (free) with the Microsoft cloud security benchmark, reviewed in the weekly operations check | `_global/governance` |
 | 2 | **Security alerts** in Azure Monitor, working between sessions: role assignment created outside a CI identity (Activity Log, free); break-glass account sign-in and Conditional Access changes (Entra logs, needs P1 or P2) | `_global/monitoring` |
 | 3 | **Harden ArgoCD and the management cluster.** Entra ID SSO, local admin disabled, no ingress, AppProjects that separate platform add-ons from workloads and restrict each to its repositories, clusters and namespaces; no workloads on the management cluster; fewest users. The spoke cluster registration (see [Deployment Workflow](08-deployment-workflow.md)) assigns ArgoCD `Azure Kubernetes Service RBAC Cluster Admin` on each spoke cluster — the minimum required to create namespaces and CRDs; this is intentional, scoped to the cluster resource only (not the management group), and cannot currently be narrowed further | `gitops/root/` |
@@ -172,7 +172,7 @@ Three categories of claim with different provability, written here so no doc say
 | Prod-grade policy rules (zone-redundant SKUs, geo-backup, 35-day retention, `require-*` rules) | Conftest tests with both compliant and non-compliant sample plans; Azure Policy with effect **Audit** at prod resource group scope in Base Edition | That the rules fire in Azure against an upgraded environment — this is validated when the environment's `settings` adopt the requirement and the policy effect is switched to Deny |
 | Enterprise Edition component interaction (Firewall UDR, Front Door origin lock, DDoS plan, DNS Private Resolver) | Interface validated by seam tests in Base Edition; integration built per customer requirement | That the components apply correctly in Azure — no Enterprise Edition stacks exist in this project |
 | Regional DR (second hub, second prod, ACR geo-replication, Front Door failover) | Module interface spec and runbook in [Enterprise Components](enterprise-components.md); the RTO/RPO is not drilled | The RTO/RPO — regional DR is marked "not tested" in `docs/dr/results.md` |
-| Zone-redundant HA on PostgreSQL | Module inputs with validation; upgrade-value tests prove the plan is valid | The failover behaviour — zone DR is marked "not tested" in `docs/dr/results.md` |
+| Zone-redundant HA on PostgreSQL | Module inputs with validation; upgrade-value tests prove the plan is valid | The failover behavior — zone DR is marked "not tested" in `docs/dr/results.md` |
 
 The docs say **"interface validated by seam tests in Base Edition; integration built per customer requirement"** for Enterprise Edition components; **"deployed and validated"** for Base Edition components; and **"not tested"** in `docs/dr/results.md` for DR and zone-failover scenarios that cannot be drilled inside the Base Edition budget.
 
@@ -181,7 +181,7 @@ The docs say **"interface validated by seam tests in Base Edition; integration b
 | Control not built | Why accepted | What a regulated customer would get |
 | --- | --- | --- |
 | Customer-managed keys (PostgreSQL, Storage, disks) and the KMS plugin for etcd | Platform-managed keys suffice in Base Edition | Keys in Key Vault, rotated, with access logged (BaFin, health data) |
-| Encryption at host for AKS nodes | Same; proposed resolution: [ADR 0015](../adr/0015-aks-encryption-at-host.md) (enable from day one — decision pending) | Enabled on every node pool |
+| Encryption at host for AKS nodes | Resolved by [ADR 0015](../adr/0015-aks-encryption-at-host.md) (Accepted 2026-12-09): enabled on every node pool from the first cluster in phase 3. This row is removed when the AKS module applies it. | Enabled on every node pool |
 | Telemetry flowing between management and spoke clusters (TB-11) may carry personal data in log payloads, traces or metrics labels | Log content is not filtered at the cluster boundary; filtering would be costly and require workload changes; Base Edition holds no production customer data (CON-06) | DSGVO-compliant log pipeline with PII scrubbing at the spoke before export |
 | mTLS between services | Default-deny network policy and private networking cover Base Edition | Cilium mutual authentication or a service mesh |
 | L7 and FQDN NetworkPolicies, Hubble flow observability | Managed Azure CNI powered by Cilium does not expose any of them, and Microsoft-managed Cilium is the chosen CNI in both Base Edition and Enterprise Edition so the gap is permanent | L3/L4 NetworkPolicy from managed Cilium stays; FQDN egress is enforced by Azure Firewall application rules when that Enterprise Edition component is added; L7 controls sit at Application Gateway for Containers and Kyverno at admission; Hubble-style flow observability is accepted as not available (Azure Firewall logs and VNet flow logs provide the Azure-side equivalent) |

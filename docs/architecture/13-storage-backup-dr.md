@@ -13,7 +13,7 @@ How data is stored, protected, restored, and recovered after the loss of a zone 
 | Zone redundancy: zone-redundant PostgreSQL HA, three-zone AKS, `Premium_ZRS` disks | `base` (settings) | `aks.zones`, `postgres.ha_mode` | Available via `env.hcl.settings` |
 | Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media, vaulted long-term backups | `base` (settings) | `postgres.geo_backup`, `blob.prod_media_redundancy` | Available via `env.hcl.settings` |
 | Regional disaster recovery: second hub, second prod, ACR geo-replication, the second Front Door origin, the region failover runbook and drill | `enterprise` | | Enterprise Edition component; see [Enterprise Components](enterprise-components.md). No `hub-dr/` or `prod-dr/` folders in this project. |
-| On-premises copy: pull-based backup to a customer data centre over the VPN | `enterprise` | | Enterprise Edition component; requires VPN Gateway + DNS Private Resolver |
+| On-premises copy: pull-based backup to a customer data center over the VPN | `enterprise` | | Enterprise Edition component; requires VPN Gateway + DNS Private Resolver |
 
 Enterprise Edition components are design targets documented in [Enterprise Components](enterprise-components.md). Their recovery targets are design targets, not measured figures, and the results file says so.
 
@@ -95,7 +95,7 @@ Every storage account comes from one module with secure defaults (see [Security]
 | Audit logs | ZRS | Time-based immutability policy (write once, read many) for the retention period, not locked in Base Edition | Cool after 30 days, Archive after 180 days |
 | `pg_dump` exports | LRS (Base Edition); RA-GZRS when `blob.prod_media_redundancy = "RA-GZRS"` | Versioning, soft delete | Delete after 90 days |
 
-The data platform has no storage account of its own: its tables live in Fabric's OneLake and are recovered by re-initialising the mirror from PostgreSQL and re-running the transformations from Git (see [Data Platform](15-data-platform.md)).
+The data platform has no storage account of its own: its tables live in Fabric's OneLake and are recovered by re-initializing the mirror from PostgreSQL and re-running the transformations from Git (see [Data Platform](15-data-platform.md)).
 
 ### Key Vault
 
@@ -181,7 +181,7 @@ Failing back is the same path in reverse, planned and without time pressure: reb
 
 ## On-premises copy
 
-**Enterprise Edition components: on-premises copy requires VPN Gateway + DNS Private Resolver.** Many firms keep a further copy of their data in their own data centre: it completes the 3-2-1-1-0 rule (three copies, two kinds of storage, one off-site, one immutable, zero restore errors), survives a compromised Azure tenant, and is the core of an exit strategy, which regulations such as DORA expect from financial firms.
+**Enterprise Edition components: on-premises copy requires VPN Gateway + DNS Private Resolver.** Many firms keep a further copy of their data in their own data center: it completes the 3-2-1-1-0 rule (three copies, two kinds of storage, one off-site, one immutable, zero restore errors), survives a compromised Azure tenant, and is the core of an exit strategy, which regulations such as DORA expect from financial firms.
 
 This requires the VPN Gateway and DNS Private Resolver Enterprise Edition components. The VPN Gateway provides the site-to-site tunnel; the DNS Private Resolver lets on-prem machines resolve private endpoint FQDNs. See [Enterprise Components](enterprise-components.md) for the VPN Gateway and DNS Private Resolver playbooks. The engineer's homelab can act as the on-premises peer if a demonstration is ever wanted.
 
@@ -194,7 +194,7 @@ flowchart LR
         PG[(PostgreSQL<br/>private endpoint)]
         BLOB[(Blob: media, state<br/>private endpoint)]
     end
-    subgraph DC[Customer data centre]
+    subgraph DC[Customer data center]
         direction TB
         JOBS[Backup jobs<br/>pg_dump · rclone · git mirror]
         S3[(S3 storage<br/>object lock, immutable)]
@@ -212,17 +212,17 @@ flowchart LR
     class JOBS,S3,RST dc
 ```
 
-- **Pull, never push.** Jobs in the data centre start the copy and read from Azure with read-only rights (a read-only PostgreSQL role, Storage Blob Data Reader). Azure holds no credentials for the data centre, so a compromised tenant cannot delete or encrypt the copy; object lock stops local deletion before the retention ends.
+- **Pull, never push.** Jobs in the data center start the copy and read from Azure with read-only rights (a read-only PostgreSQL role, Storage Blob Data Reader). Azure holds no credentials for the data center, so a compromised tenant cannot delete or encrypt the copy; object lock stops local deletion before the retention ends.
 - **What is copied:** a nightly `pg_dump`, a nightly incremental copy of media, the Terraform state, a daily Git mirror, and signed images replicated to an on-prem registry. Clusters and add-ons are not copied; they rebuild from the Git mirror.
 - **Restore test:** the dump is restored into a fresh PostgreSQL and the workload is started against it. Because the platform is application-agnostic, the same workload can run on-prem, which turns the copy into a working exit path.
 
 | Option | Verdict |
 | --- | --- |
-| Pull with open-source jobs to S3 storage with object lock | **Recommended:** no licences, fits GitOps, uses private endpoints and Azure identities |
+| Pull with open-source jobs to S3 storage with object lock | **Recommended:** no licenses, fits GitOps, uses private endpoints and Azure identities |
 | Logical replication to an on-prem PostgreSQL | Later, for a hot exit path; schema changes are not replicated, and a down subscriber holds WAL on the Azure server |
 | Commercial backup platform (Veeam, Kasten, Commvault) | The enterprise alternative where one is already in use |
 | Azure Data Box | One-off seeding or exit, not a routine |
-| Push from Azure into the data centre | Rejected: Azure credentials could reach the last-resort copy |
+| Push from Azure into the data center | Rejected: Azure credentials could reach the last-resort copy |
 
 Outbound data over the VPN is billed as data transfer; the nightly dump is the main volume. At larger volumes, ExpressRoute is cheaper per GB and more predictable.
 
@@ -234,8 +234,8 @@ A backup counts only once a restore from it has been timed. Because the platform
 | --- | --- | --- |
 | `up` workflow duration, logged every session | The real platform RTO for tier 2 | Every session, automatically |
 | Point-in-time restore of dev PostgreSQL to a new server, then switch the connection | The bad-migration runbook | Phase 4, then in every **restore test session** (below) |
-| Forced HA failover of prod PostgreSQL | Zone RTO, application reconnect behaviour | Requires `postgres.ha_mode = "ZoneRedundant"` setting; not run until that setting is adopted, recorded as "not tested" |
-| Restart of the Base Edition PostgreSQL server under load | Application reconnect behaviour | Phase 6 game-day |
+| Forced HA failover of prod PostgreSQL | Zone RTO, application reconnect behavior | Requires `postgres.ha_mode = "ZoneRedundant"` setting; not run until that setting is adopted, recorded as "not tested" |
+| Restart of the Base Edition PostgreSQL server under load | Application reconnect behavior | Phase 6 game-day |
 | Delete and restore media blobs through versioning and soft delete | Accidental deletion recovery | Phase 5; re-run in every **restore test session** |
 | Restore a namespace from Azure Backup for AKS into a fresh cluster | Workload backup works at all | Phase 6; only in a **restore test session** |
 | Region DR drill: build `hub-dr` and `prod-dr` from code, geo-restore PostgreSQL, cut over Front Door | Regional RTO and RPO end to end | **Not run in this project**; documented for customers, recorded as "not tested" in the results file |

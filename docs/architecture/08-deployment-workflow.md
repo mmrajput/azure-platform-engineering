@@ -312,7 +312,7 @@ When no session is running, the hub runner does not exist. PR plans for stacks t
 Destroy runs the bootstrap order backwards. Terragrunt destroys dependents first, so `<env>/argocd-registration` goes before the cluster it registers:
 
 1. `terragrunt destroy` on `<env>/argocd-registration` removes the cluster secret. The ApplicationSets delete that cluster's Applications, and their finalizers delete the Kubernetes objects.
-2. An `after_hook` on that stack waits, for at most five minutes, until no Application labelled with the environment remains, so no Application is left stuck on a cluster that no longer exists.
+2. An `after_hook` on that stack waits, for at most five minutes, until no Application labeled with the environment remains, so no Application is left stuck on a cluster that no longer exists.
 3. The remaining stacks are destroyed in reverse dependency order. The gateway, disks and load balancers go with Terraform or with the cluster's node resource group, so no controller-made resource is left billing.
 
 The wait lives in the stack, so `down.sh` still holds no ordering.
