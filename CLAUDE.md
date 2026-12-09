@@ -20,7 +20,7 @@
 
 These are decided and apply to every session. One or two lines each; the detail lives behind the link.
 
-1. **Budget:** €500 hard limit, paid by the engineer. Anything that adds running cost states its price with a source and date; nothing runs between sessions without an approved ADR. See [`docs/architecture/14-cost-estimate.md`](docs/architecture/14-cost-estimate.md).
+1. **Budget:** the sandbox subscription has a €500 hard limit. Anything that adds running cost states its price with a source and date; nothing runs between sessions without an approved ADR. See [`docs/architecture/14-cost-estimate.md`](docs/architecture/14-cost-estimate.md).
 2. **Base Edition is a blueprint:** Base Edition is a small but faithful slice of the full design, and extends to a customer deployment by adding Enterprise Edition components one at a time — never by redesign. See [`docs/architecture/01-overview.md`](docs/architecture/01-overview.md).
 3. **Only Base Edition here:** Only Base Edition modules and stacks exist in this repository. Enterprise Edition components live as documentation under `docs/architecture/enterprise-components.md` and as seam tests inside Base Edition modules; they are built per customer requirement. Every resource carries `edition = base`. The guards table is in [`docs/architecture/06-deployment-control.md`](docs/architecture/06-deployment-control.md).
 4. **Decisions are the engineer's:** draft each architecture change as an ADR in `docs/adr/` with status `Proposed`, context, options and a recommendation. Never mark one `Accepted`. See [`docs/adr/`](docs/adr/).
