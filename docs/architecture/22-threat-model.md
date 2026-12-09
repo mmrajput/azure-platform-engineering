@@ -1,10 +1,8 @@
 # Threat Model
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: [0015](../adr/0015-aks-encryption-at-host.md) · Requirements: CR-02, CR-03, CR-05, OR-04*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0015](../adr/0015-aks-encryption-at-host.md) · Requirements: CR-02, CR-03, CR-05*
 
 This document is the platform team's risk treatment record for ISO 27001 (CR-02 — A.5.15, A.8.24, A.8.28), DORA ICT risk management (CR-03 — Art. 9), and NIS2 risk management (CR-05 — Art. 21). It records what the platform protects, from whom, across which trust boundaries, and how each identified threat is handled. For the security controls referenced here, start with [Security](11-security.md); do not look for control detail in this file.
-
-**Suspected doc inconsistency:** `08-deployment-workflow.md` reads "GitHub App or deploy key" for ArgoCD repository access. The approved design is a GitHub App with the private key in hub Key Vault (ADR 0003). The deploy-key alternative appears to be leftover wording; a separate PR should resolve it.
 
 ---
 
@@ -251,7 +249,8 @@ flowchart LR
 | TM-01 | AGC public endpoint | S | Attacker forges request origin to bypass the Front Door origin lock and reach AGC directly. | 1 | 2 | Mitigated (EE); Accepted risk (Base) | EE: X-FDID header ACL + `AzureFrontDoor.Backend` NSG service tag ([11-security.md](11-security.md) network layer, [enterprise-components.md](enterprise-components.md) Front Door). Base: AGC reachable directly from internet; accepted — [11-security.md](11-security.md) accepted risks "Egress filtering, WAF and origin lock". | Base / EE |
 | TM-02 | WAF / AGC | T | Injection attacks (SQLi, XSS, path traversal) in HTTP request bodies. | 2 | 2 | Mitigated (EE); Accepted risk (Base) | EE: Front Door WAF managed rule set. Base: application-layer validation is workload responsibility; no WAF — same accepted risk entry. | Base / EE |
 | TM-03 | Public IP | D | Volumetric DDoS or resource exhaustion against the public IP or AGC frontend. | 2 | 2 | Accepted risk | No DDoS Network Protection in Base Edition. EE: DDoS Network Protection plan ([enterprise-components.md](enterprise-components.md)). Accepted risk: [11-security.md](11-security.md) "DDoS Network Protection". | Base / EE |
-| TM-04 | AGC / storefront login | E | Bot-driven credential stuffing or automated account takeover against the storefront and dashboard login pages. The dashboard is internet-reachable with no additional access restriction beyond the Saleor login (see §7 Gaps). | 2 | 3 | Mitigated (EE); Gap (Base) | EE: Front Door WAF bot protection rules. Base: no bot filtering — see Gap: dashboard internet exposure in §7. | Base / EE |
+| TM-04 | AGC / storefront login | E | Bot-driven credential stuffing or automated account takeover against the storefront login page. | 2 | 3 | Accepted risk (Base); Mitigated (EE) | EE: Front Door WAF bot protection rules. Base: no bot filtering — accepted risk: [11-security.md](11-security.md) "Egress filtering, WAF and origin lock". | Base / EE |
+| TM-48 | Saleor dashboard | S | Dashboard login page is internet-reachable with no additional access restriction beyond the Saleor application login; shop staff (privileged application-layer role managing orders and catalogue) are exposed to phishing and credential stuffing without an extra authentication layer or IP restriction. | 2 | 2 | Gap (Base, phase 4) | No IP allow-list or separate authentication layer in Base Edition. Proposed remedy: IP allow-list at AGC NSG, or deploy dashboard on an internal-only HTTPRoute reachable via Bastion / VPN. See §7. | Base |
 
 ### TB-02 · Ingress → Workload pods
 
@@ -267,6 +266,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TM-08 | Namespace boundary | T | Compromised pod attempts lateral movement to a different namespace or service. | 2 | 3 | Mitigated | Default-deny NetworkPolicy in every namespace enforced by Cilium L3/L4; Kyverno rejects a namespace that lacks a NetworkPolicy ([11-security.md](11-security.md) network layer). | Base |
 | TM-09 | In-cluster traffic | I | Traffic between pods on the same node is readable by another pod on the same node. | 1 | 2 | Accepted risk | No mTLS in Base Edition. EE: Cilium mutual authentication or service mesh. Accepted risk: [11-security.md](11-security.md) "mTLS between services". | Base / EE |
+| TM-49 | Pod service account | E | A pod with an automatically mounted service account token uses it to query or modify the Kubernetes API beyond its intended scope. | 1 | 3 | Mitigated | `automountServiceAccountToken: false` enforced by Kyverno on all workload pods; no default token mounted ([11-security.md](11-security.md) identity and secrets — no automatically mounted ServiceAccount tokens). | Base |
 
 ### TB-04 · Workload → Data services
 
@@ -274,17 +274,19 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TM-10 | Workload identity | S | Compromised pod impersonates another pod's workload identity to access its data service. | 1 | 3 | Mitigated | One federated credential per pod/service account; Key Vault roles scoped to named identity; NSG restricts endpoint subnet to node subnet CIDRs only ([11-security.md](11-security.md) identity and secrets). | Base |
 | TM-11 | PostgreSQL password | I | PostgreSQL password exposed from pod filesystem or environment variables. | 1 | 3 | Mitigated | CSI driver mounts secret to tmpfs (pod lifetime only); no Kubernetes Secret materialised unless chart requires it; secret never lands in Terraform state (ADR 0005, ADR 0003). | Base |
-| TM-12 | Data exfiltration | I | Compromised pod queries the database or Blob and exfiltrates data to an external endpoint. | 2 | 3 | Gap (Base) | Private endpoints and NSG limit access to node subnet; Workload Identity scopes query rights to workload's own data. No L7 or FQDN egress control in Base Edition blocks exfiltration over permitted ports. See §7. EE: Azure Firewall application rules. | Base / EE |
+| TM-12 | Data exfiltration | I | Compromised pod queries the database or Blob and exfiltrates data to an external endpoint. | 2 | 3 | Accepted risk (Base); Mitigated (EE) | Private endpoints and NSG limit access to node subnet; Workload Identity scopes query rights to workload's own data. No L7 or FQDN egress control in Base Edition blocks exfiltration over permitted ports. EE: Azure Firewall application rules. Accepted risk (Base): [11-security.md](11-security.md) "Egress filtering, WAF and origin lock". | Base / EE |
 | TM-13 | PostgreSQL / Blob data | D | Deletion or ransomware encrypts or deletes production data. | 1 | 3 | Mitigated | Soft delete + purge protection on Key Vault (ADR 0003); Blob versioning + soft delete; delete lock on prod resource groups; PITR on PostgreSQL ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
 | TM-14 | Key Vault / Blob | E | Over-privileged workload identity reads another workload's secrets or Blob containers. | 1 | 3 | Mitigated | Per-workload identity; Key Vault roles scoped per secret at Enterprise scale; NSG limits access to named node subnets ([11-security.md](11-security.md) identity and secrets). | Base |
+| TM-50 | In-cluster Redis | I | Any pod with network access to the Redis port can read or write cache data without credentials; session tokens or cached customer data could be exfiltrated or poisoned. | 1 | 2 | Gap (Base); Mitigated (EE) | Base: default-deny NetworkPolicy limits Redis access to pods with an explicit allow rule, but no authentication or TLS on the connection. EE: Azure Managed Redis with Entra ID auth replaces in-cluster Redis. See §7. | Base / EE |
 
 ### TB-05 · GitHub Actions → ARM
 
 | ID | Element | STRIDE | Threat | L | I | Disposition | Control / Reference | Edition |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TM-15 | OIDC token exchange | S | Attacker forges or replays an OIDC token to assume a CI managed identity. | 1 | 3 | Mitigated | OIDC tokens are short-lived (5 min); subject must name the exact GitHub environment; a missing `environment:` block fails with AADSTS700016 ([11-security.md](11-security.md) GitHub OIDC table). | Base |
+| TM-15 | OIDC token exchange | S | Attacker forges or replays an OIDC token to assume a CI managed identity. | 1 | 3 | Mitigated | OIDC tokens are short-lived (verify: 5 min default); subject must name the exact GitHub environment; a missing `environment:` block fails with AADSTS700016 ([11-security.md](11-security.md) GitHub OIDC table). | Base |
 | TM-16 | CI workflow | T | Malicious or compromised workflow modifies infrastructure via ARM beyond its authorised scope. | 1 | 3 | Mitigated | CODEOWNERS on `terraform/`, `gitops/`, `policy/`, `.github/`; PR review on `main` required; CI identity holds Contributor on RG only; Azure Policy rejects non-compliant resource shapes ([11-security.md](11-security.md), [06-deployment-control.md](06-deployment-control.md)). | Base |
 | TM-17 | CI managed identity | E | CI identity used to create a role assignment that widens its own scope. | 1 | 3 | Mitigated | Contributor role cannot create role assignments (requires Owner or User Access Administrator); security alert fires on role assignment created outside CI ([11-security.md](11-security.md) phase 2 security alerts). | Base |
+| TM-51 | Third-party GitHub Action | T | A third-party Action referenced in a workflow is compromised at its source; without SHA pinning, a tag change delivers malicious code into the CI runner with the job's OIDC identity. | 1 | 3 | Mitigated | All third-party Actions pinned to a full commit SHA ([11-security.md](11-security.md) phase 1 GitHub hardening); tag changes are not followed; Dependabot / Renovate tracks SHA updates. | Base |
 
 ### TB-06 · Hub runner → spoke data planes
 
@@ -301,6 +303,7 @@ flowchart LR
 | TM-21 | Image layers | T | Image layers contain malicious code or a known CVE at copy time. | 2 | 3 | Mitigated | Trivy scan in `release-images` workflow; SBOM by Syft; build provenance via Cosign SLSA; Kyverno rejects unsigned or unattested images in workload namespaces ([11-security.md](11-security.md) supply chain layer). | Base |
 | TM-22 | Cosign signature | T | Signature stripped or replaced between ghcr.io and ACR. | 1 | 3 | Mitigated | `cosign copy` preserves the signature and its binding to the image digest; signature is over the digest, not the tag (ADR 0006). | Base |
 | TM-23 | Kyverno scope | E | Unsigned platform add-on image admitted to a workload namespace and inheriting its workload identity. | 1 | 3 | Mitigated | Kyverno scope split: workload namespaces require signature + SBOM + provenance; platform namespaces require ACR digest only; a namespace without either label is rejected by a third policy ([08-deployment-workflow.md](08-deployment-workflow.md) Kyverno enforcement scope). | Base |
+| TM-52 | Helm chart registry | T | A malicious upstream Helm chart version is served by a compromised chart registry; ArgoCD applies it without chart signature verification, introducing a malicious workload or privilege escalation. | 1 | 3 | Gap (Base) | Chart versions are pinned in Git (`targetRevision`) and updates go through CODEOWNERS PR review, but chart content is not signature-verified against the registry. See §7. | Base |
 
 ### TB-08 · Git → ArgoCD (GitOps delivery)
 
@@ -314,8 +317,8 @@ flowchart LR
 
 | ID | Element | STRIDE | Threat | L | I | Disposition | Control / Reference | Edition |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TM-27 | Entra credentials | S | Attacker obtains engineer credentials and signs in to the Azure control plane or AKS API. | 1 | 3 | Mitigated | MFA required via Conditional Access; device compliance check; PIM activation requires a second approval identity; break-glass sign-in triggers a Log Analytics alert ([11-security.md](11-security.md) identity layer). | Base |
-| TM-28 | Break-glass account | S | Break-glass account abused for unauthorised admin access. | 1 | 3 | Accepted risk | Break-glass accounts hold permanent Global Administrator and Owner roles by design; excluded from Conditional Access; monitored by a Log Analytics security alert. Accepted risk: [11-security.md](11-security.md) phase 2 security alerts. | Base |
+| TM-27 | Entra credentials | S | Attacker obtains engineer credentials and signs in to the Azure control plane or AKS API. | 1 | 3 | Mitigated | MFA required via Conditional Access; PIM activation requires a second approval identity; break-glass sign-in triggers a Log Analytics alert ([11-security.md](11-security.md) identity layer). | Base |
+| TM-28 | Break-glass account | S | Break-glass account abused for unauthorised admin access. | 1 | 3 | Accepted risk | Break-glass accounts hold permanent Global Administrator and Owner roles by design; excluded from Conditional Access; monitored by a Log Analytics security alert. Accepted risk: [11-security.md](11-security.md) accepted risks — "Break-glass accounts excluded from Conditional Access". | Base |
 | TM-29 | ARM / AKS API | T | Engineer makes an unauthorised infrastructure change outside the CI workflow. | 1 | 3 | Mitigated | PIM time-limited role (approved activation required); every ARM write is in the Activity Log (persistent workspace); `block-prod.sh` blocks all prod commands from Claude Code ([06-deployment-control.md](06-deployment-control.md)). | Base |
 | TM-30 | Activity Log | R | Admin action performed without an audit trail — engineer denies making a change. | 1 | 2 | Mitigated | Activity Log + Entra sign-in log in persistent Log Analytics workspace (13-month retention, NFR-07); PIM activation log preserved. | Base |
 
@@ -332,31 +335,31 @@ flowchart LR
 | ID | Element | STRIDE | Threat | L | I | Disposition | Control / Reference | Edition |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TM-34 | ArgoCD Application | S | Rogue ArgoCD Application targeting an unauthorised cluster or namespace. | 1 | 3 | Mitigated | AppProject destination restrictions; ArgoCD Entra SSO with no local admin; Kyverno namespace label enforcement blocks unlabelled namespaces ([08-deployment-workflow.md](08-deployment-workflow.md)). | Base |
-| TM-35 | Telemetry flow | I | Telemetry (metrics labels, log lines, trace spans) carries request paths or identifiers that constitute personal data. | 2 | 2 | Accepted risk | Telemetry is aggregated; raw request bodies are not shipped; retention is bounded. Data-minimisation review is a future operational item. Accepted risk — added to [11-security.md](11-security.md) accepted risks. | Base |
+| TM-35 | Telemetry flow | I | Telemetry (metrics labels, log lines, trace spans) carries request paths or identifiers that constitute personal data. | 2 | 2 | Accepted risk | Telemetry is aggregated; telemetry data minimisation is not designed yet. Data-minimisation review is a future operational item. Accepted risk — added to [11-security.md](11-security.md) accepted risks. | Base |
 | TM-36 | ArgoCD RBAC Cluster Admin | E | ArgoCD's RBAC Cluster Admin role used beyond its intended reconciliation purpose. | 1 | 3 | Mitigated | Role scoped to the spoke cluster resource only (not subscription or management group); assignment is in the `argocd-registration` module and reviewed on every apply ([08-deployment-workflow.md](08-deployment-workflow.md)). | Base |
 
 ### TB-12 · On-premises → Hub (Enterprise Edition only)
 
 | ID | Element | STRIDE | Threat | L | I | Disposition | Control / Reference | Edition |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TM-37 | VPN authentication | S | Rogue on-premises machine holds a valid VPN certificate and gains hub network access. | 1 | 3 | Gap (Base — no path exists); Partially mitigated (EE) | EE: IKEv2 certificate authentication; each site has its own credential. Gap: on-premises identity federation (FR-12) is not built; a compromised on-prem machine with a valid credential has the same VPN access as a legitimate one. See §7. | EE |
+| TM-37 | VPN — compromised on-prem host | S | A compromised on-premises host holds a valid VPN credential and reaches hub resources over the IPsec tunnel. | 1 | 3 | Not applicable (Base — no VPN path exists); Mitigated (EE) | EE: NSG rules and Azure Firewall restrict on-prem-sourced traffic to specific private endpoint subnets only; IKEv2 certificate auth per site limits credential blast radius; each site's credential is distinct. Base: no on-premises path exists (CON-06). | EE |
 | TM-38 | On-prem pull job | T | On-premises backup pull job writes beyond its read-only scope to modify Azure data. | 1 | 3 | Mitigated (EE) | Pull jobs use read-only Entra identities scoped to specific containers; NSG rules restrict VPN-sourced traffic to those private endpoint subnets only; push from Azure is rejected ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | EE |
-| TM-39 | IPsec tunnel | I | VPN tunnel traffic intercepted in transit between on-prem and Azure. | 1 | 3 | Mitigated (EE) | IPsec with IKEv2 provides AES-256 encryption in transit; Azure VPN Gateway default cipher suite applies. | EE |
+| TM-39 | IPsec tunnel | I | VPN tunnel traffic intercepted in transit between on-prem and Azure. | 1 | 3 | Mitigated (EE) | IPsec with IKEv2 provides encryption in transit; verify: AES-256 is the default cipher suite for Azure VPN Gateway. | EE |
 
 ### TB-13 · Cluster egress → Internet
 
 | ID | Element | STRIDE | Threat | L | I | Disposition | Control / Reference | Edition |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TM-40 | Pod egress | T | Compromised pod exfiltrates data to an attacker C2 server over outbound HTTP/S. | 2 | 3 | Gap (Base); Mitigated (EE) | Base: default-deny NetworkPolicy limits which pods reach egress; NAT Gateway provides a fixed egress IP. No FQDN filtering. EE: Azure Firewall application rules. See §7. Accepted risk (Base): [11-security.md](11-security.md) "Egress filtering, WAF and origin lock". | Base / EE |
+| TM-40 | Pod egress | T | Compromised pod exfiltrates data to an attacker C2 server over outbound HTTP/S. | 2 | 3 | Accepted risk (Base); Mitigated (EE) | Base: default-deny NetworkPolicy limits which pods reach egress; NAT Gateway provides a fixed egress IP. No FQDN filtering. EE: Azure Firewall application rules. Accepted risk (Base): [11-security.md](11-security.md) "Egress filtering, WAF and origin lock". | Base / EE |
 | TM-41 | Pod egress | D | Compromised pod used for outbound DDoS or crypto mining, depleting node and network resources. | 1 | 2 | Mitigated | Resource limits on every pod required by Kyverno; Defender for Containers runtime sensor detects anomalous outbound (live sessions) ([11-security.md](11-security.md) runtime detection). | Base |
 
 ### TB-14 · Backup and recovery data
 
 | ID | Element | STRIDE | Threat | L | I | Disposition | Control / Reference | Edition |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TM-42 | Backup data | T | Backup data deleted or overwritten by ransomware extending from a compromised identity. | 1 | 3 | Mitigated | Soft delete + purge protection on Key Vault (ADR 0003); Blob versioning + soft delete; delete lock on prod data resource groups; Azure Backup for AKS; PITR on PostgreSQL ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
+| TM-42 | — | — | *Merged into TM-13.* Duplicate threat and identical controls; TM-13 is the canonical entry. ID retained for traceability. | — | — | — | — | — |
 | TM-43 | Backup storage | I | Backup data accessed by an unauthorised identity. | 1 | 3 | Mitigated | Entra-only authentication on storage accounts; on-prem pull jobs use read-only named identities scoped to specific containers; no anonymous access; Key Vault and storage diagnostic logs in persistent workspace ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
-| TM-44 | Restore integrity | D | Restore fails because backup data is corrupted or incomplete. | 1 | 3 | Mitigated | Timed restore session in `docs/dr/results.md`; restore tests are a phase 6 acceptance criterion; RA-GZRS replication provides a geo-redundant copy; multiple restore paths (PITR, Blob versioning, Azure Backup) provide redundancy ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
+| TM-44 | Restore integrity | D | Restore fails because backup data is corrupted or incomplete. | 1 | 3 | Mitigated by design; evidence: restore test session (phase 6, not yet run) | Multiple restore paths (PITR, Blob versioning, Azure Backup) provide redundancy; RA-GZRS replication provides a geo-redundant copy; restore tests are a phase 6 acceptance criterion and have not yet been run ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
 
 ### TB-15 · Engineering tooling → Platform
 
@@ -364,7 +367,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TM-45 | Claude Code — Azure | S | Prompt injection via repo content causes Claude Code to take actions as though authorised by the engineer for Azure resources. | 2 | 2 | Mitigated | `sp-claude-reader` is Reader-only in Azure (no write operations); `block-prod.sh` blocks all prod commands; Claude Code's Azure actions are bounded by the read-only identity ([18-claude-code-setup.md](18-claude-code-setup.md)). | Base |
 | TM-46 | Claude Code — GitHub | T | Prompt injection causes Claude Code to open a branch and PR containing malicious Terraform or policy changes. | 2 | 3 | Mitigated | CODEOWNERS on `terraform/`, `gitops/`, `policy/`, `.github/` require a human review before merge; `terraform test`, Conftest and tflint run in CI and must pass; a PR is not a deployment ([11-security.md](11-security.md) phase 1 GitHub hardening). | Base |
-| TM-47 | Azure DevOps MCP | T | Azure DevOps MCP writes false or misleading work items to the backlog, corrupting the delivery record. | 1 | 1 | Gap | No approval gate on work-item writes from MCP. See §7. | Base |
+| TM-47 | Azure DevOps MCP | T | Azure DevOps MCP writes false or misleading work items to the backlog, corrupting the delivery record. | 1 | 1 | Accepted risk (L1/I1) | Work items have no impact on the security boundary; a false entry can be corrected by an engineer and leaves no persistent harm. Accepted risk: [11-security.md](11-security.md) accepted risks — "No approval gate on Azure DevOps MCP work-item writes". | Base |
 
 ---
 
@@ -374,10 +377,9 @@ Each gap has no existing control in the design. Gaps requiring a phase 2 or late
 
 | Gap | Threat IDs | Description | Proposed remedy | Phase / decision |
 | --- | --- | --- | --- | --- |
-| No FQDN / L7 egress filtering in Base Edition | TM-12, TM-40 | A compromised pod can exfiltrate data or establish C2 over outbound ports that NetworkPolicy allows; NAT Gateway does not filter by FQDN | Add Azure Firewall with application rules (EE component); see [enterprise-components.md](enterprise-components.md) | EE: when Azure Firewall is added per customer requirement |
-| Saleor dashboard internet exposure | TM-04 | Dashboard login page is reachable from the internet with no IP restriction or additional authentication beyond the Saleor application login; shop staff is a privileged application-layer role | Add IP allow-list at AGC NSG level, or deploy dashboard on an internal-only HTTPRoute reachable via Bastion / VPN; evaluate when dashboard chart is finalised | Phase 4–5 |
-| On-premises identity federation | TM-37 | On-prem identity federation (FR-12) is not built; a compromised on-prem machine holding a valid VPN certificate has unrestricted hub VNet access | Entra ID Connect Sync or SAML/OIDC federation at first Enterprise customer onboarding; see FR-12 in [00-requirements.md](00-requirements.md) | Customer ADR at first Enterprise onboarding |
-| Azure DevOps MCP write gate | TM-47 | No approval gate on work-item writes from the DevOps MCP | Restrict DevOps MCP token to a dedicated service identity with limited board scope | Phase 6 operations review |
+| Saleor dashboard internet exposure | TM-48 | Dashboard login page is reachable from the internet with no IP restriction or additional authentication beyond the Saleor application login; shop staff is a privileged application-layer role (orders and catalogue), making phishing a meaningful attack path | Deploy dashboard on an internal-only HTTPRoute reachable via Bastion / VPN (decided over an IP allow-list — the route-based control does not depend on a maintained IP list); implement when the dashboard chart is finalised | Phase 4 |
+| In-cluster Redis without authentication or TLS | TM-50 | In-cluster Redis has no authentication or TLS in Base Edition; any pod with an explicit NetworkPolicy allow rule can read or write Redis data, including session tokens and cached customer data | Mount a Redis AUTH password from Key Vault via the Secrets Store CSI driver; configure TLS between pods and Redis; implement in phase 4 when in-cluster Redis is deployed | Phase 4 |
+| Upstream Helm chart integrity | TM-52 | Helm chart versions are pinned in Git and updates go through CODEOWNERS PR review, but chart content is not signature-verified; a compromised chart registry could serve a malicious chart at the same pinned version | Pin each platform add-on chart by OCI digest and mirror to ACR with the same `oras cp` pattern as container images (ADR 0006); update `gitops/images.lock` to include chart digests; ArgoCD sources charts from ACR OCI URL | Phase 3 |
 
 ---
 
@@ -402,3 +404,4 @@ This model is reviewed at every phase release and whenever an ADR changes a trus
 | Date | Reviewer | Notes |
 | --- | --- | --- |
 | 2026-12-09 | Mahmood Rajput | Initial version. 47 threats across 15 trust boundaries. 4 gaps; 1 creation-time finding (ADR 0015 Proposed). |
+| 2026-12-09 | Mahmood Rajput | Revision 1. 52 entries (51 active threats + TM-42 merged into TM-13); 5 new IDs (TM-48–TM-52). 3 gaps (TM-48, TM-50, TM-52). OR-04 removed from header (trace fails); doc inconsistency note deleted (08-deployment-workflow.md fixed to GitHub App only); TM-04 split (bot traffic accepted risk; dashboard exposure TM-48 Gap); TM-12/TM-40 changed from Gap to Accepted risk; TM-37 reframed (compromised on-prem host, EE mitigated by NSG/Firewall); TM-44 disposition updated (evidence pending phase 6); TM-47 changed to Accepted risk; ADR 0015 CR-04 removed, cost updated. |
