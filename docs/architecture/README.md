@@ -2,9 +2,9 @@
 
 An Azure platform on AKS, built with production practices (IaC, GitOps, policy-as-code and supply-chain security) at sandbox scale, by one engineer with Terraform, Terragrunt, ArgoCD and GitHub Actions, with the work tracked in Azure DevOps Boards. Saleor, an open-source e-commerce app, is the reference workload; the platform runs any containerised application.
 
-**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Delivery Plan](19-portfolio-delivery-plan.md).
+**Status: design complete, build starting.** The architecture and ADRs are in place; no Azure resources have been deployed yet. Phases are defined in [19 — Delivery Plan](19-delivery-plan.md).
 
-To understand the project, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-portfolio-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how Base Edition costs are managed and what each Enterprise Edition component adds.
+To understand the project, read the [Overview](01-overview.md) for the architecture, the [Delivery Plan](19-delivery-plan.md) for what each release contains, and the [Cost Estimate](14-cost-estimate.md) for how Base Edition costs are managed and what each Enterprise Edition component adds.
 
 ## Status
 
@@ -24,7 +24,7 @@ The platform is created from code at the start of each working session and destr
 
 | File | What it covers | Read when |
 | --- | --- | --- |
-| [00-requirements.md](00-requirements.md) | Purpose, scope, reference customers, stakeholders, FR, NFR, CR, OR, CON — the traceability yardstick | Before any design decision, ADR, review finding, or Stage 2 work |
+| [00-requirements.md](00-requirements.md) | Purpose, scope, reference customers, stakeholders, FR, NFR, CR, OR, CON — the traceability yardstick | Before any design decision, ADR, or review finding |
 | [01-overview.md](01-overview.md) | Architecture diagram, building blocks mapped to Azure services, Cilium on AKS note | Starting any phase; deciding which Azure service fills a role |
 | [02-subscription-model.md](02-subscription-model.md) | Enterprise subscription-per-environment pattern, single-subscription compensating controls | Identities, RBAC scopes, resource group naming, policy scope, budgets |
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
@@ -71,7 +71,7 @@ The platform is created from code at the start of each working session and destr
 | File | What it covers | Read when |
 | --- | --- | --- |
 | [18-claude-code-setup.md](18-claude-code-setup.md) | Working agreement, `CLAUDE.md`, path rules, MCP, Claude's identity, permissions, hooks, commands, review agents | Changing the Claude Code setup itself |
-| [19-portfolio-delivery-plan.md](19-portfolio-delivery-plan.md) | Phases and releases, what each release contains | Closing a phase, writing a walkthrough, release notes |
+| [19-delivery-plan.md](19-delivery-plan.md) | Phases and releases, what each release contains | Closing a phase, writing a walkthrough, release notes |
 | [20-kickoff-prompt.md](20-kickoff-prompt.md) | The prompt that starts the build, with the full condensed rule set | Pasted once at the start; read again only to check a convention |
 
 ## What to read per phase
