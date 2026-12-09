@@ -1,6 +1,6 @@
 # Enterprise Azure Layer
 
-*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0002](../adr/0002-prod-approval-gate.md)*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0002](../adr/0002-prod-approval-gate.md)*
 
 This layer covers governance, privileged access, Azure-native delivery, hybrid networking and day-two AKS operations. Most of it costs almost nothing to run and lives in the persistent `_global` layer (see [Infrastructure as Code](05-iac-terragrunt.md)), built once and surviving every teardown.
 

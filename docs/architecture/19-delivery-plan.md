@@ -1,6 +1,6 @@
 # Delivery Plan
 
-*Owner: Platform team · Status: planned · ADRs: 0010 · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0010 · Requirements: FR-10*
 
 Ship the project in small, finished phases, and document each one before moving to the next.
 

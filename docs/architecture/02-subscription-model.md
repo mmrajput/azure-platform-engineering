@@ -1,6 +1,6 @@
 # Subscription Model
 
-*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md)*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md)*
 
 | Layer | Base Edition | Enterprise Edition |
 | --- | --- | --- |

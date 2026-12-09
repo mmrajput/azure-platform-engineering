@@ -1,6 +1,6 @@
 # Platform Requirements
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+*Owner: Mahmood Rajput · Status: accepted*
 
 *Date: 2026-12-08 — all assumptions decided; see Section 11.*
 

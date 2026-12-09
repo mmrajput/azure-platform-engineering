@@ -1,6 +1,6 @@
 # Workload Contract
 
-*Owner: Platform team · Status: planned · ADRs: 0008, 0012 · Requirements: FR-08, FR-10*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0008, 0012 · Requirements: FR-08, FR-10*
 
 The platform is application-agnostic. Anything that ships as a container image and a Helm chart runs on it unchanged — Java, Python, Go, C#, Node or anything else. Saleor is the reference workload because it exercises the platform fully (HTTP service, background workers, scheduled jobs, PostgreSQL, Redis and object storage); replacing it with another application changes the Helm release and nothing else.
 
@@ -40,6 +40,8 @@ Application Gateway for Containers terminates TLS and forwards to the pod over H
 The phase-4 smoke test exercises the dashboard login path end to end (TLS, CSRF, static assets) and fails the apply if it returns anything other than 200.
 
 **Static files in Base Edition:** the Saleor chart runs `python manage.py collectstatic` in the image build (the `release-images` workflow adds the step), and serves the files from the container with WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware` already in Saleor's middleware list). No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise Edition upgrade (Blob with static website hosting or Front Door, driven by cost and traffic). Baking the files into the image keeps the Base Edition chart self-contained and keeps the pod startup under 10 seconds.
+
+**APQ and Front Door caching (Enterprise Edition):** GraphQL API requests use POST by default. HTTP caches — including Front Door Premium — cannot cache POST responses. When the Front Door Premium Enterprise Edition component is added, Automatic Persisted Queries (APQ) must be enabled on the Saleor API (`apq_enabled = true` in the Saleor Helm values). APQ converts repeated catalogue queries to GET requests with a hash parameter; Front Door can then cache GET responses that match the catalogue path rules (`/product/*`, `/category/*`). Without APQ the edge cache is bypassed entirely and every catalogue request lands on PostgreSQL. Cart and checkout paths send mutations and are always POST — they must be excluded from Front Door cache rules regardless of APQ. See ADR 0012 §decision point 5 for the cache-rule configuration.
 
 ## Data services
 

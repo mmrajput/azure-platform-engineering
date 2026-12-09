@@ -1,6 +1,6 @@
 # Deployment Control and Apply Rules
 
-*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0002](../adr/0002-prod-approval-gate.md), [0003](../adr/0003-persistent-key-vault.md)*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0002](../adr/0002-prod-approval-gate.md), [0003](../adr/0003-persistent-key-vault.md)*
 
 Which stacks are deployed in which environment, how to exclude them, and who may apply what. Terragrunt setup is in [Infrastructure as Code](05-iac-terragrunt.md); stack run-order is in [Deployment Workflow](08-deployment-workflow.md).
 

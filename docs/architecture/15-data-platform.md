@@ -1,6 +1,6 @@
 # Data Platform (Enterprise Edition component)
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned*
 
 **Enterprise Edition component:** built when analytics must not query production. Prod PostgreSQL is copied continuously into Microsoft Fabric via **Fabric mirroring** (no pipeline code), stored in **OneLake**, modelled as a lakehouse and reported in **Power BI**; **Microsoft Purview Unified Catalog** governs the data. Running 24/7 in West Europe: about **€340–410/month** plus Power BI Pro licences. Module interface and plug-in effects: [Enterprise Components](enterprise-components.md).
 

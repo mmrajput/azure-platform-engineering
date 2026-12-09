@@ -1,6 +1,6 @@
 # Enterprise Edition Components
 
-*Owner: Platform team · Status: planned · ADRs: 0001 · Requirements: —*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0001 · Requirements: NFR-04*
 
 Each component is self-contained: nothing in Base Edition assumes it is present. Components plug into seams that already exist in every Base Edition module; adding one is an ADR, not a configuration flip. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) for the design decision, [01-overview.md](01-overview.md) for the catalog, and [07-testing.md](07-testing.md) for the seam tests.
 
@@ -364,6 +364,52 @@ locals {
 
 ---
 
+## Search Engine (dev / prod)
+
+**Requirement trigger:** full-text catalogue search response times or relevance quality have degraded under load, or PostgreSQL FTS becomes a bottleneck at [NFR-04](00-requirements.md) load targets or beyond.
+
+At Base Edition load levels PostgreSQL full-text search is adequate. At NFR-04 sustained catalogue load (500 req/s), FTS on a GP D4ds server becomes the dominant CPU consumer for search queries; at NFR-04 peak (2,500–5,000 req/s catalogue) it is a hard ceiling.
+
+**Options:**
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| **Meilisearch on AKS** (recommended) | Open-source, fast relevance, runs in-cluster with no extra Azure service | Requires Saleor plugin (`meilisearch` extra), AKS PVC for index storage, operational toil for upgrades |
+| Azure AI Search | Managed, HA, integrates with Azure Monitor | Highest cost; overkill at NFR-04 for catalogue search alone |
+| OpenSearch on AKS | Mature, Saleor has an OpenSearch plugin | Higher memory footprint than Meilisearch; more complex ops |
+
+**Tree location:**
+```
+terraform/
+  modules/search/        # Kubernetes Deployment + PVC; no Azure resource in Base Edition path
+  live/prod/search/
+```
+
+**Module interface (seam already in `modules/postgres` or `modules/workload`):**
+
+| Input | Base Edition value | Enterprise Edition value |
+| --- | --- | --- |
+| `search_endpoint` | `null` (Saleor uses PostgreSQL FTS) | `http://meilisearch.search.svc:7700` or Azure AI Search endpoint |
+| `search_api_key` | `null` | Key Vault secret reference |
+
+The seam ensures the Saleor Helm values can switch from FTS to an external search engine without an AKS rebuild or PostgreSQL change. `search_endpoint = null` means no external search; Saleor falls back to its built-in FTS path.
+
+**`env.hcl` changes:**
+```hcl
+stacks  = [..., "search"]
+settings = {
+  workload = {
+    search_endpoint = "http://meilisearch.search.svc:7700"
+  }
+}
+```
+
+**Cost (Meilisearch on AKS, West Europe, pay-as-you-go):** one additional spot node or a Deployment on existing headroom. A D2ds_v5 node (~€0.08/hour spot) is sufficient at NFR-04. PVC storage at Premium SSD P10 rates (~€4.60/month per 32 GiB). Azure AI Search Standard S1: ~€210/month. See [Cost Estimate](14-cost-estimate.md).
+
+**Seam tests:** `terraform/modules/workload/tests/seam_search.tftest.hcl` — plan with a non-null `search_endpoint`; asserts the secret reference and ConfigMap are valid.
+
+---
+
 ## Data Platform (Fabric + Purview)
 
 **Requirement trigger:** analytics must not query the production database, and reports need a near-real-time copy of shop data in a governed lakehouse.
@@ -569,6 +615,8 @@ All environments share one subscription and one state account (`sttfstateplatfor
 ### Per-subscription extension (Enterprise Edition)
 
 When a component requires a separate subscription (QA, DR region, data spoke):
+
+0. **Request vCPU quota in the new subscription** before running any Terraform. Each new subscription starts with low default quota. File a quota increase request via the Azure portal (Subscriptions → Usage + Quotas) for at least `Standard_D*s_v5` (AKS system and user nodes) and `Standard_B*ms` (burstable nodes if still used). Quota increases typically approve within minutes for small requests and up to a business day for larger ones. Do not proceed to step 1 until the quota is confirmed. Add the quota confirmation (ticket number, date) as a comment in the environment's `env.hcl`.
 
 1. Run `terraform/bootstrap/<env>/` (plain Terraform, local state) in the new subscription. This creates the state account or adds a new container to the existing account.
 2. Add the per-environment container (`tfstate-qa`, `tfstate-hub-dr`, `tfstate-data`) with its ACL scoped to the new pipeline identity.

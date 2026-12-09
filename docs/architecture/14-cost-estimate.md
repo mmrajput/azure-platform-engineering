@@ -1,8 +1,8 @@
 # Azure Platform Cost Estimate (EUR)
 
-*Owner: Platform team · Status: planned · ADRs: — · Requirements: CON-01, CON-03*
+*Owner: Mahmood Rajput · Status: planned · ADRs: 0003, 0006, 0010 · Requirements: CON-01, CON-03, NFR-04*
 
-Only Base Edition components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Base Edition (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€240–475 in Azure charges**, inside the €500 hard limit. The Base Edition left running by mistake would cost about €930–1,180 per month. Each Enterprise Edition component has its own add-on cost documented below; the full set running 24/7 would cost a customer about €5,260–7,500 per month.
+Only Base Edition components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Base Edition (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€240–475 in Azure charges**, inside the €500 hard limit with margin at the bottom of the band and little at the top. The Base Edition left running by mistake would cost about €930–1,180 per month. Each Enterprise Edition component has its own add-on cost documented below; the full set running 24/7 would cost a customer about **€5,260–7,500 per month at [NFR-04](00-requirements.md) load targets** (500 req/s catalogue / 50 req/s cart and checkout normal, 5–10× peak). Platforms outside this load envelope require a different architecture; see [Capacity and design ceiling](01-overview.md#capacity-and-design-ceiling) in Overview.
 
 ## Assumptions
 

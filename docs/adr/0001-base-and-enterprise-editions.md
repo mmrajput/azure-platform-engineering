@@ -179,6 +179,9 @@ locals {
       firewall_private_ip     = null
       ddos_protection_plan_id = null
     }
+    security = {
+      defender_for_containers = false   # true only in sessions that demonstrate it; billed per vCore-hour
+    }
   }
 }
 ```
@@ -212,6 +215,10 @@ locals {
     network = {
       firewall_private_ip     = null
       ddos_protection_plan_id = null
+    }
+    security = {
+      # Enterprise Edition prod: set true; ~€0.0084/vCore-hour (10 vCores ≈ €61/month, 24/7)
+      defender_for_containers = true
     }
   }
 }
