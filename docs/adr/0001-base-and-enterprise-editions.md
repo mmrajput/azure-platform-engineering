@@ -6,6 +6,7 @@
 
 Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
+Revised 2026-12-09: wording; decision unchanged.
 
 ## Short summary
 
@@ -35,7 +36,7 @@ Every stack and every resource carries one of two tag values: `edition = base` o
 
 ### 2. Base Edition is always deployed
 
-Base Edition is the platform this project builds end to end. Its goal is to prove the architecture, the workflows and the repository structure work on a single engineer's budget. It is a small but faithful slice of the full design, not a throwaway prototype.
+Base Edition is the platform this project builds end to end. Its goal is to prove the architecture, the workflows and the repository structure work on the sandbox subscription's €500 budget. It is a small but faithful slice of the full design, not a throwaway prototype.
 
 *Why: the thing we deliver deserves a label that treats it as the deliverable.*
 
@@ -141,7 +142,7 @@ Consequences:
   - per-environment `subscription_id`, `state_account` and `state_container` variables
 - **The upgrade settings from point 4 also get tests.** Each Base Edition module is tested with its Base Edition values **and** with its Enterprise Edition values — for example `zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU — so the upgrade path is proven at plan time without any Enterprise Edition module.
 - Each Enterprise Edition component's documentation is detailed enough to build its module without redesigning anything: a module interface spec (inputs, outputs, dependencies), where its stack sits in the tree, its plug-in effects on Base Edition, the `env.hcl` lines that enable it, the policies it needs, its cost and a test plan. The per-component playbook lives in `docs/architecture/enterprise-components.md` (renamed from `enterprise-rollout.md`).
-- With no Enterprise Edition stacks in the tree, guards 3 and 4 of ADR 0001 no longer have an Enterprise-edition target to deny. Guard 3 is reshaped to check the `edition` tag matches the stack; guard 4 is replaced by the budget guard (see point 8).
+- With no Enterprise Edition stacks in the tree, guard 3 (edition-tag match) and guard 4 (budget guard) no longer have an Enterprise Edition target to deny. Guard 3 is reshaped to check the `edition` tag matches the stack; guard 4 is replaced by the budget guard (see point 8).
 
 *Why: an unbuilt Enterprise Edition module proves nothing a seam test cannot prove.*
 

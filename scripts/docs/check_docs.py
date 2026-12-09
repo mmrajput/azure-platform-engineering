@@ -331,7 +331,7 @@ def cmd_tone(args):
 # trace command
 # ---------------------------------------------------------------------------
 
-_REQ_ID_RE = re.compile(r'^(?:FR|NFR|OR|CON)-\d+$')
+_REQ_ID_RE = re.compile(r'^(?:CR|FR|NFR|OR|CON)-\d+$')
 _MD_FILENAME_RE = re.compile(r'\b([\w][\w.-]*\.md)\b')
 
 
@@ -343,8 +343,9 @@ def _req_sort_key(rid: str) -> tuple[str, int]:
 def _parse_met_by_tables(req_file: Path) -> dict[str, list[str]]:
     """Return {doc_basename: sorted [req_ids]} from 00-requirements.md.
 
-    Uses 'Met by' column for FR/NFR/OR tables and 'Source' column for the
-    Constraints table (Section 9).  Only counts .md files that exist in
+    Uses 'Met by' column for FR/NFR/OR tables, 'Source' column for the
+    Constraints table (Section 9), and 'Evidence' column for the Compliance
+    table (Section 6, CR-NN rows).  Only counts .md files that exist in
     docs/architecture/.
     """
     arch_dir = req_file.parent
@@ -352,11 +353,13 @@ def _parse_met_by_tables(req_file: Path) -> dict[str, list[str]]:
     doc_reqs: dict[str, set[str]] = {}
     met_by_col: int | None = None
     source_col: int | None = None
+    evidence_col: int | None = None
 
     for line in text.splitlines():
         if not line.startswith("|"):
             met_by_col = None
             source_col = None
+            evidence_col = None
             continue
 
         raw_cells = line.split("|")
@@ -370,19 +373,26 @@ def _parse_met_by_tables(req_file: Path) -> dict[str, list[str]]:
         if "Met by" in cells:
             met_by_col = cells.index("Met by")
             source_col = None
+            evidence_col = None
             continue
         if "Source" in cells and "Met by" not in cells and "ID" in cells:
             source_col = cells.index("Source")
             met_by_col = None
+            evidence_col = None
+            continue
+        if "Evidence" in cells and "Met by" not in cells and "Source" not in cells and "ID" in cells:
+            evidence_col = cells.index("Evidence")
+            met_by_col = None
+            source_col = None
             continue
 
         # Data row
-        active_col = met_by_col if met_by_col is not None else source_col
+        active_col = met_by_col if met_by_col is not None else (source_col if source_col is not None else evidence_col)
         if active_col is None or not cells or active_col >= len(cells):
             continue
 
         req_id = cells[0]
-        if not re.match(r"^(?:FR|NFR|OR|CON)-\d+$", req_id):
+        if not re.match(r"^(?:CR|FR|NFR|OR|CON)-\d+$", req_id):
             continue
 
         cell_text = cells[active_col]
