@@ -1,6 +1,6 @@
 # Network Architecture
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0014](../adr/0014-aks-pod-cidr.md) · Requirements: FR-11*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0014](../adr/0014-aks-pod-cidr.md) · Requirements: FR-06, FR-11*
 
 Hub-and-spoke topology: address space allocation, subnet design, peering, outbound egress, DNS, and private endpoint placement.
 

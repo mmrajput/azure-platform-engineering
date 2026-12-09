@@ -1,6 +1,6 @@
 # Claude Code Kickoff Prompt
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0010*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0010](../adr/0010-delivery-scope.md)*
 
 Copy this folder to `docs/architecture/` in an empty GitHub repository, then paste the prompt below into Claude Code to build the Base Edition components of the Azure architecture phase by phase.
 

@@ -1,6 +1,6 @@
 # Deployment Workflow: Terragrunt, ArgoCD and GitHub
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0003, 0004, 0006 · Requirements: FR-13*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md), [0004](../adr/0004-argocd-exec-provider-auth.md), [0006](../adr/0006-acr-session-scoped-ghcr-upstream.md) · Requirements: FR-02, NFR-08*
 
 Terragrunt owns everything behind the Azure API and applies once per merge; ArgoCD owns everything behind the Kubernetes API and pulls from Git continuously. See [Infrastructure as Code](05-iac-terragrunt.md), [Deployment Control](06-deployment-control.md) and [Testing](07-testing.md) for the surrounding context.
 

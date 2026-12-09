@@ -1,6 +1,6 @@
 # Delivery Plan
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0010 · Requirements: FR-10*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0010](../adr/0010-delivery-scope.md) · Requirements: FR-10*
 
 Ship the project in small, finished phases, and document each one before moving to the next.
 

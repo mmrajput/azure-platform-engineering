@@ -1,6 +1,6 @@
 # Security
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0002, 0003, 0005, 0006, 0007*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0002](../adr/0002-prod-approval-gate.md), [0003](../adr/0003-persistent-key-vault.md), [0005](../adr/0005-secrets-delivery-csi-not-eso.md), [0006](../adr/0006-acr-session-scoped-ghcr-upstream.md), [0007](../adr/0007-saleor-postgresql-password-auth.md) · Requirements: OR-04*
 
 Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain); detection gaps, licence requirements and accepted risks are recorded here.
 

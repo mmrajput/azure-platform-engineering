@@ -1,6 +1,6 @@
 # Observability
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0003, 0009*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md), [0009](../adr/0009-slo-tool-sloth-and-saleor-instrumentation.md) · Requirements: FR-07*
 
 Azure-native monitoring for Azure resources, the self-hosted open-source stack for Kubernetes. The design is built in two stages:
 

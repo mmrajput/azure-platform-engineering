@@ -1,6 +1,6 @@
 # Workload Contract
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0008, 0012 · Requirements: FR-08, FR-10*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0008](../adr/0008-saleor-migrations-and-seed-data.md), [0012](../adr/0012-nextjs-storefront.md) · Requirements: FR-01, FR-05, FR-10*
 
 The platform is application-agnostic. Anything that ships as a container image and a Helm chart runs on it unchanged — Java, Python, Go, C#, Node or anything else. Saleor is the reference workload because it exercises the platform fully (HTTP service, background workers, scheduled jobs, PostgreSQL, Redis and object storage); replacing it with another application changes the Helm release and nothing else.
 

@@ -1,6 +1,6 @@
 # Testing Infrastructure Code
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0001 · Requirements: SA-37, SA-42*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md)*
 
 Infrastructure code is tested in layers — `terraform test` on modules, Conftest on composed plans, integration applies in a throwaway resource group, and smoke checks after every deploy — so a mistake costs seconds at test time rather than a half-built stack at apply time.
 
