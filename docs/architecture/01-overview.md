@@ -1,5 +1,7 @@
 # Azure Reference Architecture
 
+*Owner: Platform team · Status: planned · ADRs: 0001 · Requirements: —*
+
 The cloud-agnostic design mapped to Azure, following the landing zone pattern: one subscription per environment in an enterprise, spoke VNets peered to a hub VNet, all PaaS services behind private endpoints. This project runs every environment in a single subscription; see [Subscription Model](02-subscription-model.md).
 
 ## Base Edition and Enterprise Edition
@@ -10,8 +12,6 @@ Every component carries one of two edition labels:
 - **Enterprise Edition** (`edition = enterprise`): additional stacks added to an environment when a customer requirement calls for them. No Enterprise Edition modules or stacks exist in this repository; the proof of "no redesign" lives in seam tests inside every Base Edition module. The per-component playbook is in [Enterprise Components](enterprise-components.md).
 
 Upgrades inside Base Edition (zones, SKU, HA mode, storage redundancy, retention) are settings in each environment's `env.hcl`, not separate components. Dev and prod can carry different settings. The guards are listed in [Deployment Control](06-deployment-control.md) and the budget guard policy is defined in [Governance](04-governance-enterprise-layer.md).
-
-In the diagram, solid boxes are Base Edition. Dashed boxes are Enterprise Edition components — documented here so the design is complete, built only when a customer needs them.
 
 ```mermaid
 flowchart LR
