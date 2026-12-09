@@ -286,7 +286,7 @@ flowchart LR
 
 - **GitHub Actions never runs `kubectl apply`.** For Kubernetes the merge is the deployment. CI holds no credentials for the workload clusters, so a compromised workflow cannot change them.
 - **Signing is keyless, and signed once.** Cosign signs with the workflow's GitHub OIDC identity in the one-time `release-images` run that pushes to ghcr.io; Kyverno checks the issuer (`https://token.actions.githubusercontent.com`) and the workflow's subject. No signing key exists to store or lose. Per-session rehydration uses `cosign copy` from ghcr.io, so ACR never re-signs — the signature stays bound to the image digest ([ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md)).
-- **ArgoCD reads the repository through a GitHub App or deploy key with read-only access.** A GitHub webhook to ArgoCD makes syncs near-instant instead of waiting for the poll interval.
+- **ArgoCD reads the repository through a GitHub App with read-only access.** A GitHub webhook to ArgoCD makes syncs near-instant instead of waiting for the poll interval.
 - **Promotion is a Git change.** Promoting to prod copies an image digest that has already run in the environment before it, and Kyverno rejects any image not signed by the pipeline.
 
 ## Where each job runs
