@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`11-security.md`](../architecture/11-security.md) (secrets catalogue), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (backup vault note)
+- **Applies to:** [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`11-security.md`](../architecture/11-security.md) (secrets catalog), [`13-storage-backup-dr.md`](../architecture/13-storage-backup-dr.md) (backup vault note)
 
 Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
@@ -54,7 +54,7 @@ Azure Key Vault supports multiple versions per secret; a `set` on an existing se
 2. **Disable the old version on compromise.** `az keyvault secret set-attributes --name <s> --version <old-id> --enabled false` ensures anyone who pinned the previous version stops getting it.
 3. **The audit trail is the KV diagnostic log.** Every `SecretSet` call lands in the persistent Log Analytics workspace via `_global/monitoring`; no separate rotation log is needed.
 
-Downstream propagation after a rotation depends on the consumer: CSI-mounted secrets need the Secrets Store CSI driver's poll interval to elapse and typically a pod restart; Terraform-read secrets (the PostgreSQL password) need a `terragrunt apply` on the `postgres` stack to pick up the latest version and push it to Azure. Per-secret rotation details live in the Secrets catalogue subsection of [`11-security.md`](../architecture/11-security.md).
+Downstream propagation after a rotation depends on the consumer: CSI-mounted secrets need the Secrets Store CSI driver's poll interval to elapse and typically a pod restart; Terraform-read secrets (the PostgreSQL password) need a `terragrunt apply` on the `postgres` stack to pick up the latest version and push it to Azure. Per-secret rotation details live in the Secrets catalog subsection of [`11-security.md`](../architecture/11-security.md).
 
 ## Roles
 

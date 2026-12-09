@@ -11,7 +11,7 @@ Revised 2026-12-08: wording shortened; decision unchanged.
 
 `03-networking.md` states the Azure CNI Overlay pod CIDR default is `192.168.0.0/16`. Azure's documented default for Azure CNI Overlay is `10.244.0.0/16`. The discrepancy must be resolved before the AKS module is written because pod CIDR is set at cluster creation and cannot be changed without rebuilding the cluster.
 
-Beyond the doc discrepancy, the choice of range matters for the platform's target customer — a regulated German enterprise with an on-premises data centre. If pods select source IPs from a range that also appears in customer routing tables (e.g. `192.168.0.0/16` for office subnets, or any `10.x` range for existing corporate VLANs), traffic destined for those on-premises subnets will match the pod overlay CIDR instead of the VPN route and will be dropped.
+Beyond the doc discrepancy, the choice of range matters for the platform's target customer — a regulated German enterprise with an on-premises data center. If pods select source IPs from a range that also appears in customer routing tables (e.g. `192.168.0.0/16` for office subnets, or any `10.x` range for existing corporate VLANs), traffic destined for those on-premises subnets will match the pod overlay CIDR instead of the VPN route and will be dropped.
 
 Pod CIDR is cluster-internal (Azure CNI Overlay: only AKS nodes consume VNet IPs; pod IPs are overlay-only and do not enter the VNet fabric). The concern is not VNet routing but application-layer routing: a pod trying to reach `192.168.1.0/24` on-premises will not get a route if the cluster kernel sees that CIDR as local.
 
