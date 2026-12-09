@@ -1,6 +1,6 @@
 # Developer Experience
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0009, 0012 · Requirements: FR-10, FR-11*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0009](../adr/0009-slo-tool-sloth-and-saleor-instrumentation.md), [0012](../adr/0012-nextjs-storefront.md) · Requirements: FR-01*
 
 The platform is a product. This document is the consumer view: the golden path for shipping a service, the workload contract, the self-service surface, and the explicit boundary between what the platform owns and what the team owns.
 

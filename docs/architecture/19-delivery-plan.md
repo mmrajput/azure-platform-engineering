@@ -1,6 +1,6 @@
 # Delivery Plan
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0010 · Requirements: FR-10*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0010](../adr/0010-delivery-scope.md) · Requirements: FR-10*
 
 Ship the project in small, finished phases, and document each one before moving to the next.
 
@@ -10,7 +10,7 @@ Each phase is deployed end to end, documented and tagged as a release before the
 
 | Phase | Done when | Release |
 | --- | --- | --- |
-| 1a. Repo and state | Repo, `CLAUDE.md` and `.claude/` from doc 18, minimal CI (`hcl fmt`, `fmt`, `validate`, `tflint`, `checkov`, `terraform test`, `conftest verify`), Terraform state backend bootstrapped with its policy exemption (see [`bootstrap.md`](bootstrap.md)) | v0.1a |
+| 1a. Repo and state | Repo, `CLAUDE.md` and `.claude/` from doc 18, minimal CI (`hcl fmt`, `fmt`, `validate`, `tflint`, `checkov`, `terraform test`, `conftest verify`, `check_docs trace`), Terraform state backend bootstrapped with its policy exemption (see [`bootstrap.md`](bootstrap.md)) | v0.1a |
 | 1b. Foundation | Persistent layer (`_global/foundation` and `_global/monitoring`: resource groups, OIDC identities with their federated credentials, budgets, Log Analytics), GitHub hardening, Azure DevOps project created; first module (`terraform/modules/network`) frozen as the canonical pattern — its `tests/` must pass all seam tests including `reserved_subnets_exist` (guards `AzureFirewallSubnet`, `AzureFirewallManagementSubnet`, `GatewaySubnet`, resolver subnets), `seam_firewall.tftest.hcl`, `seam_vpn.tftest.hcl`, `seam_resolver.tftest.hcl`, `seam_ddos.tftest.hcl`, `seam_frontdoor.tftest.hcl`, and `seam_flow_log.tftest.hcl`; Conftest `policy/testdata/` includes fixtures for both Base Edition and Enterprise Edition-valued plans (SA-37, SA-42); the pre-trial Entra P2 fallback test runs against a disposable resource group in `rg-ci-test` and the result is recorded | v0.1b |
 | 2. Governance | Management groups and Azure Policy in Terraform (including the **budget guard**: Deny on named expensive SKUs + €500 budget alert, guard 4 of [ADR 0001](../adr/0001-base-and-enterprise-editions.md), and the purge-protection rule per [ADR 0003](../adr/0003-persistent-key-vault.md)), Entra groups, PIM-eligible roles with an approver, break-glass accounts, first security alerts, `scripts/smoke/wait-for-policy.sh` written and run once | v0.2 |
 | 3. Hub and first cluster | Four hub stacks, hub runner, images mirrored into ACR, dev spoke, private AKS with Cilium, ArgoCD and the monitoring stack running; AKS module `tests/` includes `seam_cmk.tftest.hcl` (guards `disk_encryption_set_id` seam) and ACR module `tests/` includes `seam_georeplications.tftest.hcl` (guards `georeplications = []` seam) | v0.3 |

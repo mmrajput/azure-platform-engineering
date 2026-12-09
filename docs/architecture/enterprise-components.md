@@ -1,6 +1,6 @@
 # Enterprise Edition Components
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0001 · Requirements: NFR-04*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md) · Requirements: FR-11, FR-13*
 
 Each component is self-contained: nothing in Base Edition assumes it is present. Components plug into seams that already exist in every Base Edition module; adding one is an ADR, not a configuration flip. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) for the design decision, [01-overview.md](01-overview.md) for the catalog, and [07-testing.md](07-testing.md) for the seam tests.
 

@@ -7,6 +7,7 @@ Commands:
   diff <baseline.json>            List facts in the baseline absent from the repo now
   links                           Check every relative link and #anchor resolves
   tone [FILE ...]                 List banned-term hits per file (or all in-scope files)
+  trace                           Check Requirements: header fields against 00-requirements.md
 """
 
 import sys
@@ -327,6 +328,151 @@ def cmd_tone(args):
 
 
 # ---------------------------------------------------------------------------
+# trace command
+# ---------------------------------------------------------------------------
+
+_REQ_ID_RE = re.compile(r'^(?:FR|NFR|OR|CON)-\d+$')
+_MD_FILENAME_RE = re.compile(r'\b([\w][\w.-]*\.md)\b')
+
+
+def _req_sort_key(rid: str) -> tuple[str, int]:
+    m = re.match(r'([A-Z]+)-(\d+)', rid)
+    return (m.group(1), int(m.group(2))) if m else (rid, 0)
+
+
+def _parse_met_by_tables(req_file: Path) -> dict[str, list[str]]:
+    """Return {doc_basename: sorted [req_ids]} from 00-requirements.md.
+
+    Uses 'Met by' column for FR/NFR/OR tables and 'Source' column for the
+    Constraints table (Section 9).  Only counts .md files that exist in
+    docs/architecture/.
+    """
+    arch_dir = req_file.parent
+    text = req_file.read_text(encoding="utf-8")
+    doc_reqs: dict[str, set[str]] = {}
+    met_by_col: int | None = None
+    source_col: int | None = None
+
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            met_by_col = None
+            source_col = None
+            continue
+
+        raw_cells = line.split("|")
+        cells = [c.strip() for c in raw_cells[1:-1]]  # drop leading/trailing empty
+
+        # Skip separator rows
+        if all(re.match(r"^-+$", c) for c in cells if c):
+            continue
+
+        # Detect header row
+        if "Met by" in cells:
+            met_by_col = cells.index("Met by")
+            source_col = None
+            continue
+        if "Source" in cells and "Met by" not in cells and "ID" in cells:
+            source_col = cells.index("Source")
+            met_by_col = None
+            continue
+
+        # Data row
+        active_col = met_by_col if met_by_col is not None else source_col
+        if active_col is None or not cells or active_col >= len(cells):
+            continue
+
+        req_id = cells[0]
+        if not re.match(r"^(?:FR|NFR|OR|CON)-\d+$", req_id):
+            continue
+
+        cell_text = cells[active_col]
+        for md_m in _MD_FILENAME_RE.finditer(cell_text):
+            basename = md_m.group(1)
+            if (arch_dir / basename).exists():
+                doc_reqs.setdefault(basename, set()).add(req_id)
+
+    return {doc: sorted(ids, key=_req_sort_key) for doc, ids in doc_reqs.items()}
+
+
+def _get_requirements_field(doc: Path) -> str:
+    """Return the value after 'Requirements:' in the doc header, or '' if absent."""
+    try:
+        lines = doc.read_text(encoding="utf-8").splitlines()
+    except Exception:
+        return ""
+    for line in lines[:10]:
+        line = line.strip()
+        if line.startswith("*") and line.endswith("*"):
+            for part in line.strip("*").split("·"):  # · = U+00B7
+                part = part.strip()
+                if part.startswith("Requirements:"):
+                    return part[len("Requirements:"):].strip()
+    return ""
+
+
+def _parse_req_field(raw: str) -> list[str]:
+    """Split a Requirements field value into tokens."""
+    if not raw or raw == "—" or raw == "-":
+        return []
+    return [t.strip() for t in raw.split(",") if t.strip()]
+
+
+def cmd_trace(args):
+    req_file = REPO_ROOT / ARCH_DIR / "00-requirements.md"
+    if not req_file.exists():
+        print(f"ERROR: {req_file} not found", file=sys.stderr)
+        sys.exit(1)
+
+    expected = _parse_met_by_tables(req_file)
+
+    arch_docs = sorted((REPO_ROOT / ARCH_DIR).glob("*.md"))
+    # 00-requirements.md is the source, not a target
+    arch_docs = [d for d in arch_docs if d.name != "00-requirements.md" and d.name != "README.md"]
+
+    errors: list[str] = []
+
+    for doc in arch_docs:
+        basename = doc.name
+        exp_ids = expected.get(basename, [])
+        raw = _get_requirements_field(doc)
+        actual_tokens = _parse_req_field(raw)
+
+        bad_fmt = [t for t in actual_tokens if not _REQ_ID_RE.match(t)]
+        valid_actual = [t for t in actual_tokens if _REQ_ID_RE.match(t)]
+
+        exp_set = set(exp_ids)
+        act_set = set(valid_actual)
+        missing = sorted(exp_set - act_set, key=_req_sort_key)
+        extra = sorted(act_set - exp_set, key=_req_sort_key)
+
+        # Order check: valid IDs should be in ascending sorted order
+        correct_order = sorted(act_set, key=_req_sort_key)
+        order_wrong = valid_actual != correct_order and not missing and not extra and not bad_fmt
+
+        rel = str(doc.relative_to(REPO_ROOT))
+        lines: list[str] = []
+        if bad_fmt:
+            lines.append(f"  bad-format IDs (not FR/NFR/OR/CON): {', '.join(bad_fmt)}")
+        if missing:
+            lines.append(f"  missing: {', '.join(missing)}")
+        if extra:
+            lines.append(f"  extra:   {', '.join(extra)}")
+        if order_wrong:
+            lines.append(f"  wrong order: got [{', '.join(valid_actual)}], want [{', '.join(correct_order)}]")
+        if lines:
+            errors.append(f"\n{rel}:")
+            errors.extend(lines)
+
+    if errors:
+        print("Traceability errors:")
+        for e in errors:
+            print(e)
+        sys.exit(1)
+    else:
+        print(f"Traceability OK ({len(arch_docs)} docs checked).")
+
+
+# ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
@@ -345,6 +491,8 @@ def main():
     p_tone = sub.add_parser("tone", help="Check for banned tone patterns")
     p_tone.add_argument("files", nargs="*", help="Specific files to check (default: all in-scope)")
 
+    sub.add_parser("trace", help="Check Requirements: header fields against 00-requirements.md")
+
     args = parser.parse_args()
 
     os.chdir(REPO_ROOT)
@@ -357,6 +505,8 @@ def main():
         cmd_links(args)
     elif args.command == "tone":
         cmd_tone(args)
+    elif args.command == "trace":
+        cmd_trace(args)
     else:
         parser.print_help()
         sys.exit(1)

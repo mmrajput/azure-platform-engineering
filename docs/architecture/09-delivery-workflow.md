@@ -1,6 +1,6 @@
 # Implementation Workflow: Azure DevOps, MCP and GitHub
 
-*Owner: Mahmood Rajput · Status: planned · Requirements: OR-01*
+*Owner: Mahmood Rajput · Status: planned · Requirements: OR-03*
 
 Azure DevOps Boards holds the work, GitHub holds the code, and Claude Code connects them through the Azure DevOps MCP server and the gh CLI; a human approves the backlog, every architecture decision and every merge.
 

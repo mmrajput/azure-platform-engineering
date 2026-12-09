@@ -1,6 +1,6 @@
 # Storage, Backup and Disaster Recovery
 
-*Owner: Mahmood Rajput · Status: planned · ADRs: 0003, 0013*
+*Owner: Mahmood Rajput · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md), [0013](../adr/0013-primary-region.md) · Requirements: CON-02, FR-08, FR-13, NFR-02, NFR-03, NFR-06, NFR-07*
 
 How data is stored, protected, restored, and recovered after the loss of a zone or a region. The strategy rests on one principle: **rebuild what is code, back up only what is data.** Clusters, add-ons, workloads, dashboards and policies are defined in Git and recreated by Terragrunt and ArgoCD, so they need no backup. What cannot be recreated from Git (the database, uploaded media, the Terraform state, secrets that were not generated) gets layered protection with stated recovery targets.
 
