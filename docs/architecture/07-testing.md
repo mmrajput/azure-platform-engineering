@@ -1,8 +1,8 @@
 # Testing Infrastructure Code
 
-Infrastructure code is tested at two levels. **Modules** are plain Terraform and are tested with `terraform test`. The **composed result**, the plan Terragrunt builds from a module, `env.hcl` and its `settings`, is tested with policy checks on the plan. Terragrunt has no test framework of its own and does not need one.
+*Owner: Platform team · Status: planned · ADRs: 0001 · Requirements: SA-37, SA-42*
 
-The goal is to find mistakes before an apply. AKS clusters take 10 to 20 minutes to create, and Enterprise Edition components such as a Firewall or VPN Gateway up to 45, so a mistake found by a test costs seconds while the same mistake found by apply costs half an hour and a half-built stack.
+Infrastructure code is tested in layers — `terraform test` on modules, Conftest on composed plans, integration applies in a throwaway resource group, and smoke checks after every deploy — so a mistake costs seconds at test time rather than a half-built stack at apply time.
 
 ## Test levels
 
@@ -16,8 +16,6 @@ The goal is to find mistakes before an apply. AKS clusters take 10 to 20 minutes
 | Smoke tests | `scripts/smoke/<env>.sh`, on the hub runner | After every apply | None extra | A deployment that applied but does not work |
 | Drift check | `terragrunt run --all plan -detailed-exitcode` | In the `down` workflow before every teardown, and in the apply workflow before every apply | None | Changes made outside Terraform during the session |
 | Load test | k6 against the reference workload in dev | On demand, from phase 6 | Session time only | Autoscaling (HPA, KEDA, cluster autoscaler) and SLOs under load |
-
-Everything that costs nothing runs on every PR. Integration tests cost money and time, so they run only when a module is frozen and tagged, which is the point where the module-versioning rule says a new version becomes available to other environments. A nightly drift check would only report that the environments are gone, so drift is checked while they exist.
 
 ## Module unit tests
 
@@ -202,11 +200,11 @@ run "three_zone_values_accepted" {
 
 The network module is the first module written and the pattern every later module copies, so its tests are reviewed as closely as its code and set the standard for all later modules.
 
-No Enterprise Edition modules exist in `terraform/`. The seam tests above are the proof that Enterprise Edition components can be added without redesigning Base Edition modules. The integration risk (a seam that looks right at plan time but breaks when the real Azure resource is created) is documented in [ADR 0001](../adr/0001-base-and-enterprise-editions.md) risks section.
+Seam tests prove that Enterprise Edition components can be added without redesigning Base Edition modules; integration risks are documented in [ADR 0001](../adr/0001-base-and-enterprise-editions.md).
 
 ## Plan policy tests
 
-Unit tests check a module on its own. Plan policy tests check what Terragrunt actually builds for one environment. For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
+For each changed stack, CI produces the plan as JSON and runs Conftest against the rules in `policy/`:
 
 ```bash
 # Run by CI in each changed stack folder
@@ -274,8 +272,6 @@ deny contains msg if {
 }
 ```
 
-Each rule has a `conftest verify` test with sample plans in `policy/testdata/`, including one where the block a rule reads is missing entirely, so a rule that silently never fires is caught.
-
 **Two-configuration testdata requirement (SA-42):** `policy/testdata/` must include plan fixtures for both configurations, for every `require-*` rule:
 
 | Fixture file | Configuration | Expected Conftest result |
@@ -284,9 +280,7 @@ Each rule has a `conftest verify` test with sample plans in `policy/testdata/`, 
 | `policy/testdata/enterprise_valued_plan.json` | Enterprise Edition variable values in a Base Edition module (`ha_mode = "ZoneRedundant"`, `zones = [1,2,3]`, `sku = "GP_Standard_D2ds_v5"`) | **No violation from `edition.rego`** — all resources still carry `edition = base`; the `require-*` rules pass because the requirements ARE met; Conftest produces no `deny` message |
 | `policy/testdata/noncompliant_plan.json` | Enterprise Edition values but missing a required setting (e.g. `ha_mode = "ZoneRedundant"` demanded by policy but server configured with `ha_mode = null`) | **Violation expected** — `conftest verify` asserts this fixture produces a `deny` from `policy/postgres.rego` |
 
-The `noncompliant_plan.json` fixture proves the rule fires when the requirement is not met; the `enterprise_valued_plan.json` fixture proves it does not false-positive when the requirement IS met; the `base_plan.json` fixture proves the Audit-mode Base Edition path produces no noise.
-
-Add a `conftest verify` run for each fixture to `policy/tests/` and reference all three in the CI policy-check step.
+The `noncompliant_plan.json` fixture proves the rule fires when the requirement is not met; the `enterprise_valued_plan.json` fixture proves it does not false-positive when the requirement IS met; the `base_plan.json` fixture proves the Audit-mode Base Edition path produces no noise. `conftest verify` runs for all three fixtures live in `policy/tests/`.
 
 The same rule is checked at three points, each earlier and cheaper than the next:
 
@@ -311,7 +305,7 @@ When a module version is tagged, CI runs `tests-integration/` with `command = ap
 
 ## Smoke tests after apply
 
-An apply that succeeds can still produce a platform that does not work. After every apply the workflow runs `scripts/smoke/<env>.sh` on the hub runner, which is the only place with a path to the private endpoints:
+After every apply, `scripts/smoke/<env>.sh` runs on the hub runner — the only host with a path to the private endpoints:
 
 | Check | How |
 | --- | --- |
@@ -325,6 +319,4 @@ A failing smoke test fails the workflow and raises an alert. It does not roll ba
 
 ## What not to test
 
-Test our own logic, not the provider's. A test that `azurerm_resource_group` sets the name it was given only proves the provider works. Good tests cover what can actually go wrong in our code: computed names, `for_each` and `count` logic, conditional resources, Base Edition values and Enterprise Edition seam inputs and validation rules. One test file per module with a handful of runs is enough.
-
-**Why this design:** Testing runs in layers, cheapest first. Module logic is tested with `terraform test` against a mock provider on every PR, with no Azure cost. Each Base Edition module includes seam tests (proving Enterprise Edition component interfaces are valid) and upgrade-value tests (proving the module works with Enterprise Edition settings like `zones = [1,2,3]`), so the "no redesign" claim is proven by running tests, not by description. The composed plan for each environment is checked with Conftest against the same rules Azure Policy enforces, so a non-compliant change fails the PR instead of the apply. Real Azure integration tests run only when a module version is tagged, in a throwaway resource group. After every apply, smoke tests confirm the platform actually works, and a drift plan runs before every teardown.
+Test our own logic, not the provider's — a test that `azurerm_resource_group` sets the name it was given only proves the provider works. Good tests cover computed names, `for_each` and `count` logic, conditional resources, seam inputs and validation rules. One test file per module with a handful of runs is enough.

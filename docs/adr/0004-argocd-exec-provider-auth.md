@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (cluster-secret bridge), [`11-security.md`](../architecture/11-security.md) (ArgoCD workload identity)
+- **Applies to:** [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (cluster-secret bridge), [`11-security.md`](../architecture/11-security.md) (ArgoCD workload identity)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 

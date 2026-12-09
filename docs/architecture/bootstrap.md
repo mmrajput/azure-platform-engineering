@@ -1,5 +1,7 @@
 # Bootstrap: first-time manual order
 
+*Owner: Platform team · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md)*
+
 Most of the platform is created from code and destroyed every evening. A handful of objects cannot be, because the tools that build the rest need them first. This file is the one place that records that order.
 
 Read this once before starting phase 1 on a fresh tenant. Later sessions never run it; the persistent layer and the state account survive every teardown.
@@ -45,15 +47,14 @@ flowchart TB
     class B9 wait
 ```
 
-Steps `B1`–`B3` are manual and happen once in a human's lifetime per tenant.
-Steps `B4`–`B8` are the first Terraform applied in this project. They are the subject of phase 1 (`v0.1`) and phase 2 (`v0.2`); see [Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B8` cover phases 1 (`v0.1`) and 2 (`v0.2`); see [Delivery Plan](19-delivery-plan.md).
 
 ### B4 — `terraform/bootstrap/`
 
 - Plain Terraform (no Terragrunt), with **local state** on the engineer's machine. There is no backend yet to store it in.
 - Creates: the `rg-shared-tfstate` resource group and the `sttfstateplatform` storage account with three containers: `tfstate-hub`, `tfstate-dev`, and `tfstate-prod`. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
 - Each container's ACL is scoped to the pipeline identity for that environment (`id-oidc-hub`, `id-oidc-dev`, `id-oidc-prod`). The engineer is granted Storage Blob Data Contributor on each container for the initial applies.
-- `env.hcl` in each environment declares `state_account = "sttfstateplatform"` and `state_container = "tfstate-<env>"`, read from the matching `ARM_STATE_ACCOUNT_<ENV>` and `ARM_STATE_CONTAINER_<ENV>` environment variables. `root.hcl` reads those locals and passes them to the `remote_state` block.
+- `env.hcl` in each environment declares `state_account` and `state_container` read from `ARM_STATE_ACCOUNT_<ENV>` and `ARM_STATE_CONTAINER_<ENV>` environment variables; `root.hcl` wires these into the `remote_state` block (see [Infrastructure as Code](05-iac-terragrunt.md)).
 
 ### B5 — Migrate the bootstrap state
 
@@ -98,11 +99,9 @@ Management groups, policy definitions, initiatives, assignments and exemptions; 
 The design handles this in two ways:
 
 1. **`_global/governance` is applied once in phase 2 and then survives every teardown.** The propagation wait is paid once in the whole project, not every session.
-2. **Phase 2 ends with a verification step**, before phase 3 starts: a short script (`scripts/smoke/wait-for-policy.sh`) creates a deliberately non-compliant test resource in `rg-ci-test` (a storage account with public network access enabled, and one of the named expensive SKUs from the budget guard deny list) and polls for the Policy deny or an Activity Log `PolicyEvaluationDetails` event. The script exits 0 once the deny fires or a 30-minute timeout is reached. Phase 2 is not released until it passes.
+2. **Phase 2 ends with `scripts/smoke/wait-for-policy.sh`**: creates a deliberately non-compliant resource in `rg-ci-test` and polls for the Policy deny or an Activity Log `PolicyEvaluationDetails` event (30-minute timeout). Phase 2 is not released until it passes.
 
-Normal sessions after phase 2 do not pay this wait at all, because policy is already live.
-
-**For later edits to `_global/governance`** (adding a new policy, tightening a scope): the engineer applies it, then re-runs `wait-for-policy.sh` against the new rule, then runs no other apply against affected scopes until it passes.
+Normal sessions after phase 2 do not pay this wait. For any later `_global/governance` edit: apply, then re-run `wait-for-policy.sh`, then apply dependent stacks.
 
 ## Order on a fresh re-bootstrap (recovery scenario)
 
@@ -114,7 +113,3 @@ If the state account is lost (platform-wide disaster; not covered by Base Editio
 4. Import the recreated state account into the bootstrap state, re-migrate the bootstrap state, and re-apply `_global/*`.
 
 This path is documented for completeness; the Base Edition's `prevent_destroy` and versioning should keep it from ever running.
-
-## What the README index says
-
-This file sits alongside the numbered architecture files but is not a topic like the others — it describes a one-time procedure. The [README index](README.md) lists it under *Foundation — read these before anything else* with the note "on a fresh tenant only".

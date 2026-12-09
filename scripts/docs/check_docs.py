@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""
+check_docs.py — documentation quality checks for the simplification pass.
+
+Commands:
+  facts [--out FILE]              Extract tracked facts from all in-scope files
+  diff <baseline.json>            List facts in the baseline absent from the repo now
+  links                           Check every relative link and #anchor resolves
+  tone [FILE ...]                 List banned-term hits per file (or all in-scope files)
+"""
+
+import sys
+import os
+import re
+import json
+import argparse
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# ---------------------------------------------------------------------------
+# In-scope files
+# ---------------------------------------------------------------------------
+
+ALWAYS_IN_SCOPE = [
+    "README.md",
+    "CLAUDE.md",
+    "docs/review/README.md",
+]
+
+ARCH_DIR = Path("docs/architecture")
+ADR_DIR  = Path("docs/adr")
+RULES_DIR = Path(".claude/rules")
+
+OUT_OF_SCOPE = {
+    "docs/review/2026-12-azure-sa-triage.md",
+}
+
+
+def in_scope_files() -> list[Path]:
+    """Return all in-scope markdown files relative to REPO_ROOT."""
+    files = []
+    for rel in ALWAYS_IN_SCOPE:
+        p = REPO_ROOT / rel
+        if p.exists():
+            files.append(p)
+
+    for d in [ARCH_DIR, ADR_DIR, RULES_DIR]:
+        dirpath = REPO_ROOT / d
+        if dirpath.is_dir():
+            files += sorted(dirpath.rglob("*.md"))
+
+    # deduplicate while preserving order
+    seen = set()
+    result = []
+    for f in files:
+        key = f.resolve()
+        if key not in seen:
+            seen.add(key)
+            # exclude out-of-scope
+            rel = str(f.relative_to(REPO_ROOT))
+            if rel not in OUT_OF_SCOPE:
+                result.append(f)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Fact extraction patterns
+# ---------------------------------------------------------------------------
+
+FACT_PATTERNS = [
+    ("req_id",        re.compile(r'\b(FR|NFR|CR|OR|CON)-\d+')),
+    ("adr_ref",       re.compile(r'\bADR[\s\-]?0*(\d+)', re.IGNORECASE)),
+    ("sa_id",         re.compile(r'\bSA-\d+')),
+    ("money",         re.compile(r'[€$]\s*[\d,]+(?:\.\d+)?(?:\s*(?:\/\s*(?:hour|hr|month|mo|year|yr|session|run)))?', re.IGNORECASE)),
+    ("number_unit",   re.compile(r'\b\d+(?:\.\d+)?\s*(?:ms|s\b|min\b|hr\b|hours?\b|days?\b|%|req\/s|GB|TB|vCPU|vCPUs|RPS|RPO|RTO|k\b)', re.IGNORECASE)),
+    ("cidr",          re.compile(r'\b\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}\b')),
+    ("sku",           re.compile(r'\b(?:Standard_[A-Z][A-Za-z0-9_]+|Basic|Standard|Premium|Burstable|General Purpose|Business Critical|D\d+(?:a?ds?)?_v\d)\b')),
+    ("verify_marker", re.compile(r'verify:')),
+    ("url",           re.compile(r'https?://[^\s\)\]"<>]+')),
+    ("backtick_id",   re.compile(r'`[a-zA-Z][a-zA-Z0-9_\-./]{2,}`')),
+]
+
+
+def extract_facts(files: list[Path]) -> dict:
+    """Return {fact_type: {value: [rel_path, ...]}}"""
+    facts: dict[str, dict[str, list[str]]] = {}
+    for f in files:
+        rel = str(f.relative_to(REPO_ROOT))
+        try:
+            text = f.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        for name, pattern in FACT_PATTERNS:
+            for m in pattern.finditer(text):
+                val = m.group(0).strip()
+                facts.setdefault(name, {}).setdefault(val, [])
+                if rel not in facts[name][val]:
+                    facts[name][val].append(rel)
+    return facts
+
+
+# ---------------------------------------------------------------------------
+# facts command
+# ---------------------------------------------------------------------------
+
+def cmd_facts(args):
+    files = in_scope_files()
+    facts = extract_facts(files)
+    out = json.dumps(facts, indent=2, ensure_ascii=False)
+    if args.out:
+        Path(args.out).write_text(out, encoding="utf-8")
+        print(f"Wrote {args.out}")
+    else:
+        print(out)
+
+
+# ---------------------------------------------------------------------------
+# diff command
+# ---------------------------------------------------------------------------
+
+def cmd_diff(args):
+    baseline_path = Path(args.baseline)
+    if not baseline_path.exists():
+        print(f"ERROR: baseline not found: {baseline_path}", file=sys.stderr)
+        sys.exit(1)
+
+    baseline: dict = json.loads(baseline_path.read_text(encoding="utf-8"))
+    current  = extract_facts(in_scope_files())
+
+    losses = []
+    for fact_type, entries in baseline.items():
+        for val, orig_files in entries.items():
+            # A fact is "lost" only if it appears in no current in-scope file
+            current_files = current.get(fact_type, {}).get(val, [])
+            if not current_files:
+                losses.append({
+                    "type": fact_type,
+                    "value": val,
+                    "was_in": orig_files,
+                })
+
+    if losses:
+        print(f"{len(losses)} fact(s) present in baseline but absent now:\n")
+        for loss in losses:
+            print(f"  [{loss['type']}] {loss['value']!r}")
+            print(f"    was in: {', '.join(loss['was_in'])}")
+        sys.exit(1)
+    else:
+        print("No facts lost.")
+
+
+# ---------------------------------------------------------------------------
+# links command
+# ---------------------------------------------------------------------------
+
+def github_slug(heading: str) -> str:
+    """Convert a markdown heading text to its GitHub anchor slug."""
+    slug = heading.lower()
+    slug = re.sub(r'[^\w\s\-]', '', slug)
+    slug = re.sub(r'[\s]+', '-', slug.strip())
+    slug = re.sub(r'-+', '-', slug)
+    return slug
+
+
+def headings_in_file(path: Path) -> set[str]:
+    """Return all GitHub-slug anchors defined in a markdown file."""
+    slugs = set()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except Exception:
+        return slugs
+    # Count duplicate headings for GitHub's de-duplication
+    counts: dict[str, int] = {}
+    for m in re.finditer(r'^#{1,6}\s+(.+)', text, re.MULTILINE):
+        heading = m.group(1).strip()
+        base = github_slug(heading)
+        counts[base] = counts.get(base, 0) + 1
+        n = counts[base]
+        if n == 1:
+            slugs.add(base)
+        else:
+            slugs.add(f"{base}-{n - 1}")
+    return slugs
+
+
+def cmd_links(args):
+    files = in_scope_files()
+    errors = []
+
+    # Pattern: [text](target) or [text]: target
+    link_pattern = re.compile(r'\[(?:[^\]]*)\]\(([^)]+)\)')
+
+    for src in files:
+        src_rel = str(src.relative_to(REPO_ROOT))
+        try:
+            text = src.read_text(encoding="utf-8")
+        except Exception:
+            continue
+
+        for m in link_pattern.finditer(text):
+            raw = m.group(1).strip()
+            # Skip absolute URLs and mailto
+            if raw.startswith(("http://", "https://", "mailto:")):
+                continue
+            # Split anchor
+            if "#" in raw:
+                file_part, anchor = raw.split("#", 1)
+            else:
+                file_part, anchor = raw, None
+
+            # Resolve target file
+            if file_part:
+                target = (src.parent / file_part).resolve()
+                rel_target = str(target.relative_to(REPO_ROOT)) if target.is_relative_to(REPO_ROOT) else file_part
+                if not target.exists():
+                    errors.append(f"{src_rel}: broken link → {raw!r} (file not found: {rel_target})")
+                    continue
+                anchor_file = target
+            else:
+                # Same-file anchor
+                anchor_file = src
+
+            if anchor:
+                valid_slugs = headings_in_file(anchor_file)
+                if anchor not in valid_slugs:
+                    errors.append(
+                        f"{src_rel}: broken anchor → {raw!r} "
+                        f"(#{anchor} not in {str(anchor_file.relative_to(REPO_ROOT))})"
+                    )
+
+    if errors:
+        print(f"{len(errors)} broken link(s):\n")
+        for e in errors:
+            print(f"  {e}")
+        sys.exit(1)
+    else:
+        print(f"All links OK ({len(files)} files checked).")
+
+
+# ---------------------------------------------------------------------------
+# tone command
+# ---------------------------------------------------------------------------
+
+# Terms banned outside README "About this project"
+# Each entry: (label, compiled pattern)
+TONE_PATTERNS = [
+    ("Demo profile",        re.compile(r'\bDemo\b')),
+    ("profile assignment",  re.compile(r'\bprofile\s*=')),
+    ("production-grade",    re.compile(r'production-grade', re.IGNORECASE)),
+    ("production-ready",    re.compile(r'production-ready', re.IGNORECASE)),
+    ("production-style",    re.compile(r'production-style', re.IGNORECASE)),
+    ("Interview answer",    re.compile(r'\bInterview answer\b', re.IGNORECASE)),
+    ("old model",           re.compile(r'\bold model\b', re.IGNORECASE)),
+    ("progress.md ref",     re.compile(r'\bprogress\.md\b')),
+    ("Stage 2",             re.compile(r'\bStage 2\b')),
+    ("review layer number", re.compile(r'\bL\d+-\d+\b')),
+    ("portfolio",           re.compile(r'\bportfolio\b', re.IGNORECASE)),
+    ("interview",           re.compile(r'\binterview\b', re.IGNORECASE)),
+    ("hiring",              re.compile(r'\bhiring\b', re.IGNORECASE)),
+    ("recruiter",           re.compile(r'\brecruiter\b', re.IGNORECASE)),
+    ("LinkedIn",            re.compile(r'\bLinkedIn\b', re.IGNORECASE)),
+    ("showcase",            re.compile(r'\bshowcase\b', re.IGNORECASE)),
+    ("my skills",           re.compile(r'\bmy skills\b', re.IGNORECASE)),
+    ("enterprise-grade",    re.compile(r'\benterprise-grade\b', re.IGNORECASE)),
+    ("best-in-class",       re.compile(r'\bbest-in-class\b', re.IGNORECASE)),
+    ("cutting-edge",        re.compile(r'\bcutting-edge\b', re.IGNORECASE)),
+    ("seamless",            re.compile(r'\bseamless\b', re.IGNORECASE)),
+    ("robust adjective",    re.compile(r'\brobust\b', re.IGNORECASE)),
+]
+
+ABOUT_SECTION_PATTERN = re.compile(
+    r'##\s+About this project.*?(?=\n##\s|\Z)', re.DOTALL
+)
+
+
+def strip_about_section(text: str) -> str:
+    """Remove 'About this project' section so tone check ignores it."""
+    return ABOUT_SECTION_PATTERN.sub("", text)
+
+
+def tone_check_file(path: Path, is_readme: bool = False) -> list[dict]:
+    """Return list of {label, line_no, snippet} hits."""
+    hits = []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except Exception:
+        return hits
+
+    check_text = strip_about_section(text) if is_readme else text
+
+    # Work line by line for accurate line numbers
+    # Build a map of char offset → line number
+    lines = check_text.splitlines(keepends=True)
+    for lineno, line in enumerate(lines, 1):
+        for label, pattern in TONE_PATTERNS:
+            if pattern.search(line):
+                hits.append({
+                    "label": label,
+                    "line": lineno,
+                    "snippet": line.rstrip()[:120],
+                })
+    return hits
+
+
+def cmd_tone(args):
+    if args.files:
+        files = [REPO_ROOT / f for f in args.files]
+    else:
+        files = in_scope_files()
+
+    total = 0
+    for f in files:
+        is_readme = f.name == "README.md" and f.parent == REPO_ROOT
+        hits = tone_check_file(f, is_readme=is_readme)
+        if hits:
+            rel = str(f.relative_to(REPO_ROOT))
+            print(f"\n{rel} — {len(hits)} hit(s):")
+            for h in hits:
+                print(f"  line {h['line']:4d}  [{h['label']}]  {h['snippet']}")
+            total += len(hits)
+
+    if total == 0:
+        print("No tone issues found.")
+    else:
+        print(f"\nTotal: {total} hit(s)")
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command")
+
+    p_facts = sub.add_parser("facts", help="Extract facts baseline")
+    p_facts.add_argument("--out", metavar="FILE", help="Write JSON to FILE instead of stdout")
+
+    p_diff = sub.add_parser("diff", help="Compare current facts to baseline")
+    p_diff.add_argument("baseline", help="Path to baseline JSON")
+
+    sub.add_parser("links", help="Check all relative links and anchors")
+
+    p_tone = sub.add_parser("tone", help="Check for banned tone patterns")
+    p_tone.add_argument("files", nargs="*", help="Specific files to check (default: all in-scope)")
+
+    args = parser.parse_args()
+
+    os.chdir(REPO_ROOT)
+
+    if args.command == "facts":
+        cmd_facts(args)
+    elif args.command == "diff":
+        cmd_diff(args)
+    elif args.command == "links":
+        cmd_links(args)
+    elif args.command == "tone":
+        cmd_tone(args)
+    else:
+        parser.print_help()
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

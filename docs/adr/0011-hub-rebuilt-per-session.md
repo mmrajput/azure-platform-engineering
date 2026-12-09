@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-05
-- **Applies to:** L12 (scope vs budget), [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (bootstrap order), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (persistent-layer paragraph)
+- **Applies to:** [`05-iac-terragrunt.md`](../architecture/05-iac-terragrunt.md) (persistent layer), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (bootstrap order), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (persistent-layer paragraph)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 

@@ -1,10 +1,12 @@
 # Infrastructure as Code: Terraform with Terragrunt
 
-Terraform describes the resources; Terragrunt wires the stacks together. Modules stay plain Terraform with no Terragrunt inside them, so any module can still be used on its own. Governance (management groups, Azure Policy, PIM) is Terraform too, so the whole platform has one toolchain and one set of tests.
+*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0003](../adr/0003-persistent-key-vault.md)*
+
+Terraform describes the resources; Terragrunt wires the stacks together. Modules stay plain Terraform with no Terragrunt inside them. Governance (management groups, Azure Policy, PIM) is Terraform too — one toolchain, one set of tests.
 
 ## What Terragrunt solves here
 
-The hub is split into four stacks so that no single apply runs longer than about 30 minutes, and the slow management cluster never blocks the rest. With plain Terraform, that split creates these problems, and every spoke environment repeats them:
+The hub is split into four stacks so no single apply runs longer than 30 minutes and the slow management cluster never blocks the rest. With plain Terraform that split creates these problems, repeated for every spoke environment:
 
 | Problem with plain Terraform | What Terragrunt does instead |
 | --- | --- |
@@ -230,9 +232,7 @@ inputs = {
 }
 ```
 
-Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-network` for the hub VNet ID and the session-scoped private DNS zone IDs, on `../../_global/foundation` for the persistent `privatelink.vaultcore.azure.net` zone and the dev Key Vault resource, and `dev/aks` depends on `../network` and `../../hub/02-shared` for subnets and ACR.
-
-Egress uses a NAT Gateway in every VNet with a cluster or a runner (hub, dev, prod), because a NAT Gateway serves only subnets in its own VNet. The network module already takes `outbound_type` and `firewall_private_ip` as inputs, so adding an Azure Firewall Enterprise Edition component is one new hub stack plus a dependency in each spoke's `network` stack — not a change to the module. This seam is proven by seam tests in the `network` module per [Testing](07-testing.md).
+Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-network` for the hub VNet ID and the session-scoped private DNS zone IDs, on `../../_global/foundation` for the persistent `privatelink.vaultcore.azure.net` zone and the dev Key Vault resource, and `dev/aks` depends on `../network` and `../../hub/02-shared` for subnets and ACR. The network module's seam variables (`outbound_type`, `firewall_private_ip`) mean adding Azure Firewall is one new hub stack plus a dependency — no module change. This seam is proven by seam tests per [Testing](07-testing.md).
 
 ## Module versioning
 
@@ -248,4 +248,3 @@ Modules start as local paths so they can change quickly while a phase is built. 
 - Mock outputs make a plan possible, not meaningful. A plan that used mocks says nothing about the real upstream values, so CI marks it as such, and an apply never uses mocks.
 - Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, three global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
 
-**Why this design:** Splitting the hub keeps each apply short and limits the blast radius, but in plain Terraform that split means copied backend blocks, `terraform_remote_state` with hardcoded keys, and an apply order kept in shell scripts. Terragrunt writes the backend once, turns cross-stack reads into explicit dependencies, and computes the order. Workspaces were rejected because they share one backend configuration and one code path, which suits identical copies but not environments that differ in SKUs, zones and which stacks exist at all.

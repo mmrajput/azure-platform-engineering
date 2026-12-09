@@ -5,6 +5,8 @@
 - **Applies to:** every stack — VNet CIDRs, DR pair, service availability, cost, compliance.
 - **Requirement IDs:** NFR-06 (data residency), CON-02 (region constraint), CR-01 (DSGVO), CR-04 (BaFin).
 
+Revised 2026-12-08: wording shortened; decision unchanged.
+
 ## Context
 
 The design currently uses West Europe (Netherlands) as the primary region and North Europe (Ireland) as the DR pair. This satisfies DSGVO Article 44–49 (data remains in the EEA) but places production data in the Netherlands, not in Germany. The primary customer profile is a regulated German enterprise (insurer, bank, health provider) under DORA/BaFin or KRITIS/NIS2. These firms sometimes require data to reside in Germany, not just in the EU.
@@ -48,8 +50,6 @@ This ADR closes that gap. The decision must be made before phase 1 because VNet 
 
 **Risk:** no access restrictions, no quota concerns, all services available.
 
----
-
 ### Option 2 — Germany West Central primary + Germany North DR
 
 **Primary:** `germanywestcentral` (Frankfurt)  
@@ -71,7 +71,7 @@ This ADR closes that gap. The decision must be made before phase 1 because VNet 
 | NAT Gateway | ✅ | verify |
 | Azure Managed Redis | verify | verify |
 
-**Germany North — restricted region:** accessing Germany North requires raising an Azure support request to enable the subscription for a restricted region. This is a one-time operation but adds lead time. Services in Germany North are a subset of Germany West Central. All `verify` entries above should be confirmed before choosing this pair.
+**Germany North — restricted region:** accessing Germany North requires a one-time Azure support request to enable the subscription; allow lead time. Service availability is a subset of Germany West Central; confirm all `verify` entries above before choosing this pair.
 
 **Availability zones:** 3 zones in Germany West Central. Germany North: verify (may have fewer zones).
 
@@ -84,8 +84,6 @@ This ADR closes that gap. The decision must be made before phase 1 because VNet 
 **Compliance fit:** strongest fit for regulated German firms that require German data residency as a supervisory condition, not just a preference.
 
 **Risk:** PostgreSQL quota restriction requires a support request before phase 4. Germany North requires a separate access request and service-availability check. Azure Managed Redis availability in Germany West Central is unconfirmed.
-
----
 
 ### Option 3 — Germany West Central primary + West Europe DR
 
@@ -102,8 +100,6 @@ This is a hybrid: production data in Germany, DR data in the Netherlands (still 
 
 **Compliance fit:** adequate for DSGVO; not adequate for a supervisory requirement that all data, including backups, remain in Germany.
 
----
-
 ## Service availability summary (Base Edition)
 
 | Service | West Europe | Germany West Central | Germany North |
@@ -113,8 +109,6 @@ This is a hybrid: production data in Germany, DR data in the Netherlands (still 
 | App Gateway for Containers | ✅ | ✅ | verify |
 | Azure Managed Redis | ✅ | verify | verify |
 | All other Base Edition services | ✅ | ✅ | verify |
-
----
 
 ## Recommendation
 
@@ -131,8 +125,6 @@ This is a hybrid: production data in Germany, DR data in the Netherlands (still 
 **Base Edition implementation:** proceed with `westeurope` as the primary region and `northeurope` as the DR pair. No changes to `03-networking.md` or `env.hcl` examples.
 
 **CON-02 update:** the requirements constraint `CON-02` is revised to: "West Europe + North Europe DR is the Base Edition default. Germany West Central is the documented variant for in-country residency; see ADR 0013 for the conditions and pre-steps."
-
----
 
 ## Alternatives rejected
 

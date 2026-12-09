@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** L6 (platform services), [`11-security.md`](../architecture/11-security.md) (Identity and secrets row), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (what pods read)
+- **Applies to:** [`11-security.md`](../architecture/11-security.md) (identity and secrets row), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (what pods read)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 

@@ -1,10 +1,8 @@
 # Enterprise Edition Components
 
-Each Enterprise Edition component is a self-contained addition to the Base Edition platform. Nothing in the Base Edition build assumes a component is present; each component plugs into seams that exist in every Base Edition module. Building a component is an ADR, not a configuration flip.
+*Owner: Platform team · Status: planned · ADRs: 0001 · Requirements: —*
 
-The Base Edition build (phases 1–6) is complete on its own. A component is added when a customer requirement calls for it. This file is the per-component playbook: what the component is, what it plugs into, what it costs, and how to build it.
-
-Related: [ADR 0001](../adr/0001-base-and-enterprise-editions.md) for the design decision; [01-overview.md](01-overview.md) for the component catalog; [07-testing.md](07-testing.md) for the seam tests that prove each interface before the component is built.
+Each component is self-contained: nothing in Base Edition assumes it is present. Components plug into seams that already exist in every Base Edition module; adding one is an ADR, not a configuration flip. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) for the design decision, [01-overview.md](01-overview.md) for the catalog, and [07-testing.md](07-testing.md) for the seam tests.
 
 ---
 

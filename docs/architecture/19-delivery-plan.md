@@ -1,5 +1,7 @@
 # Delivery Plan
 
+*Owner: Platform team · Status: planned · ADRs: 0010 · Requirements: —*
+
 Ship the project in small, finished phases, and document each one before moving to the next.
 
 ## Deliver in phases
@@ -21,12 +23,12 @@ Each phase is deployed end to end, documented and tagged as a release before the
 - Each phase is one Azure DevOps epic; nothing from the next phase starts until the current one is released.
 - Every phase is coded **and** deployed before the next begins. There is no code-only phase: unvalidated Terraform accumulates errors that only surface at apply, and debugging them all at once is far harder than one phase at a time.
 - Every architecture decision is an ADR decided and signed by the engineer; Claude drafts the options.
-- Every release gets a changelog (release-please), a walkthrough in docs/walkthrough/, and a LinkedIn post with one screenshot or diagram.
+- Every release gets a changelog (release-please) and a walkthrough in `docs/walkthrough/`.
 - **Scope decision (ADR 0010, Accepted):** this project stops the live build after phase 4. Phases 5 and 6 above are design + recorded walkthrough + monthly restore test session, not continuous operation. The €500 budget is spent on running Base Edition dev, not on running prod 24/7.
 
-## Make it skimmable
+## Project deliverables
 
-The repository front page answers three questions within two minutes: what is it, does it work, how do you think.
+Each phase produces the following artefacts alongside the code.
 
 | Item | Content |
 | --- | --- |

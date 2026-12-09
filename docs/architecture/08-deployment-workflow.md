@@ -1,8 +1,8 @@
 # Deployment Workflow: Terragrunt, ArgoCD and GitHub
 
-How a change reaches Azure and Kubernetes. Terragrunt owns everything behind the Azure API and pushes changes once after a merge. ArgoCD owns everything behind the Kubernetes API and pulls changes from Git continuously. GitHub is where both start: every change is a pull request, and the merge is the deployment.
+*Owner: Platform team · Status: planned · ADRs: 0003, 0004, 0006 · Requirements: FR-13*
 
-The Terragrunt setup is in [Infrastructure as Code](05-iac-terragrunt.md), what is deployed where in [Deployment Control](06-deployment-control.md), and the checks in [Testing](07-testing.md).
+Terragrunt owns everything behind the Azure API and applies once per merge; ArgoCD owns everything behind the Kubernetes API and pulls from Git continuously. See [Infrastructure as Code](05-iac-terragrunt.md), [Deployment Control](06-deployment-control.md) and [Testing](07-testing.md) for the surrounding context.
 
 ## Ownership
 
@@ -149,7 +149,7 @@ gitops/
         └── values-prod.yaml
 ```
 
-When Terragrunt creates the dev cluster secret with the label `addon-kyverno: "true"`, the Kyverno ApplicationSet's cluster generator matches it and creates the Application for dev. The management cluster carries `env: mgmt` and only the add-ons it needs, so the monitoring stack lands there and nowhere else. A new cluster gets its add-ons without anyone writing YAML, and a removed cluster loses them.
+When Terragrunt creates the dev cluster secret with the label `addon-kyverno: "true"`, the Kyverno ApplicationSet's cluster generator matches it and creates the Application for dev. A new cluster gets its add-ons without anyone writing YAML; a removed cluster loses them. See [ADR 0004](../adr/0004-argocd-exec-provider-auth.md) for the full ArgoCD cluster registration design.
 
 ```yaml
 # gitops/root/addons/kyverno.yaml
@@ -249,14 +249,7 @@ flowchart TB
     class S3,S6 cd
 ```
 
-1. **Hub foundation.** `01-network` and `02-shared` create the network, the hub Key Vault's private endpoint and DNS-zone link (the vault resource itself is persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)), ACR, session-scoped private DNS zones and the hub runner; the `02-shared` hook mirrors the images.
-2. **Management cluster.** `03-mgmt-cluster` creates the AKS cluster, then installs ArgoCD and the root Application with the Helm provider.
-3. **Root app syncs.** ArgoCD takes over its own configuration and installs the monitoring stack on the management cluster.
-4. **Dev spoke.** `dev/network`, `dev/aks`, `dev/ingress`, `dev/postgres` and `dev/storage` create the spoke. Connection details and identities go to Key Vault.
-5. **Cluster registered.** `dev/argocd-registration` depends on `dev/aks` and `hub/03-mgmt-cluster`, and writes the cluster secret.
-6. **Add-ons and workloads.** The ApplicationSets match the dev labels and deploy the add-ons and Saleor. Pods read their secrets from Key Vault through the Secrets Store CSI driver.
-
-Terragrunt's dependency blocks enforce steps 1, 2, 4 and 5. Steps 3 and 6 happen by themselves once ArgoCD sees the change.
+Dev spoke stacks (`dev/network`, `dev/aks`, `dev/ingress`, `dev/postgres`, `dev/storage`) create the spoke; `dev/argocd-registration` writes the cluster secret. Terragrunt dependency blocks enforce steps 1, 2, 4 and 5; steps 3 and 6 happen automatically once ArgoCD sees the change. The hub Key Vault's private endpoint and DNS-zone link are created in step 1 (the vault itself is persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)); the `02-shared` after-hook mirrors the images.
 
 ## How GitHub ties it together
 
@@ -309,7 +302,7 @@ All AKS API servers, Key Vaults and PostgreSQL servers are private, so GitHub-ho
 When no session is running, the hub runner does not exist. PR plans for stacks that need it are then marked "skipped: environment not running", and the apply workflow plans again before it applies.
 
 - The runner is an Azure Container Apps job in the hub VNet, created by `hub/02-shared`, scaled from zero by the GitHub runner scaler, so it costs only while a job runs.
-- **Runner image source — breaks the first-session chicken-and-egg.** The Container App pulls `ghcr.io/actions/actions-runner:<digest>` directly by digest on first creation. Container Apps is not subject to the AKS "images from ACR only" Azure Policy (that policy scopes to AKS clusters), so pulling from a public registry is allowed. This means `hub/02-shared` can create the runner in the same apply that creates ACR, without the runner needing to exist to populate ACR first. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity, but no resource depends on that mirror in Base Edition.
+- **Runner image source — breaks the first-session chicken-and-egg.** Container Apps pulls `ghcr.io/actions/actions-runner:<digest>` directly (not subject to the AKS-scoped "images from ACR only" policy), so the runner can be created in the same apply as ACR. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity; no resource depends on that mirror in Base Edition.
 - Jobs select it with `runs-on: [self-hosted, hub]`.
 - The repository is public, so the runner never runs workflows from forks: it serves only `main`, `workflow_dispatch` from `main`, and pull requests from branches of the repository itself, and workflows from outside contributors require approval.
 - The runner's managed identity holds nothing except AcrPull. Each job signs in with the OIDC identity of the environment it works on, exactly as on a GitHub-hosted runner. Each environment identity holds Azure Kubernetes Service RBAC Writer on the management cluster's `argocd` namespace, so it can write its own cluster secret.
@@ -333,5 +326,3 @@ The wait lives in the stack, so `down.sh` still holds no ordering.
 - Every image a cluster runs comes from ACR, pinned by digest.
 - Only `hub/01-network` and `hub/02-shared` apply on GitHub-hosted runners; everything else in a session runs on the hub runner.
 - Destroying an environment removes its registration first and waits for ArgoCD to finish cleaning up before the cluster goes.
-
-**Why this design:** Terraform and GitOps split by API. Terragrunt owns everything Azure Resource Manager manages and applies it once per merge; ArgoCD owns everything inside Kubernetes and reconciles it continuously from Git. Terraform touches Kubernetes only to bootstrap ArgoCD and to register each cluster, and the registration carries the Azure values the Helm charts need as annotations and the add-on switches as labels, so nothing is copied between the two by hand. Even the gateway is Terraform's, so the ingress controller never creates Azure resources that could outlive their cluster. CI never has workload cluster credentials: for Kubernetes, the merge is the deployment.

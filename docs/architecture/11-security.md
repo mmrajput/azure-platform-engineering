@@ -1,6 +1,8 @@
 # Security
 
-Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain). This file closes the gaps in detection and response, names the licences the identity controls depend on, and records what is accepted as risk in Base Edition.
+*Owner: Platform team · Status: planned · ADRs: 0002, 0003, 0005, 0006, 0007 · Requirements: —*
+
+Defence in depth across Azure and Kubernetes: each layer assumes the one outside it can fail. The design is strong on prevention (identity, network isolation, policy, supply chain); detection gaps, licence requirements and accepted risks are recorded here.
 
 Related files: [Governance](04-governance-enterprise-layer.md) for management groups, policy and the access model; [Workload Contract](10-workload-contract.md) for what workloads must provide; [Deployment Workflow](08-deployment-workflow.md) for GitHub and ArgoCD; [Observability](12-observability.md) for the alerting engines.
 
@@ -26,9 +28,9 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 
 ### Plan for this project
 
-1. **Phase 1:** Azure Free account. Phases 1–2 deploy almost nothing that costs money. The account's credit lasts 30 days, so most of it will likely expire before phase 3; that is accepted. `_global/foundation` creates **permanent** resource-group-scoped role assignments for the engineer (Owner on each `rg-*`) and the two break-glass accounts (permanent Global Administrator at the root management group, permanent Owner on `rg-*`). **The permanent assignments are the fallback path, and they are proven to work before the P2 trial starts** (see test below).
-2. **End of phase 1, fallback test (before the trial starts):** with only resource-group-scoped permanent assignments in place, run `terragrunt apply` on a disposable change in `rg-ci-test` using the engineer's normal sign-in (no PIM activation). It must succeed. Record the test result in `docs/dr/results.md` as "Entra P2 fallback verified on \<date\>". If the test fails, do not start the trial: investigate the permanent assignment scope first. The trial can be started only once per tenant, so proving the fallback must not depend on activating it.
-3. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase, not earlier: a tenant gets only one P2 trial. Build and record PIM, Conditional Access and the security alerts that need sign-in logs while it runs. PIM approval needs a second admin identity (`adm-approver`), because nobody can approve their own activation. The permanent assignments from phase 1 stay in place during the trial; PIM-eligible assignments are added on top, at management-group scope (the Enterprise target), so they are a strict superset of the fallback.
+1. **Phase 1:** Azure Free account. `_global/foundation` creates **permanent** resource-group-scoped role assignments for the engineer (Owner on each `rg-*`) and both break-glass accounts (permanent Global Administrator at the root management group, permanent Owner on `rg-*`). **These are the fallback and must be proven to work before the P2 trial starts** (see step 2). Phases 1–2 deploy almost nothing that costs money; the account's 30-day credit will likely expire before phase 3 and that is accepted.
+2. **End of phase 1 — fallback test (before the trial starts):** run `terragrunt apply` on a disposable change in `rg-ci-test` using the engineer's normal sign-in (no PIM activation). It must succeed. Record as "Entra P2 fallback verified on \<date\>" in `docs/dr/results.md`. The trial can be started only once per tenant; proving the fallback must not depend on activating it.
+3. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase (one per tenant). Build PIM (needs `adm-approver` — nobody can approve their own activation), Conditional Access and the security alerts requiring sign-in logs. PIM-eligible assignments are added at management-group scope on top of the permanent phase 1 assignments.
 4. **Before the trial ends,** decide: buy P2 for the admin and approver accounts (about $18 a month), or fall back to the free tier. The fallback is already proven (step 2). To fall back safely:
    - the two break-glass accounts keep their permanent assignments; nothing to change
    - PIM-eligible assignments are removed; the permanent resource-group-scoped assignments from phase 1 continue to work
@@ -87,9 +89,9 @@ flowchart LR
     class C1,C2 gh
 ```
 
-- **Shopper traffic** reaches Application Gateway for Containers directly in Base Edition, an accepted risk below. When the Front Door Premium Enterprise Edition component is added, traffic meets the WAF first, and the gateway accepts only requests carrying the Front Door ID (`X-Azure-FDID` origin lock), so the WAF cannot be bypassed by calling the gateway directly. Inside the cluster, the workload pod may talk only to what its NetworkPolicy allows, and reaches its data through private endpoints with its own identity.
-- **Admin access** needs MFA, a time-limited role granted through PIM, and a private path. No public SSH and no public Kubernetes API exist.
-- **Code** reaches a cluster only as a reviewed merge, built by a workflow whose OIDC identity is valid for one repository and one environment, as an image that Kyverno verifies before it runs.
+- **Shopper traffic** reaches AGC directly in Base Edition (accepted risk). With Front Door Premium, traffic meets the WAF first and the gateway accepts only requests carrying the Front Door ID (`X-Azure-FDID` origin lock). The workload pod may talk only to what its NetworkPolicy allows and reaches data through private endpoints with its own identity.
+- **Admin access** needs MFA, a time-limited PIM role and a private path; no public SSH and no public Kubernetes API.
+- **Code** reaches a cluster only as a reviewed merge, built by a workflow whose OIDC identity is scoped to one repository and one environment, as an image Kyverno verifies before it runs.
 
 ## GitHub OIDC federated credentials
 
@@ -116,7 +118,7 @@ Every CI job authenticates to Azure with a GitHub Actions OIDC token exchanged f
 
 ## Secrets catalogue
 
-Every secret the platform depends on is listed in [`scripts/bootstrap/secrets.yaml`](../../scripts/bootstrap/secrets.yaml); that file is the source of truth, reviewable in PRs, greppable for new workloads. The design is in [ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md).
+Every secret the platform depends on is inventoried in `scripts/bootstrap/secrets.yaml` (created in phase 1b); that file is the source of truth, reviewable in PRs, greppable for new workloads. The design is in [ADR 0003 — Key Vault in the persistent layer](../adr/0003-persistent-key-vault.md).
 
 Two kinds of entry:
 
@@ -190,7 +192,7 @@ The docs say **"interface validated by seam tests in Base Edition; integration b
 
 ## Compliance mapping (informational, no certification claim)
 
-A short map of the three frameworks a German customer most commonly asks about. **No certification is claimed** for this project; the table names which platform control satisfies which clause so an auditor's first question has an answer. Defender for Cloud's regulatory-compliance dashboard emits most of the Microsoft-side evidence automatically; this table is for the parts that are design decisions rather than toggles.
+**No certification is claimed.** The table maps the three frameworks German customers most commonly ask about to the platform controls that satisfy each clause; Defender for Cloud's regulatory-compliance dashboard emits most of the Microsoft-side evidence automatically.
 
 | Framework | Clause area | Platform control |
 | --- | --- | --- |
@@ -217,8 +219,6 @@ A short map of the three frameworks a German customer most commonly asks about. 
 | | SYS.4.5 — Removable media and portable storage | Out of scope for a cloud platform |
 | | DER.2 — Backup | PITR, Blob versioning + soft delete, Azure Backup for AKS, restore test session |
 
-This mapping is a starting point for an auditor conversation, not a conformance statement. BaFin-regulated and healthcare customers would additionally need customer-managed keys, Sentinel and a signed DPA with Microsoft — all in the accepted-risks table above.
-
 ## Rules
 
 - No standing admin rights for daily work; PIM while licensed, resource-group-scoped roles otherwise. Break-glass accounts always hold permanent roles and are monitored.
@@ -229,5 +229,3 @@ This mapping is a starting point for an auditor conversation, not a conformance 
 - The Terraform state account accepts Entra ID authentication only.
 - ArgoCD has no local admin and no ingress, and every application belongs to an AppProject that limits where it can deploy.
 - Nothing an automated agent reads decides what it does; actions pass a policy check outside the model.
-
-**Why this design:** Defence in depth in both Azure and Kubernetes. The AKS API, PaaS services, Grafana and ArgoCD have no public endpoint: admins need MFA, a time-limited PIM role and a Bastion tunnel, and CI holds no secrets because it authenticates with OIDC scoped to one environment. The one deliberate exception is the Terraform state account, which accepts Entra ID only and carries a recorded, expiring policy exemption. Policy is enforced twice, by Azure Policy on the Azure side and Kyverno at Kubernetes admission, and only images from our registry, signed with an SBOM and provenance, run. The weakest layer by design is detection: Base Edition uses Defender's free posture management, targeted security alerts and a runbook instead of a SIEM, and the accepted risks, from customer-managed keys to egress filtering in Base Edition, are written down with what a regulated customer would get instead.

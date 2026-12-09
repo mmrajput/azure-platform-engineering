@@ -1,5 +1,7 @@
 # Storage, Backup and Disaster Recovery
 
+*Owner: Platform team · Status: planned · ADRs: 0003, 0013 · Requirements: —*
+
 How data is stored, protected, restored, and recovered after the loss of a zone or a region. The strategy rests on one principle: **rebuild what is code, back up only what is data.** Clusters, add-ons, workloads, dashboards and policies are defined in Git and recreated by Terragrunt and ArgoCD, so they need no backup. What cannot be recreated from Git (the database, uploaded media, the Terraform state, secrets that were not generated) gets layered protection with stated recovery targets.
 
 ## Scope in this project
@@ -11,7 +13,7 @@ How data is stored, protected, restored, and recovered after the loss of a zone 
 | Zone redundancy: zone-redundant PostgreSQL HA, three-zone AKS, `Premium_ZRS` disks | `base` (settings) | `aks.zones`, `postgres.ha_mode` | Available via `env.hcl.settings` |
 | Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media, vaulted long-term backups | `base` (settings) | `postgres.geo_backup`, `blob.prod_media_redundancy` | Available via `env.hcl.settings` |
 | Regional disaster recovery: second hub, second prod, ACR geo-replication, the second Front Door origin, the region failover runbook and drill | `enterprise` | | Enterprise Edition component; see [Enterprise Components](enterprise-components.md). No `hub-dr/` or `prod-dr/` folders in this project. |
-| On-premises copy: pull-based backup to a customer datacenter over the VPN | `enterprise` | | Enterprise Edition component; requires VPN Gateway + DNS Private Resolver |
+| On-premises copy: pull-based backup to a customer data centre over the VPN | `enterprise` | | Enterprise Edition component; requires VPN Gateway + DNS Private Resolver |
 
 Enterprise Edition components are design targets documented in [Enterprise Components](enterprise-components.md). Their recovery targets are design targets, not measured figures, and the results file says so.
 
@@ -26,17 +28,9 @@ Related files: [Infrastructure as Code](05-iac-terragrunt.md) and [Deployment Co
 - The clusters hold almost no state of their own: Prometheus, Loki and Tempo keep long-term data in Blob; ArgoCD, Grafana and policy live in Git. A cluster's recovery time is the time `up.sh` takes.
 - Backups that live with a resource are deleted with it. Base Edition data is synthetic, so that is fine, but a locked, immutable Backup vault would survive and block `down.sh`.
 
-## Region decision (ADR in phase 1)
+## Region decision
 
-| Option | For | Against |
-| --- | --- | --- |
-| **West Europe primary, North Europe DR** | Both regions with availability zones, a standard pair, so every paired-region feature works and DR drills need no access request; matches the West Europe prices the cost estimate assumes | Data stays in the EU but not in Germany; capacity restrictions are possible here too |
-| Germany West Central primary, Germany North DR | Data stays in Germany, which some German customers ask for | Germany North needs an access request and has no zones; PostgreSQL capacity in Germany West Central is restricted for non-EA subscriptions |
-| A primary plus a non-paired DR region (for example Sweden Central) | An open DR region | Paired-region features do not apply: no geo-restore, no cross-region restore of the Backup vault; DR relies on cross-region read replicas and customer-managed copies, which costs more and is harder to drill |
-
-**Recommendation for this project:** West Europe with North Europe. DSGVO requires data protection, not data in Germany; EU regions satisfy it. Record Germany West Central with Germany North as the variant for customers who require in-country data, including the access request. In phase 1, before deciding, check with `az postgres flexible-server list-skus`, `az aks get-versions` and the Azure Managed Redis SKU list that this subscription can create each service in the chosen regions, and name a fallback region (North Europe or Sweden Central) in the ADR. Request quota or region access early if a check fails.
-
-The region is set once per environment in `env.hcl`, so this decision is a value, not a design change.
+West Europe primary with North Europe DR — see [ADR 0013](../adr/0013-primary-region.md) for the options, rationale, provisioning checks and the Germany West Central variant for customers requiring in-country data.
 
 ## Data inventory and tiers
 
@@ -187,7 +181,7 @@ Failing back is the same path in reverse, planned and without time pressure: reb
 
 ## On-premises copy
 
-**Enterprise Edition components: on-premises copy requires VPN Gateway + DNS Private Resolver.** Many firms keep a further copy of their data in their own datacenter: it completes the 3-2-1-1-0 rule (three copies, two kinds of storage, one off-site, one immutable, zero restore errors), survives a compromised Azure tenant, and is the core of an exit strategy, which regulations such as DORA expect from financial firms.
+**Enterprise Edition components: on-premises copy requires VPN Gateway + DNS Private Resolver.** Many firms keep a further copy of their data in their own data centre: it completes the 3-2-1-1-0 rule (three copies, two kinds of storage, one off-site, one immutable, zero restore errors), survives a compromised Azure tenant, and is the core of an exit strategy, which regulations such as DORA expect from financial firms.
 
 This requires the VPN Gateway and DNS Private Resolver Enterprise Edition components. The VPN Gateway provides the site-to-site tunnel; the DNS Private Resolver lets on-prem machines resolve private endpoint FQDNs. See [Enterprise Components](enterprise-components.md) for the VPN Gateway and DNS Private Resolver playbooks. The engineer's homelab can act as the on-premises peer if a demonstration is ever wanted.
 
@@ -200,7 +194,7 @@ flowchart LR
         PG[(PostgreSQL<br/>private endpoint)]
         BLOB[(Blob: media, state<br/>private endpoint)]
     end
-    subgraph DC[Customer datacenter]
+    subgraph DC[Customer data centre]
         direction TB
         JOBS[Backup jobs<br/>pg_dump · rclone · git mirror]
         S3[(S3 storage<br/>object lock, immutable)]
@@ -218,7 +212,7 @@ flowchart LR
     class JOBS,S3,RST dc
 ```
 
-- **Pull, never push.** Jobs in the datacenter start the copy and read from Azure with read-only rights (a read-only PostgreSQL role, Storage Blob Data Reader). Azure holds no credentials for the datacenter, so a compromised tenant cannot delete or encrypt the copy; object lock stops local deletion before the retention ends.
+- **Pull, never push.** Jobs in the data centre start the copy and read from Azure with read-only rights (a read-only PostgreSQL role, Storage Blob Data Reader). Azure holds no credentials for the data centre, so a compromised tenant cannot delete or encrypt the copy; object lock stops local deletion before the retention ends.
 - **What is copied:** a nightly `pg_dump`, a nightly incremental copy of media, the Terraform state, a daily Git mirror, and signed images replicated to an on-prem registry. Clusters and add-ons are not copied; they rebuild from the Git mirror.
 - **Restore test:** the dump is restored into a fresh PostgreSQL and the workload is started against it. Because the platform is application-agnostic, the same workload can run on-prem, which turns the copy into a working exit path.
 
@@ -228,7 +222,7 @@ flowchart LR
 | Logical replication to an on-prem PostgreSQL | Later, for a hot exit path; schema changes are not replicated, and a down subscriber holds WAL on the Azure server |
 | Commercial backup platform (Veeam, Kasten, Commvault) | The enterprise alternative where one is already in use |
 | Azure Data Box | One-off seeding or exit, not a routine |
-| Push from Azure into the datacenter | Rejected: Azure credentials could reach the last-resort copy |
+| Push from Azure into the data centre | Rejected: Azure credentials could reach the last-resort copy |
 
 Outbound data over the VPN is billed as data transfer; the nightly dump is the main volume. At larger volumes, ExpressRoute is cheaper per GB and more predictable.
 
@@ -319,5 +313,3 @@ Cost per restore test session is about one normal session at €1.27/hour for ro
 - No Backup vault runs with always-on soft delete or locked immutability in this project.
 - A recovery target counts only after a timed restore; results go into `docs/dr/results.md`. Cross-session backups (PITR, Backup for AKS, `pg_dump`) are proven in a dedicated restore test session, not in normal sessions.
 - Regional DR is designed and documented, not built or drilled in this project; its targets are marked as design targets.
-
-**Why this design:** Backup and DR separate code from data. Everything in Git, from clusters to dashboards, is rebuilt by Terragrunt and ArgoCD, and every session measures how long that takes, so the platform's recovery time is a number, not a hope. In Base Edition, data gets point-in-time restore for PostgreSQL, versioned Blob storage with soft delete, a geo-redundant Terraform state account and Azure Backup for AKS, and every one of those targets is backed by a timed restore in the DR results file. Upgraded settings in `env.hcl` add zone-redundant HA, geo-redundant backup set at creation and RA-GZRS media. Regional DR is an Enterprise Edition component designed as backup and restore: `hub-dr` and `prod-dr` env.hcl entries build a second hub and prod in the paired region from the same code, geo-restore the database and switch Front Door. It is documented rather than built, to keep the project inside its budget; the one trap a customer must not miss is noted: geo-redundant backup can only be chosen when the server is created. West Europe and North Europe were chosen because Germany West Central's pair is a restricted region, and both regions were verified to support all required services before committing.

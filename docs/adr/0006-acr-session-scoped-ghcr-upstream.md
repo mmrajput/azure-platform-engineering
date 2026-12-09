@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** L6 (platform services), [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) ("Images from ACR only"), [`11-security.md`](../architecture/11-security.md) (supply-chain row), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR line)
+- **Applies to:** [`08-deployment-workflow.md`](../architecture/08-deployment-workflow.md) (images from ACR only), [`11-security.md`](../architecture/11-security.md) (supply-chain row), [`14-cost-estimate.md`](../architecture/14-cost-estimate.md) (ACR line)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 

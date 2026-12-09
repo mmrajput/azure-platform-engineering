@@ -1,8 +1,10 @@
 # Network Architecture
 
-Hub-and-spoke topology covering address space allocation, subnet design, peering, outbound egress, DNS resolution, and private endpoint placement. Network topology is the first document reviewers ask for because every other layer — security, governance, disaster recovery — builds on top of it.
+*Owner: Platform team · Status: planned · ADRs: [0001](../adr/0001-base-and-enterprise-editions.md), [0014](../adr/0014-aks-pod-cidr.md) · Requirements: FR-11*
 
-Related files: [Overview](01-overview.md), [Security](11-security.md), [Storage, Backup and DR](13-storage-backup-dr.md), [Deployment Workflow](08-deployment-workflow.md).
+Hub-and-spoke topology: address space allocation, subnet design, peering, outbound egress, DNS, and private endpoint placement.
+
+Related: [Overview](01-overview.md), [Security](11-security.md), [Storage, Backup and DR](13-storage-backup-dr.md), [Deployment Workflow](08-deployment-workflow.md).
 
 ---
 
@@ -37,9 +39,7 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 | `vnet-hub-dr` | `10.1.0.0/20` | North Europe | `enterprise` |
 | `vnet-prod-dr` | `10.1.48.0/20` | North Europe | `enterprise` |
 
-**Why `/20` per VNet:** Small enough to avoid wasting RFC-1918 space across many environments, large enough to hold three-zone AKS node pools, private endpoint subnets, and room for new services without renumbering. The `/14` superblock makes spoke ranges easy to summarise in firewall rules and routing tables.
-
-**Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods receive addresses from a cluster-internal overlay CIDR. The module sets this explicitly to `172.20.0.0/16` (see [ADR 0014](../adr/0014-aks-pod-cidr.md) for the range justification — `192.168.0.0/16` and `10.x` are avoided because they conflict with common on-premises and corporate ranges). This means a small node subnet (a `/24` supports 251 nodes after Azure-reserved addresses) covers a large cluster without a matching large VNet subnet for pods. The node subnet size is still the right number to plan for.
+**Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods use an overlay CIDR set explicitly to `172.20.0.0/16` (see [ADR 0014](../adr/0014-aks-pod-cidr.md) — `192.168.0.0/16` and `10.x` avoided due to on-premises conflicts). A `/24` node subnet supports 251 nodes; overlay pods do not consume VNet space.
 
 ---
 
@@ -113,7 +113,7 @@ vnet-hub ──── vnet-dev
 | Allow gateway transit | Yes | — |
 | Use remote gateways | — | Yes when VPN Gateway (Enterprise Edition component) is provisioned |
 
-**Use remote gateways** is set on the spoke side so VPN traffic from an on-premises datacenter reaches spokes through the hub gateway without a gateway in every spoke. This setting requires the hub peering to have `Allow gateway transit = true` before the spoke peering is created; Terragrunt dependency order enforces this.
+**Use remote gateways** is set on the spoke side so VPN traffic from an on-premises data centre reaches spokes through the hub gateway without a gateway in every spoke. This setting requires the hub peering to have `Allow gateway transit = true` before the spoke peering is created; Terragrunt dependency order enforces this.
 
 ---
 
@@ -139,11 +139,7 @@ The seam tests in the `network` module verify that `outbound_type` and `firewall
 
 Plug-in effect when Azure Firewall is added: `outbound_type` flips from `userAssignedNATGateway` to `userDefinedRouting`. On a BYO VNet AKS cluster this is an in-place change via `az aks update --outbound-type userDefinedRouting`; expect brief connection disruption and a new egress IP. Any system that allowlists the egress IP must be updated.
 
-Azure Firewall Standard sits in the hub and processes all traffic leaving the platform. A User Defined Route on every spoke node subnet sends `0.0.0.0/0` to the Firewall's private IP. The Firewall has network rules for required AKS control-plane endpoints, ACR, Key Vault, and Azure APIs, and application rules (FQDN-based) for everything else. All traffic is logged to Log Analytics.
-
-**NAT Gateway is removed** when the Firewall is added; the Firewall provides its own SNAT using its public IP.
-
-See [Enterprise Components](enterprise-components.md) for the full Azure Firewall playbook, including module interface spec and policies.
+Azure Firewall Standard sits in the hub; a UDR on every spoke node subnet sends `0.0.0.0/0` to its private IP. Network rules cover AKS control-plane, ACR, Key Vault and Azure APIs; application rules (FQDN-based) cover the rest. All traffic logs to Log Analytics. **NAT Gateway is removed** when the Firewall is added — the Firewall provides SNAT. See [Enterprise Components](enterprise-components.md) for the full playbook.
 
 ---
 
@@ -153,29 +149,21 @@ See [Enterprise Components](enterprise-components.md) for the full Azure Firewal
 
 Base Edition default: AGC direct; `edge` module exposes `origin_lock` inputs (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default.
 
-Application Gateway for Containers is the managed layer-7 ingress. It is provisioned by Terraform in the AGC delegated subnet and owned by Terraform; ArgoCD owns the Gateway API resources (`Gateway`, `HTTPRoute`) that point traffic to pods.
+Application Gateway for Containers is the managed layer-7 ingress, provisioned by Terraform and delegated to `Microsoft.ServiceNetworking/trafficControllers` in the AGC subnet. ArgoCD owns the Gateway API resources (`Gateway`, `HTTPRoute`) that route traffic to pods.
 
 Traffic path in Base Edition: `Client → AGC public IP → HTTPRoute → AKS pod`
 
-The AGC subnet must be in the same VNet as the AKS cluster it serves and must be delegated to `Microsoft.ServiceNetworking/trafficControllers` before the ALB controller reconciles the `Gateway` resource. The ALB controller runs as an AKS add-on with a Workload Identity that holds `AppGw for Containers Configuration Manager` on the AGC resource.
-
 ### Application traffic (Enterprise Edition component): Front Door Premium → AGC via Private Link
 
-Plug-in effect when Front Door Premium is added: `origin_lock` inputs are populated — the `X-Azure-FDID` header ACL is set, and the AGC NSG restricts inbound to the `AzureFrontDoor.Backend` service tag.
-
-Front Door Premium routes public traffic to AGC through a Private Link Service, locking the origin so no client can bypass the WAF by calling the AGC public IP directly.
+Plug-in effect when Front Door Premium is added: `origin_lock` inputs are populated — the `X-Azure-FDID` header ACL is set, and the AGC NSG restricts inbound to the `AzureFrontDoor.Backend` service tag, so no client can bypass the WAF by calling the AGC public IP directly.
 
 Traffic path: `Client → Front Door Premium (WAF, CDN, TLS) → Private Link → AGC → HTTPRoute → AKS pod`
-
-The Private Link Service sits in front of AGC's internal load balancer. AGC's public IP has a Network Security Group rule denying all inbound except from the Azure Front Door service tag, as a belt-and-braces control.
 
 See [Enterprise Components](enterprise-components.md) for the full Front Door Premium playbook.
 
 ### Admin access: Azure Bastion + AKS tunnel
 
-Azure Bastion Standard is provisioned in `AzureBastionSubnet` for sessions that need a UI. For command-line work, `az aks command invoke` reaches the private API without Bastion and without opening any inbound port on the cluster.
-
-The AKS private API has no public endpoint. The API server FQDN resolves to a private IP inside `vnet-hub` through the AKS-managed private DNS zone. Any VNet that peers with the hub and has the private DNS zone linked resolves the FQDN correctly.
+Azure Bastion Standard is provisioned in `AzureBastionSubnet` for sessions that need a UI; `az aks command invoke` provides private API access without Bastion and without opening any inbound port. The AKS API server FQDN resolves to a private IP inside `vnet-hub`; any peered VNet with the zone linked resolves it correctly.
 
 ---
 
@@ -192,7 +180,7 @@ Private DNS zones are owned in one of two places: zones for resources whose life
 | `privatelink.<region>.azmk8s.io` | AKS private API server | `hub/01-network` | Hub and all spokes that run AKS clusters |
 | `privatelink.servicebus.windows.net` | Service Bus (future) | `hub/01-network` | Hub |
 
-**Who creates the AKS zone:** `hub/01-network` creates `privatelink.<region>.azmk8s.io` once and links it to every VNet (hub and all spokes). Every AKS cluster is created with `private_dns_zone_id` pointing at that zone, so ArgoCD and the hub runner — which sit in the hub VNet — can resolve each spoke's private API name without the zone being linked per-cluster. **Ordering, enforced by Terragrunt dependencies:** the zone exists and the cluster's user-assigned identity holds Private DNS Zone Contributor on the zone and Network Contributor on its subnet **before** the cluster is created. Both role assignments are part of the `aks` module and its tests; the ordering is the single source of truth and lives in [Deployment Workflow](08-deployment-workflow.md).
+**Who creates the AKS zone:** `hub/01-network` creates `privatelink.<region>.azmk8s.io` once and links it to every VNet. Every AKS cluster passes `private_dns_zone_id` pointing at that zone, so ArgoCD and the hub runner can resolve spoke API names without a per-cluster zone link. **Ordering:** the zone and the cluster identity's Private DNS Zone Contributor and Network Contributor role assignments must exist before the cluster is created — enforced by Terragrunt dependency order (see [Deployment Workflow](08-deployment-workflow.md)).
 
 **DNS resolution flow for a pod querying a private endpoint:**
 

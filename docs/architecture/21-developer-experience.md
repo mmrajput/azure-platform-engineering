@@ -1,14 +1,8 @@
 # Developer Experience
 
-The platform is a product. Its users are product teams shipping services on it. This document answers one question from their side: *what does using this platform feel like for a team?*
+*Owner: Platform team · Status: planned · ADRs: 0009, 0012 · Requirements: FR-10, FR-11*
 
-The other architecture docs describe how the platform is built, operated and secured. This one describes the consumer surface: the golden path for shipping a service, the contract every workload must meet, the self-service capabilities available without the platform team in the loop, and the explicit boundary between what the platform owns and what the team owns.
-
-- [Golden path: from empty repo to prod](#golden-path-from-empty-repo-to-prod)
-- [Workload contract](#workload-contract)
-- [Self-service surface](#self-service-surface)
-- [Abstraction boundary](#abstraction-boundary)
-- [Worked examples](#worked-examples)
+The platform is a product. This document is the consumer view: the golden path for shipping a service, the workload contract, the self-service surface, and the explicit boundary between what the platform owns and what the team owns.
 
 ## Golden path: from empty repo to prod
 
@@ -22,7 +16,7 @@ gh repo create <org>/<service> \
   --private --clone
 ```
 
-> **Status — planned, not built.** `platform-service-template` and the `platform-chart` Helm library chart described below do not exist yet. They land in **phase 4** alongside the first consuming service (Saleor on this project; a greenfield team's service in an Enterprise Edition customer deployment). Until then, a Saleor-shaped chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. The template and chart are tracked in [Portfolio Delivery Plan](19-portfolio-delivery-plan.md).
+> **Status — planned, not built.** `platform-service-template` and the `platform-chart` Helm library chart described below do not exist yet. They land in **phase 4** alongside the first consuming service (Saleor on this project; a greenfield team's service in an Enterprise Edition customer deployment). Until then, a Saleor-shaped chart lives directly under `gitops/workloads/saleor/chart/` without a shared base. The template and chart are tracked in [Delivery Plan](19-delivery-plan.md).
 
 The new repository will contain:
 
@@ -128,7 +122,7 @@ Every workload must declare the following. Enforced at admission by Kyverno and 
 
 ## Self-service surface
 
-What a team can do without opening a ticket. Every item here is backed by code or a template, not a page in a wiki.
+Everything here is backed by code or a template, not a page in a wiki.
 
 | Capability | Mechanism | Lives at |
 | --- | --- | --- |
@@ -171,8 +165,6 @@ Where platform responsibility ends and team responsibility begins. Nothing in be
 - `k6` load-test scripts for their service
 - Architecture Decision Records for service-level decisions
 
-Anything outside these two lists is either explicitly joint (see below) or missing — and if missing, is a defect in the platform doc, not a grey area.
-
 ### Explicitly joint
 
 - **Image build workflow.** The template provides it; the team may extend it for non-standard build steps. Any change to the workflow still has to keep CI green.
@@ -183,22 +175,11 @@ Anything outside these two lists is either explicitly joint (see below) or missi
 
 ### Saleor — the reference workload
 
-Saleor is special because the upstream project does not publish a maintained Helm chart. For every other workload, the chart is in the workload repository and the platform repo contains only an ArgoCD `Application` pointing at it. For Saleor, both the chart and the `release-images` workflow (which imports an upstream tag, scans, signs and attests it like an in-house build) live in the platform repo.
-
-A team adopting this platform after the fact would not have this quirk. See [`10-workload-contract.md`](10-workload-contract.md#saleor-specifically) for the full explanation.
+Saleor is special because the upstream project does not publish a maintained Helm chart; both the chart and the `release-images` workflow live in the platform repo. For every other workload, the chart lives in the workload repository and the platform repo carries only an ArgoCD `Application` pointing at it. A team adopting this platform after the fact would not have this quirk. See [`10-workload-contract.md`](10-workload-contract.md#saleor-specifically) for the full explanation.
 
 ### A new greenfield service — `recommendations`
 
-Hypothetical: a team adds a `recommendations` microservice alongside Saleor.
-
-1. **Scaffold:** `gh repo create <org>/recommendations --template <org>/platform-service-template`.
-2. **Push:** add the service's Go code and a trivial handler. CI builds, signs and pushes the image on the first commit to `main`.
-3. **Open a PR to the platform repo:** add `gitops/workloads/recommendations/` with the chart dependency pointing at the service's chart and a `values/dev.yaml`.
-4. **Merge:** the `workloads` ApplicationSet discovers the new directory on the next sync.
-5. **Expose:** the chart declares an `HTTPRoute` for `recommendations.<domain>`; no platform-repo change needed for routing.
-6. **Promote:** when happy in dev, a PR flips `values/prod.yaml` to the dev image digest.
-
-Total platform-team touches for this flow: zero, once the template is in place.
+Hypothetical: a team adds a `recommendations` microservice alongside Saleor. Steps follow the golden path exactly: scaffold from the template, push (CI builds, signs, pushes to ACR), open a PR adding `gitops/workloads/recommendations/` with a `values/dev.yaml`, merge (ApplicationSet discovers the directory), expose (chart's `HTTPRoute` is picked up by AGC), promote (PR flips `values/prod.yaml` to the dev digest). Platform-team touches: zero, once the template is in place.
 
 ## Related documents
 

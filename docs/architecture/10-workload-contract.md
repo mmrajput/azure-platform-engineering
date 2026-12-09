@@ -1,8 +1,8 @@
 # Workload Contract
 
-The platform is application-agnostic. It does not know or care what language a workload is written in. Anything that ships as a container image and a Helm chart runs on it unchanged, whether that is Java, Python, Go, C#, Node or anything else.
+*Owner: Platform team · Status: planned · ADRs: 0008, 0012 · Requirements: FR-08, FR-10*
 
-Saleor is the reference workload, not the point of the design. It was chosen because it exercises the platform properly: an HTTP service, background workers, scheduled jobs, PostgreSQL, Redis and object storage. Replacing it with a client application changes the Helm release and nothing else.
+The platform is application-agnostic. Anything that ships as a container image and a Helm chart runs on it unchanged — Java, Python, Go, C#, Node or anything else. Saleor is the reference workload because it exercises the platform fully (HTTP service, background workers, scheduled jobs, PostgreSQL, Redis and object storage); replacing it with another application changes the Helm release and nothing else.
 
 ## What an application must provide
 
@@ -20,7 +20,9 @@ Saleor is the reference workload, not the point of the design. It was chosen bec
 
 The platform requires no particular language, framework, build tool, ORM or application server. Image builds normally live in the application's own repository and workflow; the platform's only interface is the resulting image and chart.
 
-**Saleor specifically:** Saleor publishes images but no maintained Helm chart, and there is no application repository in this project. So the platform carries two things for it: the `release-images` workflow, which imports an upstream Saleor tag, scans, signs and attests it like an in-house build, and its own chart in `gitops/workloads/saleor/chart/` (API, Celery worker, Celery beat, dashboard, and the migration Job). Writing that chart is its own epic in phase 4.
+## Saleor specifically
+
+Saleor publishes images but no maintained Helm chart, and there is no application repository in this project. The platform therefore carries two things for it: the `release-images` workflow (imports an upstream Saleor tag, scans, signs and attests it like an in-house build) and its own chart at `gitops/workloads/saleor/chart/` (API, Celery worker, Celery beat, dashboard, migration Job). Writing that chart is its own epic in phase 4.
 
 **Next.js storefront (pending ADR):** Saleor is headless; a Next.js storefront is the platform's second reference workload, deployed on AKS alongside the Saleor API. It is added in phase 4 once [ADR 0012](../adr/0012-nextjs-storefront.md) is accepted. See ADR 0012 for hosting, supply-chain, runtime configuration, AGC routing, CORS, and caching decisions. The phase-4 smoke test must cover: storefront loads catalogue over HTTPS, adds to cart, reaches checkout (FR-10).
 
@@ -35,7 +37,7 @@ Application Gateway for Containers terminates TLS and forwards to the pod over H
 | `SECURE_PROXY_SSL_HEADER` | `("HTTP_X_FORWARDED_PROTO", "https")` | Tells Django the request was HTTPS before AGC decrypted it; otherwise `request.is_secure()` returns False and `SECURE_SSL_REDIRECT` loops |
 | Trusted proxy IPs | The AGC subnet CIDR (from the `ingress` stack output) | So `X-Forwarded-For` is accepted only from the gateway, not spoofable by a pod |
 
-Any Django workload adopting this platform inherits this contract; it is not Saleor-specific but Saleor is the first consumer. The phase-4 smoke test exercises the dashboard login path end to end (TLS, CSRF, static assets) and fails the apply if it returns anything other than 200.
+The phase-4 smoke test exercises the dashboard login path end to end (TLS, CSRF, static assets) and fails the apply if it returns anything other than 200.
 
 **Static files in Base Edition:** the Saleor chart runs `python manage.py collectstatic` in the image build (the `release-images` workflow adds the step), and serves the files from the container with WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware` already in Saleor's middleware list). No `django-storages`, no Blob-backed static bucket, no CDN; those are the Enterprise Edition upgrade (Blob with static website hosting or Front Door, driven by cost and traffic). Baking the files into the image keeps the Base Edition chart self-contained and keeps the pod startup under 10 seconds.
 
@@ -51,7 +53,7 @@ PostgreSQL Flexible Server is the default and the only engine built now. It is n
 
 Creating the database roles for workload identities is a data-plane call, so the `postgres` stack runs on the hub runner (see [Deployment Workflow](08-deployment-workflow.md)).
 
-When the Azure Managed Redis Enterprise Edition component is added, Redis follows the same contract as the other managed data services. Its default clustering policy needs a cluster-aware client. Celery, which Saleor uses as its task queue, does not support Redis Cluster, so Saleor's instance must use the **non-clustered** (single-endpoint) policy. On Azure Managed Redis the non-clustered policy is only available on the **Balanced** and **Memory Optimized** tiers; the Flash and Compute Optimized tiers are clustered-only. That lifts the Enterprise Edition Redis floor from "small Standard tier" to **Balanced B10 (minimum)** — the add-on cost line in [Cost Estimate](14-cost-estimate.md) reflects this. Check the client and the tier for every new workload. In Base Edition, Redis runs in-cluster, deployed by ArgoCD as part of the workload's Helm values, so no Terraform stack is involved and no Managed Redis cost applies. In-cluster Redis has no AOF or RDB persistence; a workload that treats the cache or queue as durable loses tasks on pod restart. Enable AOF in the Helm values or use the Azure Managed Redis Enterprise Edition component for a durable queue (FR-08).
+In Base Edition, Redis runs in-cluster (deployed by ArgoCD, no Terraform stack, no Managed Redis cost). In-cluster Redis has no AOF or RDB persistence; a workload that treats the cache or queue as durable loses tasks on pod restart — enable AOF in the Helm values or upgrade to the Azure Managed Redis Enterprise Edition component (FR-08). When that component is added, Saleor's instance must use the **non-clustered** (single-endpoint) policy, because Celery does not support Redis Cluster. On Azure Managed Redis the non-clustered policy is only available on the **Balanced** and **Memory Optimized** tiers, lifting the Enterprise Edition Redis floor to **Balanced B10 (minimum)** — see [Cost Estimate](14-cost-estimate.md). Check the client and the tier for every new workload.
 
 ### Which engine for which data
 
@@ -70,6 +72,4 @@ When the Azure Managed Redis Enterprise Edition component is added, Redis follow
 
 **Rules for `jsonb`:** relational data stays in columns, never hidden in JSON, because JSON gives up constraints and foreign keys. Keep documents small: an update rewrites the whole document, so large documents that change often cost write throughput and storage. Index only the paths that queries filter on.
 
-A workload needing MySQL, Azure SQL or Cosmos DB gets a new module following that contract. Clusters, networking, ingress, GitOps, policy, observability and the delivery pipeline do not change. Supporting a second engine is a module, not a platform migration.
-
-This is the design question the section exists to answer: a team arrives with a Java service backed by MySQL, so what has to change? One Helm release and one Terraform module.
+A workload needing MySQL, Azure SQL or Cosmos DB gets a new module following that contract. Clusters, networking, ingress, GitOps, policy, observability and the delivery pipeline do not change — supporting a second engine is a module, not a platform migration.

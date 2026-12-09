@@ -1,6 +1,8 @@
 # Claude Code Setup in the Repository
 
-Claude Code works inside guardrails committed to the repo: `CLAUDE.md` for rules, `.mcp.json` for tools, `.claude/settings.json` for permissions and hooks. Claude Code enforces the permission rules itself, so they hold even if the model ignores an instruction. They are still guardrails against mistakes, not a security boundary: a command written another way can slip past a rule. The boundary is the identity Claude Code runs with, which can read and nothing else.
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+
+Claude Code works inside guardrails committed to the repo: `CLAUDE.md` for rules, `.mcp.json` for tools, `.claude/settings.json` for permissions and hooks. These are guardrails against mistakes, not a security boundary — a command written another way can slip past a rule. The real boundary is the read-only identity Claude Code runs as (`sp-claude-reader`).
 
 | File | Purpose |
 | --- | --- |
@@ -24,9 +26,9 @@ Claude Code acts as a senior engineer who proposes; the engineer decides archite
 | Where a rule belongs: CLAUDE.md, a path-scoped rule, or a hook | Spending that moves the monthly estimate by more than ~20% |
 | Test cases for the module's definition of done | A change to the phase boundaries or delivery order |
 
-An ADR draft states the context, the options, the trade-offs and Claude's recommendation, and ends with `Decided by: <engineer>` left blank. The engineer fills it in, edits what they disagree with, and only then does the implementing PR open. That record is written while the reasoning is fresh, and it is the engineer's own.
+An ADR draft states context, options, trade-offs and Claude's recommendation, ending with `Decided by: <engineer>` left blank. The engineer fills it in and only then does the implementing PR open.
 
-At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs/walkthrough/`: what was built, the decisions behind it, and the design questions a stakeholder is likely to ask. Read that rather than the diff.
+At the end of each phase, `/walkthrough <n>` produces a short explainer in `docs/walkthrough/`: what was built, the decisions behind it, and the design questions a stakeholder is likely to ask.
 
 ## CLAUDE.md
 
@@ -161,7 +163,7 @@ Any change to the permissions file is called out in the PR description with the 
 | `k8s-reviewer` | Resource limits, PodDisruptionBudgets, NetworkPolicy, non-root containers, images from ACR by digest |
 | `security-reviewer` | Secrets, RBAC, Key Vault access, checkov findings |
 
-Each reviewer reports only gaps that affect correctness or a requirement stated in `docs/architecture/` or in an ADR, and treats style preferences as optional. A reviewer asked for findings will always produce some; chasing all of them yields needless abstraction and tests for cases that cannot happen.
+Each reviewer reports only gaps that affect correctness or a requirement stated in `docs/architecture/` or in an ADR, and treats style preferences as optional.
 
 ## Making a limited budget last
 

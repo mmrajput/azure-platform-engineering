@@ -1,8 +1,8 @@
 # Data Platform (Enterprise Edition component)
 
-**Enterprise Edition component, optional.** Documented, built per customer requirement. A customer adds it when people need reports and analysis on shop data and those queries must not run against the production database. The module interface spec and plug-in effects are in [Enterprise Components](enterprise-components.md) under "Data Platform".
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
 
-**Summary:** prod PostgreSQL is copied continuously into Microsoft Fabric with **Fabric mirroring**, a managed change-data-capture (CDC) feature that needs no pipeline code. The copy lands in **OneLake**, Fabric's built-in data lake, so there is no separate ADLS Gen2 account. It is modelled in a lakehouse and reported in **Power BI**. **Microsoft Purview Unified Catalog** records what data exists, who owns it and which columns hold personal data. Running 24/7 in West Europe it costs about **€340–410 a month in Azure**, plus Power BI Pro licences for every report user.
+**Enterprise Edition component:** built when analytics must not query production. Prod PostgreSQL is copied continuously into Microsoft Fabric via **Fabric mirroring** (no pipeline code), stored in **OneLake**, modelled as a lakehouse and reported in **Power BI**; **Microsoft Purview Unified Catalog** governs the data. Running 24/7 in West Europe: about **€340–410/month** plus Power BI Pro licences. Module interface and plug-in effects: [Enterprise Components](enterprise-components.md).
 
 ## Is a data platform needed at all?
 
@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 - **Bronze:** the mirrored database, an exact copy of the selected PostgreSQL tables as Delta tables.
-- **Silver and gold:** cleaned and pseudonymised tables, then business tables such as orders per day and revenue per product. They are built with notebooks or SQL in the lakehouse, and the code lives in Git through Fabric's Git integration.
+- **Silver and gold:** cleaned and pseudonymised tables, then business tables such as orders per day and revenue per product. Built with notebooks or SQL; code in Git via Fabric's Git integration.
 - **Reports:** a semantic model in Direct Lake mode reads the gold tables without importing them, so reports are fresh without scheduled refreshes.
 
 ## Decision 1: how data leaves PostgreSQL (CDC)
@@ -155,8 +155,6 @@ Nothing here is built; it is an Enterprise Edition component like everything els
 
 - **A Fabric trial capacity:** free for 60 days.
 - **One session with the dev PostgreSQL server switched to General Purpose:** Burstable cannot be mirrored.
-
-**Why this design:** Analytics must never query the production database directly. If a read replica and Power BI are enough, that's the answer. If not, Fabric mirroring copies prod into OneLake in near real time with no pipeline code, over a private gateway. The data is modelled in bronze, silver and gold, with personal data pseudonymised before analysts see it, and Purview shows where every column comes from. The one risk to manage is the replication slot, because a stalled mirror can fill the production disk, so there's an alert and a runbook for it.
 
 **Sources (checked 26 November 2026):**
 

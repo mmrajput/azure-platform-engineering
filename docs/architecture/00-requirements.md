@@ -1,8 +1,8 @@
 # Platform Requirements
 
-**File:** docs/architecture/00-requirements.md  
-**Date:** 2026-12-08  
-**Status:** Draft — all assumptions decided 2026-12-08; see Section 11.
+*Owner: Platform team · Status: planned · ADRs: — · Requirements: —*
+
+*Date: 2026-12-08 — all assumptions decided; see Section 11.*
 
 This document is the traceability yardstick: every design decision, ADR and test traces back to a requirement ID here.
 
@@ -33,8 +33,6 @@ schema; licensing of end-user devices.
 ---
 
 ## 2. Reference customer profiles
-
-No real company is named. These are fictional composites drawn from market context.
 
 **Primary — regulated German enterprise**  
 A fictional German insurer, bank, or health provider. 2–5 million end customers; regulated under DORA/BaFin
@@ -174,8 +172,6 @@ Requirements whose "met by" column is "gap".
 ---
 
 ## 11. Assumptions — decided
-
-All values decided 2026-12-08. The table is a record of what was assumed and what was decided.
 
 | ID | Value | Reason | My decision |
 | --- | --- | --- | --- |

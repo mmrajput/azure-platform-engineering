@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-05
-- **Applies to:** L9 (observability), [`12-observability.md`](../architecture/12-observability.md) (alerting), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (SLO declaration), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (metrics endpoint)
+- **Applies to:** [`12-observability.md`](../architecture/12-observability.md) (alerting), [`21-developer-experience.md`](../architecture/21-developer-experience.md) (SLO declaration), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (metrics endpoint)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 

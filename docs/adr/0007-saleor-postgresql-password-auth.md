@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Decided by:** Mahmood Rajput, 2026-12-04
-- **Applies to:** L7 (workload contract), [`10-workload-contract.md`](../architecture/10-workload-contract.md) (data services), [`11-security.md`](../architecture/11-security.md) (phase 4 passwordless-data bullet)
+- **Applies to:** [`10-workload-contract.md`](../architecture/10-workload-contract.md) (data services), [`11-security.md`](../architecture/11-security.md) (phase 4 passwordless-data bullet)
 
 Revised 2026-12-07.
+Revised 2026-12-08: wording shortened; decision unchanged.
 
 ## Decision
 
