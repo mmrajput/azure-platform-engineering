@@ -157,7 +157,7 @@ Any change to the permissions file is called out in the PR description with the 
 | --- | --- |
 | `/plan-phase <n>` | Reads `docs/architecture/README.md` and the files it lists for phase \<n>, drafts ADRs for the open questions, and creates epics, features and stories via Azure DevOps MCP once the engineer has decided them |
 | `/walkthrough <n>` | Writes docs/walkthrough/phase-\<n>.md: what was built, why each decision was made, what was rejected, and three key design questions about it |
-| `/pick-ticket` | Takes the top story, sets it to Doing, creates the branch and writes a short plan |
+| `/pick-ticket` | Takes the top story, sets it to Active, creates the branch and writes a short plan |
 | `/review` | Runs the three review agents on the diff and summarizes their findings |
 | `terraform-reviewer` | Naming, tags, pinned versions, private endpoints, no public IPs; module tests meet the definition of done |
 | `k8s-reviewer` | Resource limits, PodDisruptionBudgets, NetworkPolicy, non-root containers, images from ACR by digest |
