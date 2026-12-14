@@ -25,70 +25,51 @@ RTO, RPO, latency and load figures in the design docs are targets; none have bee
 
 ## Architecture overview
 
-Base Edition runs all environments in one subscription. Enterprise Edition components appear with dashed borders.
+Base Edition only. For the full layout including Enterprise Edition components, see [Architecture Overview](docs/architecture/01-overview.md).
 
 ```mermaid
 flowchart LR
     USERS([Shoppers])
     ADMINS([OPS / Developers<br/>Entra ID + MFA])
-    ONPREM([Customer datacenter])
-
-    FD[Front Door Premium<br/>WAF + CDN]
 
     subgraph GLOBAL[Persistent layer]
         direction TB
-        GOV[Policy · PIM · identities<br/>budgets · Log Analytics]
+        GOV[Policy · PIM · identities<br/>Log Analytics]
     end
 
     subgraph HUB[Hub]
         direction TB
-        NAT[NAT Gateway]
-        BAS[Azure Bastion · by session]
-        ARGO[ArgoCD]
-        OBS[Prometheus · Grafana · Loki · Tempo]
+        BAS[Azure Bastion]
         SHARED[Key Vault · ACR · runner]
-        AFW[Azure Firewall]
-        VPNGW[VPN Gateway · DNS resolver]
+        ARGO[ArgoCD]
+        OBS[Prometheus · Grafana<br/>Loki · Tempo]
     end
 
-    subgraph PROD[Prod]
+    subgraph PROD[Prod spoke]
         direction TB
         AGC[App Gateway for Containers]
         PAKS[AKS + Cilium<br/>reference workload]
-        PDATA[PostgreSQL · in-cluster Redis · Blob]
+        PDATA[PostgreSQL · Redis · Blob]
         AGC --> PAKS --> PDATA
     end
 
-    subgraph NONPROD[Non-prod]
-        direction TB
-        DEV[Dev: AKS + PostgreSQL]
-        QA[QA: AKS + PostgreSQL]
-    end
-
-    subgraph DATA[Data]
-        direction TB
-        LAKE[Fabric mirroring<br/>OneLake] --> DWH[Lakehouse] --> BI[Power BI]
-        CAT[Purview catalog] -.-> LAKE
+    subgraph DEV[Dev spoke]
+        DAKS[AKS + PostgreSQL]
     end
 
     USERS --> AGC
-    USERS -.-> FD -.-> AGC
-    ONPREM <-.->|VPN| VPNGW
     ADMINS --> BAS
-    ARGO -.->|GitOps| PROD
-    ARGO -.->|GitOps| NONPROD
-    PDATA -.->|mirroring via<br/>VNet data gateway| LAKE
+    ARGO -->|GitOps| PROD
+    ARGO -->|GitOps| DEV
 
     classDef hub fill:#e7f1fb,stroke:#3b82f6
     classDef prod fill:#e5f4e4,stroke:#16a34a
-    classDef nonprod fill:#f9eeda,stroke:#d97706
+    classDef dev fill:#f9eeda,stroke:#d97706
     classDef glob fill:#f0efec,stroke:#57534e
-    classDef ent stroke-dasharray: 6 4,stroke:#94a3b8
     class HUB hub
     class PROD prod
-    class NONPROD nonprod
+    class DEV dev
     class GLOBAL glob
-    class FD,ONPREM,AFW,VPNGW,QA,DATA,LAKE,DWH,BI,CAT ent
 ```
 
 ## Key decisions
