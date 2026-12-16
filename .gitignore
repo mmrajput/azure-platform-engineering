@@ -24,6 +24,7 @@ kubeconfig.*
 .env
 .env.*
 !.env.example
+.envrc
 
 # OS / editor
 .DS_Store
