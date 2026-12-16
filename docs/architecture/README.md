@@ -58,6 +58,7 @@ For project status and an introduction, see the [repository README](../../README
 | [18-claude-code-setup.md](18-claude-code-setup.md) | Working agreement, `CLAUDE.md`, path rules, MCP, Claude's identity, permissions, hooks, commands, review agents | Changing the Claude Code setup itself |
 | [19-delivery-plan.md](19-delivery-plan.md) | Phases and releases, what each release contains | Closing a phase, writing a walkthrough, release notes |
 | [20-kickoff-prompt.md](20-kickoff-prompt.md) | The prompt that starts the build, with the full condensed rule set | Pasted once at the start; read again only to check a convention |
+| [../runbook/](../runbook/) | Known issues and fixes encountered during the build, indexed by area | Before reproducing any phase on a new tenant |
 
 ## What to read per phase
 
