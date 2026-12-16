@@ -16,7 +16,7 @@ Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [
 | Two break-glass accounts with permanent Global Administrator | Nothing else may lock the tenant out — the break-glass accounts have no PIM, no Conditional Access, no MFA requirement enforced by policy | Manual, Entra admin center |
 | Azure CLI logged in as the Owner, with the target subscription set | Terraform's `azurerm` provider reads this login | `az login`, `az account set` |
 | `ARM_SUBSCRIPTION_ID_HUB`, `ARM_SUBSCRIPTION_ID_DEV`, `ARM_SUBSCRIPTION_ID_PROD` set in the shell (and never committed) | `env.hcl` reads the matching variable; the repo is public. In this project all three point to the same subscription | Manual, `export ARM_SUBSCRIPTION_ID_HUB=…` etc., or direnv `.envrc` outside the repo |
-| `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_EXT_PAT` set in the shell | Claude Code's MCP server reads them; the repo is public | Manual, direnv `.envrc` outside the repo (see [Claude Code Setup](18-claude-code-setup.md)) |
+| `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_PAT_B64` set in the shell | Claude Code's MCP server reads them; the repo is public | Manual, direnv `.envrc` outside the repo (see [Claude Code Setup](18-claude-code-setup.md)) |
 | The Terraform state storage account | Every Terragrunt stack writes its state here | **`terraform/bootstrap/`** (plain Terraform, local state, applied once by the engineer) |
 | `_global/foundation` applied | Every later stack reads resource groups, OIDC identities and budgets from it | Terragrunt, by the engineer |
 | `_global/governance` applied | Policy is the guardrail every session is applied against | Terragrunt, by the engineer |

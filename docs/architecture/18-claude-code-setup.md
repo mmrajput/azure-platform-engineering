@@ -68,33 +68,20 @@ paths:
 
 ## MCP server and CLIs
 
-```json
-{
-  "mcpServers": {
-    "azure-devops": {
-      "command": "npx",
-      "args": ["-y", "@azure-devops/mcp@<pinned-version>", "${AZURE_DEVOPS_ORG}"],
-      "env": {
-        "AZURE_DEVOPS_ORG": "${AZURE_DEVOPS_ORG}",
-        "AZURE_DEVOPS_EXT_PAT": "${AZURE_DEVOPS_EXT_PAT}"
-      }
-    }
-  }
-}
-```
+The server is configured in [`.mcp.json`](../../.mcp.json): a pinned package version, PAT authentication, and only the `core`, `work` and `work-items` tool domains.
 
 **No secrets in `.mcp.json`.** The committed file references two environment variables and nothing else:
 
 | Variable | Purpose | Where it is set |
 | --- | --- | --- |
 | `AZURE_DEVOPS_ORG` | Azure DevOps organization slug the MCP server points at | Shell profile or a direnv `.envrc` outside the repo |
-| `AZURE_DEVOPS_EXT_PAT` | Personal access token, scoped to one project, work items read and write | Shell profile or a direnv `.envrc` outside the repo |
+| `AZURE_DEVOPS_PAT_B64` | Base64 of `email:token`. The token is limited to this organization with work items read and write; a token cannot be limited to one project, so the organization holds only this project | Shell profile or a direnv `.envrc` outside the repo |
 
-A missing variable makes the MCP server fail to start; it does not leak into the repository. The package version in `args` is pinned on first use and bumped by an ADR, not by `latest`.
+A missing variable makes the MCP server fail to start; it does not leak into the repository. The package version in `args` is pinned and bumped by an ADR, not by `latest`.
 
 | Tool | Used for | Access |
 | --- | --- | --- |
-| Azure DevOps MCP server | Create, pick and update work items, sprints and backlog | Token scoped to one project, work items read and write |
+| Azure DevOps MCP server | Create, pick and update work items, sprints and backlog | Token limited to one organization, work items read and write |
 | gh CLI | Branches, pull requests, CI status and plan output | Fine-grained token for one repo, no admin rights |
 | az CLI | Read resource state and costs | A dedicated service principal, `sp-claude-reader`, created in `_global/foundation`. **Reader and Cost Management Reader are assigned at individual resource-group scope** (`rg-hub-*`, `rg-dev-*`, `rg-prod-*`, `_global/*`), never at subscription scope, so Claude Code cannot enumerate unrelated resources in the engineer's personal subscription. No data-plane roles, so it cannot read secrets, state or storage. See the full identity list in [Security](11-security.md) |
 | kubectl | Read cluster state in dev | The same principal with Azure Kubernetes Service RBAC Reader on the dev cluster, which excludes Secrets |
