@@ -152,6 +152,28 @@ Any change to the permissions file is called out in the PR description with the 
 
 Each reviewer reports only gaps that affect correctness or a requirement stated in `docs/architecture/` or in an ADR, and treats style preferences as optional.
 
+## Command sequence
+
+One pass per phase, one branch per story:
+
+```
+/plan-phase <n>       populate the backlog for the phase (ADRs decided first)
+    ↓
+/pick-ticket          pick the top story, create the branch, approve the plan
+    ↓
+  implement           write code, run checks
+    ↓
+/review               catch gaps before the PR
+    ↓
+  gh pr create        pre-pr.sh enforces checks; engineer reviews and merges
+    ↓
+  repeat /pick-ticket → /review → PR until all stories in the phase are closed
+    ↓
+/walkthrough <n>      document what was built and why; close the phase
+```
+
+Phase 1 skipped `/plan-phase` because the backlog was imported manually. From Phase 2 onwards the full sequence applies.
+
 ## Making a limited budget last
 
 - One ticket per session: `/clear` between tickets and `/compact` in long ones.
