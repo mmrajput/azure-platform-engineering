@@ -1,15 +1,20 @@
 {
   "mcpServers": {
     "azure-devops": {
-      "command": "npx",
+      "command": "/home/rajput/.nvm/versions/node/v20.20.2/bin/npx",
       "args": [
         "-y",
-        "@azure-devops/mcp@latest",
-        "${AZURE_DEVOPS_ORG}"
+        "@azure-devops/mcp@2.11.1",
+        "${AZURE_DEVOPS_ORG}",
+        "--authentication",
+        "pat",
+        "-d",
+        "core",
+        "work",
+        "work-items"
       ],
       "env": {
-        "AZURE_DEVOPS_ORG": "${AZURE_DEVOPS_ORG}",
-        "AZURE_DEVOPS_EXT_PAT": "${AZURE_DEVOPS_EXT_PAT}"
+        "PERSONAL_ACCESS_TOKEN": "${AZURE_DEVOPS_PAT_B64}"
       }
     }
   }
