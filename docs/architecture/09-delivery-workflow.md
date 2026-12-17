@@ -54,7 +54,7 @@ flowchart LR
 2. The engineer reviews and prioritizes the backlog, decides the ADRs, and moves stories into the sprint.
 3. Claude Code picks the top story via MCP, sets it to Active, creates a branch and implements it.
 4. With the gh CLI it opens a pull request whose description contains `Fixes AB#<id>`, which links it to the work item and moves the item to Resolved on merge. A bare `AB#<id>` only links.
-5. GitHub Actions runs fmt, validate, lint, security scans, tests and plan; the engineer reviews and merges.
+5. GitHub Actions runs fmt, validate, lint, security scans, tests and plan; both the `docs / check` and `terraform / lint` workflows are required status checks on `main`. The engineer reviews and merges using **squash and merge** with the PR title as the commit message, keeping `main` as a clean, linear history of one commit per story.
 6. Terraform is applied from merged `main`: the `_global` stacks by the engineer locally, everything else through the `up` and `apply` workflows (see [Deployment Control](06-deployment-control.md)). ArgoCD deploys from `main`.
 7. The engineer verifies the story's acceptance criteria against what is on `main` and closes it. A story with nothing to apply (docs, CI, tests only) is closed once confirmed working on `main`. If the apply or ArgoCD sync fails, the story goes back to Active and is fixed in a new PR. Destroying the environment later does not reopen a story. Tasks have no Resolved state: New → Active → Closed.
 
