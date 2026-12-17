@@ -16,8 +16,8 @@ gh api "repos/${REPO}/branches/main/protection" \
   "required_status_checks": {
     "strict": false,
     "contexts": [
-      "docs / check",
-      "terraform / lint"
+      "docs / check (pull_request)",
+      "terraform / lint (pull_request)"
     ]
   },
   "enforce_admins": true,
