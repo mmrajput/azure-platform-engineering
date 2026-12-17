@@ -20,7 +20,7 @@ gh api "repos/${REPO}/branches/main/protection" \
       "terraform / lint"
     ]
   },
-  "enforce_admins": false,
+  "enforce_admins": true,
   "required_pull_request_reviews": null,
   "restrictions": null
 }
