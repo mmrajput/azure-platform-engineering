@@ -24,9 +24,9 @@ jobs:
 
       - name: Install Terraform
         run: |
-          curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" -o terraform.zip
-          unzip -qo terraform.zip
-          sudo mv terraform /usr/local/bin/
+          curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" -o /tmp/terraform.zip
+          unzip -qo /tmp/terraform.zip -d /tmp/tf-install
+          sudo mv /tmp/tf-install/terraform /usr/local/bin/
 
       - name: Install Terragrunt
         run: |
@@ -36,9 +36,9 @@ jobs:
 
       - name: Install TFLint
         run: |
-          curl -fsSL "https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}/tflint_linux_amd64.zip" -o tflint.zip
-          unzip -qo tflint.zip
-          sudo mv tflint /usr/local/bin/
+          curl -fsSL "https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}/tflint_linux_amd64.zip" -o /tmp/tflint.zip
+          unzip -qo /tmp/tflint.zip -d /tmp/tflint-install
+          sudo mv /tmp/tflint-install/tflint /usr/local/bin/
 
       - name: Install Conftest
         run: |
