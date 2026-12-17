@@ -1,0 +1,127 @@
+name: terraform
+
+on:
+  pull_request:
+
+# Least-privilege: static checks only — no Azure credentials needed.
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # Load pinned tool versions from the single source of truth.
+      - name: Load tool versions
+        run: cat .github/tool-versions.env >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Terraform
+        run: |
+          curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" -o /tmp/terraform.zip
+          unzip -qo /tmp/terraform.zip -d /tmp/tf-install
+          sudo mv /tmp/tf-install/terraform /usr/local/bin/
+
+      - name: Install Terragrunt
+        run: |
+          curl -fsSL "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64" -o terragrunt
+          chmod +x terragrunt
+          sudo mv terragrunt /usr/local/bin/
+
+      - name: Install TFLint
+        run: |
+          curl -fsSL "https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}/tflint_linux_amd64.zip" -o /tmp/tflint.zip
+          unzip -qo /tmp/tflint.zip -d /tmp/tflint-install
+          sudo mv /tmp/tflint-install/tflint /usr/local/bin/
+
+      - name: Install Conftest
+        run: |
+          curl -fsSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" \
+            | tar xz conftest
+          sudo mv conftest /usr/local/bin/
+
+      - name: Install Checkov
+        run: pip install "checkov==${CHECKOV_VERSION}"
+
+      # --- HCL checks (Terragrunt files) -----------------------------------
+
+      - name: HCL format
+        run: |
+          count=$(find terraform -name "*.hcl" ! -name ".terraform.lock.hcl" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No HCL files found — skipping."
+            exit 0
+          fi
+          terragrunt hcl fmt --check --diff
+
+      - name: HCL validate
+        run: |
+          count=$(find terraform -name "terragrunt.hcl" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No terragrunt.hcl files found — skipping."
+            exit 0
+          fi
+          terragrunt hcl validate
+
+      # --- Terraform checks (module .tf files) -----------------------------
+
+      - name: Terraform format
+        run: |
+          count=$(find terraform -name "*.tf" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No .tf files found — skipping."
+            exit 0
+          fi
+          terraform fmt -recursive -check terraform/
+
+      - name: TFLint
+        run: |
+          count=$(find terraform/modules -name "*.tf" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No module .tf files found — skipping."
+            exit 0
+          fi
+          find terraform/modules -mindepth 1 -maxdepth 2 -type d | while read -r dir; do
+            [ -f "$dir/main.tf" ] || continue
+            echo "tflint: $dir"
+            tflint --chdir "$dir"
+          done
+
+      - name: Checkov
+        run: |
+          count=$(find terraform -name "*.tf" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No .tf files found — skipping."
+            exit 0
+          fi
+          checkov -d terraform --framework terraform --quiet
+
+      - name: Terraform test
+        run: |
+          count=$(find terraform/modules -name "*.tftest.hcl" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No .tftest.hcl files found — skipping."
+            exit 0
+          fi
+          find terraform/modules -mindepth 1 -maxdepth 2 -type d | while read -r dir; do
+            [ -d "$dir/tests" ] || continue
+            echo "terraform test: $dir"
+            terraform -chdir="$dir" test
+          done
+
+      # --- Policy checks ---------------------------------------------------
+
+      - name: Conftest verify
+        run: |
+          count=$(find policy -name "*.rego" 2>/dev/null | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "No .rego policy files found — skipping."
+            exit 0
+          fi
+          conftest verify --policy policy/
