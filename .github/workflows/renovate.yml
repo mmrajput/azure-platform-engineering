@@ -21,3 +21,6 @@ jobs:
           token: ${{ secrets.RENOVATE_TOKEN }}
         env:
           LOG_LEVEL: debug
+          # Tell Renovate which repo to scan. Required when using a PAT;
+          # the GitHub App sets this automatically but a PAT does not.
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
