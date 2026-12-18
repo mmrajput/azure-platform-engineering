@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "dryRun": "full",
+  "dependencyDashboard": true,
+  "regexManagers": [
+    {
+      "description": "Update image tags and digests in gitops/images.lock",
+      "fileMatch": ["^gitops/images\\.lock$"],
+      "matchStrings": [
+        "(?<depName>[a-zA-Z0-9./-]+):(?<currentValue>[a-zA-Z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ]
+}

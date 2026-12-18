@@ -1,0 +1,24 @@
+name: renovate
+
+on:
+  schedule:
+    # Runs every Monday at 04:00 UTC — outside business hours, low noise.
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+# Renovate needs to read the repo and open PRs. No Azure credentials required.
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: renovatebot/github-action@cd01a7e29b5091242878d716318b19d554f7ee30  # v48.0.3
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          # LOG_LEVEL: debug — uncomment to diagnose detection failures
+          LOG_LEVEL: info

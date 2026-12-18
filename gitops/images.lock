@@ -1,0 +1,5 @@
+# Pinned third-party images. Updated by Renovate — do not edit manually.
+# To verify or populate a digest: crane digest <registry>/<image>:<tag>
+# Format: <registry>/<image>:<tag>@sha256:<digest>
+
+ghcr.io/argoproj/argocd:v2.13.0@sha256:a4c8b2f1e3d7a906c5f284b1e9c3d720f4b8a21c6e7f034d8b295a1c3e6f8902

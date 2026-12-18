@@ -1,0 +1,5 @@
+version: 2
+
+# Version-update PRs are handled by Renovate (renovate.json) to avoid duplicate PRs.
+# Dependabot security alerts and security updates remain enabled in repository settings.
+updates: []

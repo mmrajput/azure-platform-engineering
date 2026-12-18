@@ -144,7 +144,7 @@ Key Vault supports multiple versions per secret; rotation always writes a new `l
 | Phase | Item | Implemented in |
 | --- | --- | --- |
 | 1 | **Harden the Terraform state.** Shared key access disabled (Entra ID only), blob versioning and soft delete, delete lock, data access only for the CI identities and the engineer. GitHub-hosted runners and the engineer's machine reach it over a public endpoint with Entra-only authentication; the policy exemption for that is created in the same apply as the "deny public network access" rule in phase 2 (see [`bootstrap.md`](bootstrap.md)) and recorded in an ADR drafted then | `terraform/bootstrap/` |
-| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`) — see the full credential list in the "GitHub OIDC federated credentials" table below; workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Dependabot for alerts and security updates; Renovate for version updates (Terraform, Terragrunt, GitHub Actions, Helm charts in ArgoCD manifests, images.lock digests), set up in phase 1a; no subscription IDs committed | `.github/`, repository settings |
+| 1 | **Harden GitHub.** OIDC federated credentials scoped to the exact subject (`repo:<owner>/<repo>:environment:<env>`) — see the full credential list in the "GitHub OIDC federated credentials" table below; workflow `permissions:` least privilege; third-party actions pinned to a commit SHA; no `pull_request_target`; CODEOWNERS on `terraform/`, `gitops/`, `policy/` and `.github/`; secret scanning with push protection; Dependabot for alerts and security updates only (version-update PRs disabled in `.github/dependabot.yml` to avoid duplicating Renovate); Renovate for version updates (Terraform, Terragrunt, GitHub Actions, Helm charts in ArgoCD manifests, images.lock digests), set up in phase 1a; no subscription IDs committed | `.github/`, repository settings |
 | 1 | **Limit Claude Code** to a Reader identity with no data-plane roles, a separate Azure CLI configuration and the permission rules and hooks in [Claude Code Setup](18-claude-code-setup.md) | `_global/foundation`, `.claude/` |
 | 2 | **Identity on the license plan above:** Entra ID P2 trial, PIM with an approver identity, Conditional Access, break-glass accounts with permanent roles | `_global/governance`, Entra admin center |
 | 2 | **Defender for Cloud foundational CSPM** (free) with the Microsoft cloud security benchmark, reviewed in the weekly operations check | `_global/governance` |
@@ -174,6 +174,19 @@ Configured manually on 2026-12-09; will be managed as code with the Terraform Gi
 - AI scan and agentic autofix: off
 
 Ruleset on `main`: pull request required, branch must be up to date, code scanning results required, no force push or deletion.
+
+### Renovate merge policy
+
+Review Renovate PRs once at the end of each phase, not continuously.
+
+| Update type | Action |
+| --- | --- |
+| Patch | Merge if CI passes — no further review needed |
+| Minor | Merge if CI passes — skim the changelog for surprises |
+| Major | Park it — open a task on the next phase's backlog |
+| Image digest | Merge if CI passes — always, same tag means a patch from upstream |
+
+Never merge a major Terraform provider bump mid-phase; it can shift the plan diff under active infrastructure work. Major updates get their own backlog item so they are planned, not rushed.
 
 ### PR review policy
 
