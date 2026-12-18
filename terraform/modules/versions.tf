@@ -6,7 +6,7 @@ terraform {
     # re-run every module's terraform test, then tag the moved module versions.
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.20"
+      version = "~> 5.0"
     }
     azuread = {
       source  = "hashicorp/azuread"
