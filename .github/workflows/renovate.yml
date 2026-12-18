@@ -20,5 +20,4 @@ jobs:
         with:
           token: ${{ secrets.RENOVATE_TOKEN }}
         env:
-          # LOG_LEVEL: debug — uncomment to diagnose detection failures
-          LOG_LEVEL: info
+          LOG_LEVEL: debug
