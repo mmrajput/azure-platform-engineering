@@ -3,8 +3,9 @@
   "extends": ["config:recommended"],
   "dryRun": "full",
   "dependencyDashboard": true,
-  "regexManagers": [
+  "customManagers": [
     {
+      "customType": "regex",
       "description": "Update image tags and digests in gitops/images.lock",
       "fileMatch": ["^gitops/images\\.lock$"],
       "matchStrings": [
