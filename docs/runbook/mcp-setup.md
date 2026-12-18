@@ -4,7 +4,7 @@ Known issues and fixes for the Azure DevOps MCP server (`@azure-devops/mcp`).
 
 ---
 
-## Issue: azure-devops MCP crashes on startup with SyntaxError on `/v` regex flag
+## MCP-01: azure-devops MCP crashes on startup with SyntaxError on `/v` regex flag
 
 **Work item:** AB#3  
 **Symptom:** MCP server fails to start; Claude Code shows the server as disconnected. The
