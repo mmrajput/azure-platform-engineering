@@ -22,6 +22,11 @@ resource "azurerm_resource_group" "tfstate" {
 # ── Storage account ───────────────────────────────────────────────────────────
 
 resource "azurerm_storage_account" "tfstate" {
+  #checkov:skip=CKV2_AZURE_33:State account requires public endpoint access from GitHub-hosted runners and the engineer's machine; a private endpoint is not feasible before the VNet exists. Policy exemption documented in bootstrap.md § B8.
+  #checkov:skip=CKV_AZURE_206:Base Edition uses LRS by design; GRS is an Enterprise Edition control documented in 13-storage-backup-dr.md.
+  #checkov:skip=CKV2_AZURE_1:Platform-managed keys are used in Base Edition; CMK is an Enterprise Edition control per ADR 0001.
+  #checkov:skip=CKV_AZURE_33:This account has no queue service; the queue logging rule does not apply.
+
   name                = "sttfstateplatform"
   resource_group_name = azurerm_resource_group.tfstate.name
   location            = azurerm_resource_group.tfstate.location
@@ -34,6 +39,7 @@ resource "azurerm_storage_account" "tfstate" {
   # a leaked SAS token cannot access state files.
   shared_access_key_enabled       = false
   default_to_oauth_authentication = true
+  allow_nested_items_to_be_public = false
 
   min_tls_version            = "TLS1_2"
   https_traffic_only_enabled = true
@@ -66,6 +72,8 @@ resource "azurerm_management_lock" "tfstate" {
 # ── State containers ──────────────────────────────────────────────────────────
 
 resource "azurerm_storage_container" "tfstate" {
+  #checkov:skip=CKV2_AZURE_21:Blob diagnostic logging is configured via Azure Monitor diagnostic settings in _global/monitoring, not at bootstrap time.
+
   for_each = toset(["tfstate-hub", "tfstate-dev", "tfstate-prod"])
 
   name                  = each.key
