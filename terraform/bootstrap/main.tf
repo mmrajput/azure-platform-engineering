@@ -23,6 +23,7 @@ resource "azurerm_resource_group" "tfstate" {
 
 resource "azurerm_storage_account" "tfstate" {
   #checkov:skip=CKV2_AZURE_33:State account requires public endpoint access from GitHub-hosted runners and the engineer's machine; a private endpoint is not feasible before the VNet exists. Policy exemption documented in bootstrap.md § B8.
+  #checkov:skip=CKV_AZURE_59:public_network_access_enabled cannot be false; GitHub-hosted runners reach the state account over the public endpoint before the hub VNet exists. Policy exemption documented in bootstrap.md § B8.
   #checkov:skip=CKV_AZURE_206:Base Edition uses LRS by design; GRS is an Enterprise Edition control documented in 13-storage-backup-dr.md.
   #checkov:skip=CKV2_AZURE_1:Platform-managed keys are used in Base Edition; CMK is an Enterprise Edition control per ADR 0001.
   #checkov:skip=CKV_AZURE_33:This account has no queue service; the queue logging rule does not apply.
