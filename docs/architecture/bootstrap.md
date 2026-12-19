@@ -55,6 +55,13 @@ Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B8` cover
 - Creates: the `rg-shared-tfstate` resource group and the `sttfstateplatform` storage account with three containers: `tfstate-hub`, `tfstate-dev`, and `tfstate-prod`. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
 - Each container's ACL is scoped to the pipeline identity for that environment (`id-oidc-hub`, `id-oidc-dev`, `id-oidc-prod`). The engineer is granted Storage Blob Data Contributor on each container for the initial applies.
 - `env.hcl` in each environment declares `state_account` and `state_container` read from `ARM_STATE_ACCOUNT_<ENV>` and `ARM_STATE_CONTAINER_<ENV>` environment variables; `root.hcl` wires these into the `remote_state` block (see [Infrastructure as Code](05-iac-terragrunt.md)).
+- Also registers the `Microsoft.Compute/EncryptionAtHost` subscription feature via a `null_resource` local-exec. This is a one-time, permanent operation required before any AKS node pool with `enable_host_encryption = true` can be created in phase 3 (see [ADR 0015](../adr/0015-aks-encryption-at-host.md)). **Registration takes 15–30 minutes.** The apply will complete immediately but the feature is not usable until registration reaches `Registered` state. Check progress with:
+
+  ```bash
+  az feature show --namespace Microsoft.Compute --name EncryptionAtHost --query properties.state -o tsv
+  ```
+
+  Do not start phase 3 until the output is `Registered`.
 
 ### B5 — Migrate the bootstrap state
 
