@@ -35,7 +35,7 @@ resource "azurerm_storage_account" "tfstate" {
   shared_access_key_enabled       = false
   default_to_oauth_authentication = true
 
-  min_tls_version          = "TLS1_2"
+  min_tls_version            = "TLS1_2"
   https_traffic_only_enabled = true
 
   blob_properties {
