@@ -12,6 +12,12 @@ a bug required investigation before the solution was clear.
 | [CI-02](ci.md#ci-02-renovate-workflow-ran-but-found-no-repositories-to-scan) | Renovate workflow ran but found no repositories to scan | AB#21 |
 | [CI-03](ci.md#ci-03-renovate-v45-silently-ignored-filematch-and-dryrun-in-renovatejson) | Renovate v45 silently ignored `fileMatch` and `dryRun` in renovate.json | AB#21 |
 
+## Bootstrap
+
+| ID | Issue | Work item |
+| --- | --- | --- |
+| [BOOT-01](bootstrap.md#boot-01-state-storage-account-creation-fails-with-requestdisallowedbyazure-region-not-accepting-new-customers) | State storage account creation fails with `RequestDisallowedByAzure` (region not accepting new customers) | AB#31 |
+
 ## MCP Setup
 
 | ID | Issue | Work item |

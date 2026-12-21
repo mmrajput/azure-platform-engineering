@@ -29,7 +29,7 @@ flowchart TB
     B1[Azure sign-up<br/>Owner account, break-glass x2]
     B2[az login<br/>ARM_SUBSCRIPTION_ID exported]
     B3[Claude Code config<br/>CLAUDE.md, .claude/, .mcp.json]
-    B4[terraform/bootstrap<br/>plain Terraform, local state<br/>→ rg-shared-tfstate, sttfstateplatform]
+    B4[terraform/bootstrap<br/>plain Terraform, local state<br/>→ rg-shared-tfstate, sttfstatep6k1gb]
     B5[Migrate bootstrap state<br/>into the new account]
     B6[_global/foundation<br/>Terragrunt, azurerm backend]
     B7[_global/monitoring<br/>Log Analytics daily cap]
@@ -52,7 +52,7 @@ Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B8` cover
 ### B4 — `terraform/bootstrap/`
 
 - Plain Terraform (no Terragrunt), with **local state** on the engineer's machine. There is no backend yet to store it in.
-- Creates: the `rg-shared-tfstate` resource group and the `sttfstateplatform` storage account with three containers: `tfstate-hub`, `tfstate-dev`, and `tfstate-prod`. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
+- Creates: the `rg-shared-tfstate` resource group and the `sttfstatep6k1gb` storage account with three containers: `tfstate-hub`, `tfstate-dev`, and `tfstate-prod`. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
 - Each container's ACL is scoped to the pipeline identity for that environment (`id-oidc-hub`, `id-oidc-dev`, `id-oidc-prod`). The engineer is granted Storage Blob Data Contributor on each container for the initial applies.
 - `env.hcl` in each environment declares `state_account` and `state_container` read from `ARM_STATE_ACCOUNT_<ENV>` and `ARM_STATE_CONTAINER_<ENV>` environment variables; `root.hcl` wires these into the `remote_state` block (see [Infrastructure as Code](05-iac-terragrunt.md)).
 - Also registers the `Microsoft.Compute/EncryptionAtHost` subscription feature via a `null_resource` local-exec. This is a one-time, permanent operation required before any AKS node pool with `enable_host_encryption = true` can be created in phase 3 (see [ADR 0015](../adr/0015-aks-encryption-at-host.md)). **Registration takes 15–30 minutes.** The apply will complete immediately but the feature is not usable until registration reaches `Registered` state. Check progress with:
@@ -73,7 +73,7 @@ cat >backend.tf <<'HCL'
 terraform {
   backend "azurerm" {
     resource_group_name  = "rg-shared-tfstate"
-    storage_account_name = "sttfstateplatform"
+    storage_account_name = "sttfstatep6k1gb"
     container_name       = "tfstate-hub"
     key                  = "bootstrap/terraform.tfstate"
     use_azuread_auth     = true
@@ -97,7 +97,7 @@ One Log Analytics workspace with a daily cap, Activity Log and Entra diagnostic 
 
 Management groups, policy definitions, initiatives, assignments and exemptions; Entra groups; PIM eligibilities (during the Entra ID P2 trial, started here per [Security](11-security.md)); break-glass accounts.
 
-**State-account policy exemption.** The "deny public network access on Storage" rule is defined and assigned in this step. The state storage account created in B4 breaks that rule on purpose (shared keys disabled, Entra-only, but reachable from GitHub-hosted runners and the engineer's machine over the public endpoint). The exemption for `sttfstateplatform` is created **in the same apply** as the rule, so the account is exempt from the first moment the rule exists. Since the account was created *before* the rule (B4 ran before B8), no retroactive compliance error occurs. On a re-run that recreates the state account (rare, blocked by `prevent_destroy`), the exemption must exist before the account is recreated; the ADR for the exemption documents this path.
+**State-account policy exemption.** The "deny public network access on Storage" rule is defined and assigned in this step. The state storage account created in B4 breaks that rule on purpose (shared keys disabled, Entra-only, but reachable from GitHub-hosted runners and the engineer's machine over the public endpoint). The exemption for `sttfstatep6k1gb` is created **in the same apply** as the rule, so the account is exempt from the first moment the rule exists. Since the account was created *before* the rule (B4 ran before B8), no retroactive compliance error occurs. On a re-run that recreates the state account (rare, blocked by `prevent_destroy`), the exemption must exist before the account is recreated; the ADR for the exemption documents this path.
 
 ### B9 — Policy propagation wait
 

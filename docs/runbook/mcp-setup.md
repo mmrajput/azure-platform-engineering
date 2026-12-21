@@ -20,15 +20,16 @@ separate resolution paths both need patching:
    Node 18 again.
 
 **Fix:**
-1. Install Node 20 via nvm: `nvm install 20`
-2. In `.mcp.json`, set `command` to the absolute npx binary:
-   `/home/<user>/.nvm/versions/node/v20.20.2/bin/npx`
-3. In `.mcp.json`, add an `env` entry that prepends the Node 20 bin dir to `PATH`:
-   ```json
-   "PATH": "/home/<user>/.nvm/versions/node/v20.20.2/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-   ```
-   Both steps are required. The absolute `npx` path alone is not enough because the
-   shebang re-resolves `node` from `PATH`.
+1. Make Node 20 or newer the default Node on the shell `PATH`, so both `npx` and the
+   `node` in the package shebangs resolve to it: `nvm install 20 && nvm alias default 20`.
+   Check with `node --version` and `which npx`.
+2. In `.mcp.json`, set `"command": "npx"` and add no `PATH` entry under `env`.
+
+   Do not hardcode an absolute npx path or a `PATH` override. The original fix did
+   (`/home/<user>/.nvm/versions/node/v20.20.2/bin/npx`), and it was removed in `836218d`
+   because that path does not exist on every machine. In the dev container, nvm lives
+   under `/usr/local/share/nvm`. With Node 20+ first on `PATH`, one setting covers both
+   resolution paths.
 
 **Additional changes made at the same time:**
 - Pinned `@azure-devops/mcp` to `2.11.1` (was `latest`) to prevent silent breakage on
@@ -39,5 +40,5 @@ separate resolution paths both need patching:
   decodes it internally.
 - ADO does not support project-scoped PATs; the token must be org-scoped.
 
-**Commits:** `5e9fe16`, `cad319f`, `3ff9737`  
+**Commits:** `5e9fe16`, `cad319f`, `3ff9737`, `836218d`  
 **Reproduced on:** 2026-12-16, WSL2 Ubuntu 22.04, system Node 18.x, nvm Node 20.20.2

@@ -343,7 +343,7 @@ terraform/
 
 - A new `qa/` environment folder is added under `terraform/live/`. Its `env.hcl.stacks` mirrors prod; its `env.hcl.settings` uses prod-equivalent sizing.
 - A separate GitHub Actions environment `qa` is created with its own OIDC identity and required reviewers.
-- State is stored in `tfstate-qa` (a new container in `sttfstateplatform`).
+- State is stored in `tfstate-qa` (a new container in `sttfstatep6k1gb`).
 
 **`env.hcl` for QA:**
 ```hcl
@@ -604,7 +604,7 @@ When the first Enterprise Edition component is built, the state layout may need 
 
 ### Single-subscription setup (Base Edition, unchanged)
 
-All environments share one subscription and one state account (`sttfstateplatform`), with per-environment containers:
+All environments share one subscription and one state account (`sttfstatep6k1gb`), with per-environment containers:
 
 | Environment | Container | Pipeline identity |
 | --- | --- | --- |
@@ -636,7 +636,7 @@ Each new environment's pipeline identity (`id-oidc-<env>`) needs the following r
 | --- | --- | --- | --- |
 | **Private DNS Zone Contributor** | Each `privatelink.*` zone in `rg-hub-network` | AKS cluster creation registers its private API endpoint in the hub-owned DNS zone; the cluster identity needs write access to that zone before the cluster is created | Hub pipeline identity (`id-oidc-hub`) or engineer break-glass |
 | **Network Contributor** | Hub VNet (`vnet-hub`) | Spoke peering and VNet links for private DNS zones are created by the spoke pipeline identity but target hub resources | Hub pipeline identity or engineer break-glass |
-| **Storage Blob Data Contributor** | Terraform state account (`sttfstateplatform`) in `rg-hub-state` | In a single-state-account layout the new environment reads and writes its state container in the hub account | Hub pipeline identity or engineer break-glass |
+| **Storage Blob Data Contributor** | Terraform state account (`sttfstatep6k1gb`) in `rg-hub-state` | In a single-state-account layout the new environment reads and writes its state container in the hub account | Hub pipeline identity or engineer break-glass |
 | **AcrPull** | ACR in `rg-hub-acr` | The new environment's AKS cluster pulls images from the hub ACR; the cluster's kubelet identity needs pull rights | Hub pipeline identity or engineer break-glass |
 
 These assignments are idempotent: they can be applied before the new environment's subscription exists by targeting the hub subscription's resource IDs directly. Add them to `_global/foundation/main.tf` as conditional `azurerm_role_assignment` resources, one block per environment, so they are part of the normal `_global/foundation` apply.

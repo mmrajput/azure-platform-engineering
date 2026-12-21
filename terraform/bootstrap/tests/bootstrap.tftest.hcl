@@ -7,7 +7,7 @@ mock_provider "null" {}
 
 variables {
   subscription_id    = "00000000-0000-0000-0000-000000000000"
-  location           = "westeurope"
+  location           = "swedencentral"
   engineer_object_id = "11111111-1111-1111-1111-111111111111"
 }
 

@@ -17,7 +17,7 @@ This document is the platform team's risk treatment record for ISO 27001 (CR-02 
 - GitOps delivery: GitHub repository, ArgoCD AppProjects and ApplicationSets
 - Supply chain: ACR (session-scoped), ghcr.io canonical store, Cosign (keyless), Trivy, Syft, Kyverno
 - Reference workload: Saleor — Next.js storefront (SSR, calls the API), Django API and Celery workers, Saleor dashboard (browser app, calls the API), PostgreSQL Flexible Server, Blob storage, in-cluster Redis (Azure Managed Redis in Enterprise Edition)
-- Persistent layer: three Key Vaults (`kv-hub-*`, `kv-dev-*`, `kv-prod-*`), Log Analytics workspace, Terraform state account (`sttfstateplatform`)
+- Persistent layer: three Key Vaults (`kv-hub-*`, `kv-dev-*`, `kv-prod-*`), Log Analytics workspace, Terraform state account (`sttfstatep6k1gb`)
 - Defender for Cloud (foundational CSPM always; Defender for Containers in live sessions)
 - Our configuration of GitHub and Entra ID: branch protection rules, Actions `permissions:`, OIDC subjects, CODEOWNERS, Conditional Access policies, PIM assignments
 
@@ -50,7 +50,7 @@ This document is the platform team's risk treatment record for ISO 27001 (CR-02 
 | Media uploads (PII possible) | Blob storage (Saleor media container) | Restricted — DSGVO | Art. 5(1)(f) | Profile images, product photos; may contain PII |
 | Backups and recovery data | Backup vault, Blob versioned container, PITR snapshots, on-prem copy (EE) | Restricted | Art. 32, NFR-02/03 | PITR 7–35 days; Blob versioning + soft delete; Azure Backup for AKS; on-prem pull copy via VPN (EE). See [13-storage-backup-dr.md](13-storage-backup-dr.md) |
 | Secrets and keys | Azure Key Vault (3 vaults, persistent) | Secret | — | pg-admin-password, Grafana OIDC secret, ArgoCD GitHub App private key |
-| Terraform state | Storage account (`sttfstateplatform`) | Confidential | — | Resource IDs, annotations, role assignment IDs; no plaintext secrets by design |
+| Terraform state | Storage account (`sttfstatep6k1gb`) | Confidential | — | Resource IDs, annotations, role assignment IDs; no plaintext secrets by design |
 | Signed container images | ACR (session) + ghcr.io (persistent) | Internal | — | Keyless Cosign signature, SBOM, build provenance |
 | Git repository and CI/CD workflows | GitHub (public repo) | Internal | — | Infrastructure as code, Kubernetes workload definitions, OIDC credential subjects |
 | Audit logs | Log Analytics workspace (persistent, `rg-hub-monitoring`) | Confidential | Art. 30, Art. 33, NFR-07 | Activity Log, Entra sign-in log, Key Vault diagnostic log; 13-month retention |
@@ -91,7 +91,7 @@ This document is the platform team's risk treatment record for ISO 27001 (CR-02 
 | TB-07 | Upstream → ACR → Cluster (supply chain) | ghcr.io upstream | ACR → AKS pods via Kyverno admission | `oras cp` by digest; `cosign copy` preserving signature; Kyverno verifies signature + SBOM + provenance (workload NS); digest-only (platform NS) |
 | TB-08 | Git → ArgoCD (GitOps delivery) | GitHub repo via GitHub App (read-only; key in hub Key Vault, ADR 0003) | ArgoCD on management cluster → spoke clusters | AppProject repo + destination restrictions; Entra SSO on ArgoCD; no local admin; no ArgoCD ingress |
 | TB-09 | Engineer → control plane (humans only) | Platform engineer (Entra) | Azure control plane (ARM) / AKS API (Bastion or cmd invoke) | MFA + Conditional Access; PIM time-limited role; Bastion (no public SSH); private AKS API; Azure RBAC for Kubernetes |
-| TB-10 | CI/CD → Terraform state | GitHub Actions / hub runner | Storage account (`sttfstateplatform`) | Entra-only auth; versioning + soft delete; delete lock; named identities only |
+| TB-10 | CI/CD → Terraform state | GitHub Actions / hub runner | Storage account (`sttfstatep6k1gb`) | Entra-only auth; versioning + soft delete; delete lock; named identities only |
 | TB-11 | Management cluster ↔ Workload clusters **(bidirectional)** | ArgoCD (mgmt cluster) → spoke clusters; spoke cluster telemetry → mgmt cluster | Spoke AKS API; Loki / Prometheus on mgmt cluster | ArgoCD uses its own workload identity (not TB-09); RBAC Cluster Admin scoped to spoke cluster resource only; AppProject destination restrictions; Kyverno admission on every pod creation. Telemetry flow carries metrics, logs, and traces that **may contain personal data** (request paths, labels). |
 | TB-12 | On-premises → Hub **(EE only)** | Customer datacenter | Hub VNet | VPN Gateway + IPsec/IKEv2; DNS Private Resolver; no path exists in Base Edition (CON-06) |
 | TB-13 | Cluster egress → Internet | AKS pods (all in namespace) | Internet | NAT Gateway (Base, all outbound permitted from pods allowed by NetworkPolicy); Azure Firewall + FQDN allow-list (EE) |
