@@ -5,7 +5,7 @@ terraform {
     # Pins match terraform/modules/versions.tf. A provider bump is its own PR.
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.20"
+      version = "~> 5.0"
     }
     azuread = {
       source  = "hashicorp/azuread"
