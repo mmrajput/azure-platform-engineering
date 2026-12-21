@@ -28,7 +28,7 @@ resource "azurerm_storage_account" "tfstate" {
   #checkov:skip=CKV2_AZURE_1:Platform-managed keys are used in Base Edition; CMK is an Enterprise Edition control per ADR 0001.
   #checkov:skip=CKV_AZURE_33:This account has no queue service; the queue logging rule does not apply.
 
-  name                = "sttfstateplatform"
+  name                = "sttfstatep6k1gb"
   resource_group_name = azurerm_resource_group.tfstate.name
   location            = azurerm_resource_group.tfstate.location
 
