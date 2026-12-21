@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "azure-devops": {
-      "command": "/home/rajput/.nvm/versions/node/v20.20.2/bin/npx",
+      "command": "npx",
       "args": [
         "-y",
         "@azure-devops/mcp@2.11.1",
@@ -14,9 +14,9 @@
         "work-items"
       ],
       "env": {
-        "PERSONAL_ACCESS_TOKEN": "${AZURE_DEVOPS_PAT_B64}",
-        "PATH": "/home/rajput/.nvm/versions/node/v20.20.2/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-      }
+        "PERSONAL_ACCESS_TOKEN": "${AZURE_DEVOPS_PAT_B64}"
+      },
+      "type": "stdio"
     }
   }
 }
