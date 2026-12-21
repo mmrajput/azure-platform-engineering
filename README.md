@@ -4,7 +4,7 @@ An application-agnostic Azure platform for regulated enterprises, built with pro
 
 ## Status
 
-Design complete (`v0.0-design`): requirements, 15 ADRs and threat model accepted; SA review triage closed. No infrastructure is deployed.
+Design complete (`v0.0-design`): requirements, 16 ADRs and threat model accepted; SA review triage closed. No infrastructure is deployed.
 
 Phase 1a is next: repository structure, CI skeleton and Terraform state backend. See the [delivery plan](docs/architecture/19-delivery-plan.md) for what each release contains.
 
@@ -85,6 +85,7 @@ The ADRs a lead is likely to challenge first, with the core trade-off.
 | [0002 — Prod approval gate](docs/adr/0002-prod-approval-gate.md) | No required reviewer on the prod GitHub environment in Base Edition; PR review on `main` is the one checkpoint. | No second-human check. Required reviewers come back on at the first team member as a repository-settings change. |
 | [0005 — Secrets delivery](docs/adr/0005-secrets-delivery-csi-not-eso.md) | Secrets Store CSI driver (AKS add-on), not External Secrets Operator. | No cluster-wide reconciler; no non-Azure secret backends. CSI fails loud on a missing secret; ESO would silently serve stale data. |
 | [0015 — Encryption at host](docs/adr/0015-aks-encryption-at-host.md) | Encryption at host enabled on every AKS node pool from day one (platform-managed keys). | Creation-time-fixed: enabling it later requires a node pool rebuild. No cost with platform-managed keys. |
+| [0016 — Sandbox region](docs/adr/0016-sandbox-region-sweden-central.md) | The sandbox runs in Sweden Central; ADR 0013 stays the default for customer deployments. | The free trial subscription cannot create resources in West Europe. Needs a budget-control ADR when the trial is upgraded to pay-as-you-go. |
 
 ## Security and compliance
 
@@ -107,7 +108,7 @@ Work is ticket-driven: Azure DevOps Boards → branch (`feature/AB<id>-name`) �
 ```
 docs/
   architecture/   architecture index and 25 topic files
-  adr/            15 Architecture Decision Records (ADR 0001–0015)
+  adr/            16 Architecture Decision Records (ADR 0001–0016)
   review/         SA review record and triage
   slo/            SLO results and game-day postmortems (from phase 6)
   cost/           per-session cost log (from phase 4)
