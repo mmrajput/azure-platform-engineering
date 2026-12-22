@@ -12,7 +12,7 @@ Two separate purchases, billed separately:
 
 | What | Pays for | Bought in |
 | --- | --- | --- |
-| Azure subscription (Free account, then Pay-As-You-Go) | Azure resources | Azure portal; billed by usage |
+| Azure subscription (Pay-As-You-Go) | Azure resources | Azure portal; billed by usage |
 | Microsoft Entra ID P2 license | PIM, Conditional Access, risk-based policies, Entra sign-in logs in Log Analytics | Microsoft 365 admin center or Entra admin center → Billing → Licenses; billed per user |
 
 Pay-As-You-Go does not include Entra ID P2.
@@ -28,15 +28,14 @@ Prices are list prices for an annual commitment, checked November 2026; check th
 
 ### Plan for this project
 
-1. **Phase 1:** Azure Free account. `_global/foundation` creates **permanent** resource-group-scoped role assignments for the engineer (Owner on each `rg-*`) and both break-glass accounts (permanent Global Administrator at the root management group, permanent Owner on `rg-*`). **These are the fallback and must be proven to work before the P2 trial starts** (see step 2). Phases 1–2 deploy almost nothing that costs money; the account's 30-day credit will likely expire before phase 3 and that is accepted.
-2. **End of phase 1 — fallback test (before the trial starts):** run `terragrunt apply` on a disposable change in `rg-ci-test` using the engineer's normal sign-in (no PIM activation). It must succeed. Record as "Entra P2 fallback verified on \<date\>" in `docs/dr/results.md`. The trial can be started only once per tenant; proving the fallback must not depend on activating it.
-3. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase (one per tenant). Build PIM (needs `adm-approver` — nobody can approve their own activation), Conditional Access and the security alerts requiring sign-in logs. PIM-eligible assignments are added at management-group scope on top of the permanent phase 1 assignments.
+1. **Phase 1b:** the subscription is Pay-As-You-Go from the start (the sandbox region follows from this, see [ADR 0016](../adr/0016-sandbox-region-sweden-central.md)). `_global/foundation` creates **permanent** resource-group-scoped role assignments for the engineer (Owner on each `rg-*`) and both break-glass accounts (permanent Global Administrator at the root management group, permanent Owner on `rg-*`). **These are the fallback and must be proven to work before the P2 trial starts** (see step 2). Phases 1a–2 deploy almost nothing that costs money. Pay-As-You-Go has no spending limit, so the €500 cap rests on the budget alert and the policy guard, not on Azure stopping spend (see [Cost Estimate](14-cost-estimate.md)).
+2. **End of phase 1b — fallback test (before the trial starts):** run `terragrunt apply` on a disposable change in `rg-ci-test` using the engineer's normal sign-in (no PIM activation). It must succeed. Record as "Entra P2 fallback verified on \<date\>" in `docs/dr/results.md`. The trial can be started only once per tenant; proving the fallback must not depend on activating it.
+3. **Phase 2:** start the free Entra ID P2 trial at the beginning of the phase (one per tenant). Build PIM (needs `adm-approver` — nobody can approve their own activation), Conditional Access and the security alerts requiring sign-in logs. PIM-eligible assignments are added at management-group scope on top of the permanent phase 1b assignments.
 4. **Before the trial ends,** decide: buy P2 for the admin and approver accounts (about $18 a month), or fall back to the free tier. The fallback is already proven (step 2). To fall back safely:
    - the two break-glass accounts keep their permanent assignments; nothing to change
-   - PIM-eligible assignments are removed; the permanent resource-group-scoped assignments from phase 1 continue to work
+   - PIM-eligible assignments are removed; the permanent resource-group-scoped assignments from phase 1b continue to work
    - Conditional Access policies are switched off by hand (they are not disabled automatically when the license expires), then security defaults are switched on again
    - an ADR records that PIM and Conditional Access are the enterprise design, demonstrated during the trial
-5. **Before phase 3:** upgrade the Azure account to Pay-As-You-Go. The Free account allows no quota increases, and its vCPU quota is too low for several clusters. Upgrading keeps every resource.
 
 ## Security layers in Azure
 

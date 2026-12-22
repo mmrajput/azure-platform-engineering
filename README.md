@@ -4,9 +4,9 @@ An application-agnostic Azure platform for regulated enterprises, built with pro
 
 ## Status
 
-Design complete (`v0.0-design`): requirements, 16 ADRs and threat model accepted; SA review triage closed. No infrastructure is deployed.
+Design complete (`v0.0-design`): requirements, 16 ADRs and threat model accepted; SA review triage closed. Only the Terraform state backend is deployed so far (phase 1a); nothing else runs in Azure yet.
 
-Phase 1a is next: repository structure, CI skeleton and Terraform state backend. See the [delivery plan](docs/architecture/19-delivery-plan.md) for what each release contains.
+Phase 1a is in progress: the state backend is done; repository CI and the `v0.1a` release remain. See the [delivery plan](docs/architecture/19-delivery-plan.md) for what each release contains.
 
 RTO, RPO, latency and load figures in the design docs are targets; none have been measured.
 

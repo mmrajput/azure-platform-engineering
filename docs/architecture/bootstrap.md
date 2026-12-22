@@ -4,7 +4,7 @@
 
 Most of the platform is created from code and destroyed every evening. A handful of objects cannot be, because the tools that build the rest need them first. This file is the one place that records that order.
 
-Read this once before starting phase 1 on a fresh tenant. Later sessions never run it; the persistent layer and the state account survive every teardown.
+Read this once before starting phase 1a on a fresh tenant. Later sessions never run it; the persistent layer and the state account survive every teardown.
 
 Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [Governance](04-governance-enterprise-layer.md) for the state-account policy exemption, [Security](11-security.md) for the license plan.
 
@@ -12,8 +12,8 @@ Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [
 
 | Thing | Why it is first | Created by |
 | --- | --- | --- |
-| Azure tenant with an Owner account | Every API call signs in as somebody | Manual (Azure Free sign-up) |
-| Two break-glass accounts with permanent Global Administrator | Nothing else may lock the tenant out — the break-glass accounts have no PIM, no Conditional Access, no MFA requirement enforced by policy | Manual, Entra admin center |
+| Azure tenant with an Owner account | Every API call signs in as somebody | Manual (Azure Pay-As-You-Go sign-up; see [Security](11-security.md)) |
+| Two break-glass accounts with permanent Global Administrator | Nothing else may lock the tenant out — the break-glass accounts have no PIM and no Conditional Access policy. Microsoft's [mandatory MFA](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mandatory-multifactor-authentication) applies to them too, so register a passkey (FIDO2) on each one when you create it | Manual, Entra admin center |
 | Azure CLI logged in as the Owner, with the target subscription set | Terraform's `azurerm` provider reads this login | `az login`, `az account set` |
 | `ARM_SUBSCRIPTION_ID_HUB`, `ARM_SUBSCRIPTION_ID_DEV`, `ARM_SUBSCRIPTION_ID_PROD` set in the shell (and never committed) | `env.hcl` reads the matching variable; the repo is public. In this project all three point to the same subscription | Manual, `export ARM_SUBSCRIPTION_ID_HUB=…` etc., or direnv `.envrc` outside the repo |
 | `AZURE_DEVOPS_ORG` and `AZURE_DEVOPS_PAT_B64` set in the shell | Claude Code's MCP server reads them; the repo is public | Manual, direnv `.envrc` outside the repo (see [Claude Code Setup](18-claude-code-setup.md)) |
@@ -26,7 +26,7 @@ Related: [IaC with Terragrunt](05-iac-terragrunt.md) for the persistent layer, [
 
 ```mermaid
 flowchart TB
-    B1[Azure sign-up<br/>Owner account, break-glass x2]
+    B1[Azure Pay-As-You-Go sign-up<br/>Owner account, break-glass x2 with passkeys]
     B2[az login<br/>ARM_SUBSCRIPTION_ID exported]
     B3[Claude Code config<br/>CLAUDE.md, .claude/, .mcp.json]
     B4[terraform/bootstrap<br/>plain Terraform, local state<br/>→ rg-shared-tfstate, sttfstatep6k1gb]
@@ -35,7 +35,7 @@ flowchart TB
     B7[_global/monitoring<br/>Log Analytics daily cap]
     B8[_global/governance<br/>management groups, Azure Policy, exemption<br/>Entra groups, PIM eligibilities, break-glass]
     B9[Wait ~30 min for policy to take effect<br/>see 'Policy propagation', below]
-    B10[Phase 1 complete<br/>normal sessions can start]
+    B10[Phases 1a to 2 complete<br/>normal sessions can start]
 
     B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7 --> B8 --> B9 --> B10
 
@@ -47,7 +47,7 @@ flowchart TB
     class B9 wait
 ```
 
-Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B8` cover phases 1 (`v0.1`) and 2 (`v0.2`); see [Delivery Plan](19-delivery-plan.md).
+Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B5` cover phase 1a (`v0.1a`), `B6`–`B7` cover phase 1b (`v0.1b`) and `B8` covers phase 2 (`v0.2`); see [Delivery Plan](19-delivery-plan.md).
 
 ### B4 — `terraform/bootstrap/`
 
