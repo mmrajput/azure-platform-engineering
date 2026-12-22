@@ -4,9 +4,9 @@ An application-agnostic Azure platform for regulated enterprises, built with pro
 
 ## Status
 
-Design complete (`v0.0-design`): requirements, 16 ADRs and threat model accepted; SA review triage closed. Only the Terraform state backend is deployed so far (phase 1a); nothing else runs in Azure yet.
+Design complete (`v0.0-design`): requirements, 17 ADRs and threat model accepted; SA review triage closed. Only the Terraform state backend is deployed so far (phase 1a); nothing else runs in Azure yet.
 
-Phase 1a is in progress: the state backend is done; repository CI and the `v0.1a` release remain. See the [delivery plan](docs/architecture/19-delivery-plan.md) for what each release contains.
+Phase 1a (`v0.1.0-a`) is built: the state backend, repository CI and release automation are in place. The tag follows when the release PR from release-please is merged. See the [walkthrough](docs/walkthrough/phase-1a.md) and the [delivery plan](docs/architecture/19-delivery-plan.md) for what each release contains.
 
 RTO, RPO, latency and load figures in the design docs are targets; none have been measured.
 
@@ -101,17 +101,18 @@ Work is ticket-driven: Azure DevOps Boards → branch (`feature/AB<id>-name`) �
 
 **Review rule (CON-04):** one engineer today; every change goes through a PR with green checks and a self-review. A required second-CODEOWNER approval comes on at the first team member as a repository-settings change. Claude Code proposes, implements and opens PRs; it never merges, applies infrastructure or decides architecture. See [Claude Code setup](docs/architecture/18-claude-code-setup.md).
 
-**Quality gates:** `check_docs trace`, `hcl fmt`, `fmt`, `validate`, `tflint`, `checkov`, `terraform test` and `conftest verify` are planned for phase 1a CI. `check_docs links` and `check_docs tone` run manually today. No CI workflows are committed yet.
+**Quality gates:** every pull request runs `check_docs` (links, tone, trace), the Mermaid check, `hcl fmt`, `hcl validate`, `fmt`, `tflint`, `checkov`, `terraform test` and `conftest verify` in the `docs` and `terraform` workflows, and branch protection requires them. `conftest verify` has nothing to check until the first policy rule lands in phase 2.
 
 ## Repository map
 
 ```
 docs/
   architecture/   architecture index and 25 topic files
-  adr/            16 Architecture Decision Records (ADR 0001–0016)
-  review/         SA review record and triage
+  adr/            17 Architecture Decision Records (ADR 0001–0017)
+  review/         SA review record, triage and phase step-back reviews
+  walkthrough/    one walkthrough per released phase
   slo/            SLO results and game-day postmortems (from phase 6)
-  cost/           per-session cost log (from phase 4)
+  cost/           per-session cost log
 terraform/        Terraform modules and Terragrunt live stacks (from phase 1a)
 gitops/           ArgoCD app of apps and per-cluster manifests (from phase 3)
 scripts/docs/     check_docs.py quality-gate script
