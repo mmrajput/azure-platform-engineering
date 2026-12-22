@@ -105,7 +105,7 @@ The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the
 | Base Edition build, 24/7 | €2,780–3,540 |
 | **Base Edition build on demand, as above** | **€240–475** |
 
-**Pay-As-You-Go from the start:** no free-account credit is assumed. A free account allows no quota increases and a free trial can be blocked in whole regions (see [ADR 0016](../adr/0016-sandbox-region-sweden-central.md)). Pay-As-You-Go has no spending limit, so the €500 cap (CON-03) rests on the budget alert at €450 and the policy guard on named expensive SKUs, not on Azure stopping spend (see [Security](11-security.md)).
+**Pay-As-You-Go from the start** (see [ADR 0016](../adr/0016-sandbox-region-sweden-central.md) for the sandbox region). Pay-As-You-Go has no spending limit, so the €500 cap (CON-03) rests on the budget alert at €450 and the policy guard on named expensive SKUs, not on Azure stopping spend (see [Security](11-security.md)).
 
 ## Not priced, watch for
 
