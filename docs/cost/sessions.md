@@ -1,6 +1,12 @@
 # Session cost log
 
-One row per engineer session that incurs Azure charges. Fill in the row **before closing the story**.
+One row per engineer session that incurs Azure charges.
+
+How to log:
+
+1. Every story that creates or runs Azure resources has a child task "Log the session cost". Docs-only stories have none.
+2. Add the row in the story's own PR, before the story closes. Azure can post costs a day late; if the figure is not there yet, write `not yet billed`.
+3. Before each release, one PR replaces every `not yet billed` with the Cost Management figure. It is a task under the release feature.
 
 | Date | Story | Description | Duration (h) | Cost (EUR) | Notes |
 | --- | --- | --- | --- | --- | --- |
