@@ -73,7 +73,7 @@ Azure DevOps is used for work tracking only — Boards with the Agile process, t
 | Azure Boards GitHub integration | `Fixes AB#<id>` links, item moves to Resolved on merge | Free |
 | Azure Pipelines, Repos, Artifacts, Test Plans | Not used | — |
 
-No Azure subscription is linked to the organization for billing. Test Plans (per user) and GitHub Advanced Security for Azure DevOps (per committer) stay off; scanning runs in Actions with Trivy and Checkov instead.
+The organization is linked to the Azure subscription for billing, so any Azure DevOps charge would appear on that subscription and count toward the €500 cap. Nothing billable is switched on: Test Plans (per user) and GitHub Advanced Security for Azure DevOps (per committer) stay off; scanning runs in Actions with Trivy and Checkov instead.
 
 The one limit that affects the MCP loop is the per-identity throughput cap of 200 TSTUs in a sliding five-minute window. Batch work item creation, cache board queries instead of re-polling, and back off on HTTP 429 rather than retrying immediately.
 

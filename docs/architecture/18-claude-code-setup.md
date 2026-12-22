@@ -172,7 +172,7 @@ One pass per phase, one branch per story:
 /walkthrough <n>      document what was built and why; close the phase
 ```
 
-Phase 1 skipped `/plan-phase` because the backlog was imported manually. From Phase 2 onwards the full sequence applies.
+Phases 1a and 1b skipped `/plan-phase` because the backlog was imported manually. From Phase 2 onwards the full sequence applies.
 
 ## Making a limited budget last
 
