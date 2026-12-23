@@ -5,7 +5,7 @@
       "release-type": "simple",
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
-      "release-as": "0.1.0-a",
+      "release-as": "0.1.0-b",
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true
     }
