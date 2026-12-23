@@ -37,7 +37,6 @@ Each phase produces the following artefacts alongside the code.
 | Decision records | 6–10 short ADRs, each signed by the engineer: hub-and-spoke, single subscription, persistent layer, Terragrunt for stack wiring, Terraform over Bicep for governance, region, access to private clusters, Cilium and Gateway API, GitOps, Base Edition and Enterprise Edition scope |
 | Walkthroughs | One per phase, written at release: what was built, why, and what was rejected |
 | Postmortem | One realistic incident from a game-day, written blameless with action items |
-| Workflow proof | Screenshots of the Azure DevOps board and linked pull requests (AI-assisted, human-decided) |
 | Cost page | Cost per session, what the whole build cost, what each Enterprise Edition component would add for a customer, and how cost is controlled |
 
 All content is original; no client systems, names, IPs or documents are used.
