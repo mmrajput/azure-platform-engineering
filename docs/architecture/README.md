@@ -13,6 +13,7 @@ For project status and an introduction, see the [repository README](../../README
 | [02-subscription-model.md](02-subscription-model.md) | Enterprise subscription-per-environment pattern, single-subscription compensating controls | Identities, RBAC scopes, resource group naming, policy scope, budgets |
 | [03-networking.md](03-networking.md) | Hub-and-spoke topology, address space allocation, subnet design, peering, outbound egress, DNS resolution, NSGs, private endpoints | Anything touching VNets, subnets, private endpoints, DNS, Bastion, Firewall, or App Gateway for Containers |
 | [04-governance-enterprise-layer.md](04-governance-enterprise-layer.md) | Management groups, Azure Policy assignments, PIM, GitHub Actions with OIDC, AKS day-two operations | Governance, access, networking and egress, AKS day-two settings |
+| [glossary.md](glossary.md) | Requirement prefixes (FR, NFR, CR, OR, CON), ID schemes (ADR, TB, TM, SA, AB#), bootstrap steps B1–B10, platform terms and acronyms | Meeting an ID, step name or acronym you do not recognize |
 | [bootstrap.md](bootstrap.md) | First-time manual order on a fresh tenant: tenant sign-up, break-glass, state account, `_global/*`, policy propagation wait | **On a fresh tenant only.** Never during a normal session |
 | [enterprise-components.md](enterprise-components.md) | Per-component playbook for every Enterprise Edition component, including its state and subscription bootstrap | **Only when adding an Enterprise Edition component for a real customer.** Status: designed, not yet executed |
 
