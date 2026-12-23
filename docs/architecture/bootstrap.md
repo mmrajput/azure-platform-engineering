@@ -47,7 +47,7 @@ flowchart TB
     class B9 wait
 ```
 
-Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B5` cover phase 1a (`v0.1a`), `B6`–`B7` cover phase 1b (`v0.1b`) and `B8` covers phase 2 (`v0.2`); see [Delivery Plan](19-delivery-plan.md).
+Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B5` cover phase 1a (`v0.1.0-a`), `B6`–`B7` cover phase 1b (`v0.1.0-b`) and `B8` covers phase 2 (`v0.2`); see [Delivery Plan](19-delivery-plan.md).
 
 ### B4 — `terraform/bootstrap/`
 

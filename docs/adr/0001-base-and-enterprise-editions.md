@@ -7,272 +7,49 @@
 Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
 Revised 2026-12-09: wording; decision unchanged.
-
-## Short summary
-
-The platform uses a **two-Edition** model. Every stack and resource carries `edition = base` or `edition = enterprise`; the label never changes. **Base Edition** is always deployed and is a small but faithful slice of the full design. **Enterprise Edition** components are additional stacks added one at a time when a real customer requirement calls for them. Upgrades inside Base Edition (zones, SKU, HA, redundancy, retention, tier) are settings in `env.hcl`, not components. Only Base Edition modules and stacks are built in this repository; Enterprise Edition stays as detailed documentation plus seam tests inside Base Edition modules, because without a customer's specification any Enterprise Edition module would be a guess.
-
-## Context
-
-Five requirements shaped the two-Edition model:
-
-- **Per-environment sizing is a first-class need.** Dev and prod differ in zones, SKU and HA mode inside the same subscription. Any architecture where sizing is a global switch forces per-environment differences into workarounds.
-- **The platform is not throwaway.** The thing this project delivers is a small but faithful slice of a production design. Its label should reflect what it is.
-- **Enterprise Edition components are added one at a time.** Real customers buy Azure Firewall, or Front Door, or a DR region, one at a time, when a requirement forces it — not as a single mode.
-- **Guards should match the risk they address.** A guard shaped as a tag deny can only stop resources that carry that tag. A guard on an expensive SKU stops the actual risk directly.
-- **Writing Enterprise Edition modules without a customer specification is guesswork.** Region, compliance regime, SLA, traffic, on-premises connectivity and budget drive a module's shape. Any module built without a specification is likely to be redone when a real customer arrives — wasted effort, and worse, it anchors future customer discussions to the wrong shape.
+Revised 2026-12-22: shortened to Decision and Consequences. The `env.hcl` example is in [`06-deployment-control.md`](../architecture/06-deployment-control.md), the PostgreSQL spike is [SA-02](../review/spikes/SA-02.md), and the budget deny list is in [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md); decision unchanged.
 
 ## Decision
 
-Ten points, in the order the rest of the design should read them.
+The platform uses a **two-Edition** model. In every doc, heading, table and diagram write exactly **Base Edition** and **Enterprise Edition**, capitalized, with no short forms. Only the tag values in code and config are lowercase.
 
-### 1. Two editions, set by tag, never changed
+1. **Two editions, set by tag, never changed.** Every stack and resource carries `edition = base` or `edition = enterprise`. The label never changes on a resource. There is no third edition and no "mode". A single global switch was rejected because dev and prod differ in zones, SKU and HA mode inside the same subscription, and a global value cannot express that.
+2. **Base Edition is always deployed.** It is a small but faithful slice of the full design that proves the architecture, workflows and repository structure on the €500 sandbox budget. It is the deliverable, not a throwaway prototype.
+3. **Enterprise Edition components are additional stacks.** Examples: Azure Firewall, VPN Gateway, DNS Private Resolver, DDoS Network Protection, Front Door Premium + WAF, Azure Managed Redis, Microsoft Sentinel, the DR region, the QA environment, the data platform, Azure Managed Grafana, automated remediation, Azure Arc, air-gapped delivery, the GPU node pool. A real customer requirement triggers one, as a new module and stack, enabled by one line in the environment's `env.hcl` stack list.
+4. **Upgrades inside Base Edition are settings, not components.** Zones, SKU and tier, PostgreSQL HA mode, storage redundancy, AKS tier, spot versus on-demand, retention and customer-managed keys are module variables set per environment in `env.hcl`. Values are named by the requirement (`zones = [1,2,3]`), never by "enterprise".
+5. **Two mechanisms in each `env.hcl`:** `stacks` (which stacks run in this environment) and `settings` (how big and resilient the Base Edition components are).
+6. **Creation-time decisions.** If a choice cannot change after creation, Base Edition picks the Enterprise Edition-compatible option whenever it costs nothing. Examples: CIDR plan and subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, resolver subnets), AKS network plugin and API access mode, PostgreSQL private access, identity and RBAC scopes, naming, and the subscription and state layout in point 9. When the compatible option costs money (`zones = [1,2,3]` on AKS, zone-redundant PostgreSQL HA, RA-GZRS), it stays a variable and the [creation-time register](../architecture/enterprise-components.md#creation-time-decision-register) records that changing it needs a rebuild.
+7. **Plug-in effects.** Some Enterprise Edition components change Base Edition components when added, and each component's documentation records the effect. Azure Firewall changes the AKS `outbound_type` from `userAssignedNATGateway` to `userDefinedRouting`, an in-place `az aks update` with brief disruption and a new egress IP. Front Door Premium + WAF needs an origin lock on Application Gateway for Containers (`X-Azure-FDID`) and an NSG rule for `AzureFrontDoor.Backend`.
+8. **Guards:**
 
-Every stack and every resource carries one of two tag values: `edition = base` or `edition = enterprise`. The label never changes on a resource; a resource is Base Edition or Enterprise Edition from creation to destruction. There is no third edition and no "mode".
+   | # | Guard | Where | What it stops |
+   | --- | --- | --- | --- |
+   | 1 | Stack list | `env.hcl.stacks`, `scripts/check-units.sh`, a Conftest rule on the plan | A stack not listed for an environment cannot be planned or applied. |
+   | 2 | CI mismatch | `scripts/check-units.sh` | A listed stack that does not exist on disk fails the PR. |
+   | 3 | Edition tag match | `policy/edition.rego` on plan JSON | Every resource carries an `edition` tag that matches its stack. In this repository that is `edition = base` everywhere. |
+   | 4 | Budget guard | Azure Policy Deny at subscription scope, plus a budget alert | Denies a named list of expensive SKUs and services (list in doc 04) and alerts on the hard cap. |
 
-**Terminology (strict).** In every doc, heading, table and diagram label, write exactly **Base Edition** and **Enterprise Edition**, capitalised, with no short forms. The only lowercase forms are the tag values in code and config (`edition = base`, `edition = enterprise`). "Version" keeps only its existing meanings: release versions (v0.x) and module versions.
-
-*Why: without this rule, a single global switch would impose a uniform value across all environments.*
-
-### 2. Base Edition is always deployed
-
-Base Edition is the platform this project builds end to end. Its goal is to prove the architecture, the workflows and the repository structure work on the sandbox subscription's €500 budget. It is a small but faithful slice of the full design, not a throwaway prototype.
-
-*Why: the thing we deliver deserves a label that treats it as the deliverable.*
-
-### 3. Enterprise Edition components are additional stacks
-
-Enterprise Edition components are added to an environment when a requirement calls for them. Examples: Azure Firewall, VPN Gateway, DNS Private Resolver, DDoS Network Protection, Front Door Premium + WAF, Azure Managed Redis, Microsoft Sentinel, the DR region, the QA environment, the data platform, Azure Managed Grafana, automated remediation, Azure Arc, air-gapped delivery, the GPU node pool. Their job is high security and high scalability, including availability.
-
-When a real customer needs one, it is built as a new module and a new stack, and enabled by one line in the target environment's `env.hcl` stack list (see point 10 for what "built" means in this repository).
-
-*Why: "customer requirement" is a sharper trigger than "Enterprise mode".*
-
-### 4. Upgrades inside Base Edition are settings, not components
-
-Zones, SKU name and tier, PostgreSQL HA mode, storage redundancy, AKS tier, spot vs on-demand, retention, customer-managed keys and similar knobs are module variables, set per environment in `env.hcl`. Name the value by the requirement (`zones = [1,2,3]`), never by "enterprise". One environment can run upgraded settings while another does not.
-
-*Why: dev and prod differ inside Base Edition; a global switch cannot express that.*
-
-### 5. Two mechanisms, two places
-
-Each environment's `env.hcl` holds both:
-
-- `stacks` — which stacks run in this environment.
-- `settings` — how big and resilient the Base Edition components are.
-
-*Why: the two knobs are independent, so they live in the same file but in separate blocks.*
-
-### 6. Rule for decisions fixed at creation time
-
-If a choice cannot be changed after a resource is created, Base Edition picks the Enterprise Edition-compatible option whenever that option costs nothing. Examples: CIDR plan and subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, resolver subnets), AKS network plugin and API access mode, PostgreSQL networking mode (private access / VNet integration), identity and RBAC scopes, naming conventions, and the subscription and state layout from point 9.
-
-When the Enterprise Edition option costs money (e.g. `zones = [1,2,3]` on AKS, General Purpose PostgreSQL with zone-redundant HA, RA-GZRS media), Base Edition keeps it as a variable and the register in [`enterprise-components.md`](../architecture/enterprise-components.md#creation-time-decision-register) records that changing it needs a rebuild.
-
-*Why: a seam that costs nothing is free insurance against redesign; a seam that costs money is a per-customer decision.*
-
-### 7. Plug-in effects
-
-Some Enterprise Edition components change Base Edition components when they are added. The two canonical examples:
-
-- **Azure Firewall** — AKS `outbound_type` must change from `userAssignedNATGateway` to `userDefinedRouting`. On a BYO VNet cluster this is an in-place change via `az aks update --outbound-type userDefinedRouting`; expect brief connection disruption and a new egress IP. Any system that allowlists the egress IP must be updated.
-- **Front Door Premium + WAF** — Application Gateway for Containers needs an origin lock keyed on `X-Azure-FDID` and the network security group restricts inbound to `AzureFrontDoor.Backend`.
-
-Each Enterprise Edition component's documentation records its effects on Base Edition and whether the effect is in place or a rebuild.
-
-*Why: a plug-in is only an extension if the extension is written down.*
-
-### 8. Guards
-
-| # | Guard | Where | What it stops |
-| --- | --- | --- | --- |
-| 1 | Stack list | `env.hcl.stacks` + `scripts/check-units.sh` + a Conftest rule on the plan | A stack not listed for an environment cannot be planned or applied. |
-| 2 | CI mismatch | `scripts/check-units.sh` | A listed stack that does not exist on disk fails the PR. |
-| 3 | Edition tag match | `policy/edition.rego` on plan JSON | Every resource must carry an `edition` tag that matches its stack's `edition`. In this repository that collapses to `edition = base` for every resource, because only Base Edition stacks exist in the tree. |
-| 4 | Budget guard | Azure Policy, Deny effect, at subscription scope + Azure budget alert at €500 | Denies a named list of expensive SKUs and services, and alerts on the hard €-cap. See the named list below. |
-
-**Budget guard — named deny list** (lives in `04-governance-enterprise-layer.md`):
-
-- Azure Firewall (any SKU)
-- Front Door Premium
-- VPN Gateway (any SKU above Basic)
-- DNS Private Resolver
-- DDoS Network Protection
-- Azure Managed Grafana
-- Microsoft Sentinel (any Log Analytics solution SKU for Sentinel)
-- Microsoft Fabric capacity
-- PostgreSQL Flexible Server General Purpose and higher with `HighAvailability.Mode = ZoneRedundant`
-- Storage account `account_replication_type` `RA-GZRS` at any resource group other than the state account's
-- Azure Managed Redis
-
-**Budget guard exemption.** A time-boxed exemption is available for spikes and for the first Enterprise Edition component a customer needs: an Azure Policy exemption resource scoped to a single resource group, with a mandatory expiry date, a reason field, and the requester's name. The exemption grants a temporary window without removing the subscription-level guard.
-
-**Prod-grade `require-*` policies.** Zone-redundant SKUs, geo-redundant PostgreSQL backup, 35-day retention and delete locks on data resources are assigned at the scope that has the requirement — in this project today, the prod resource group; after a subscription split, the prod subscription. They are not keyed on an edition tag. In Base Edition the effect is **Audit**, not Deny: Base Edition prod is deliberately single-zone and Burstable, so denying non-compliant resources there would block intended configuration. When an environment's `settings` adopt the requirement (for example `postgres.ha_mode = "ZoneRedundant"` and `aks.zones = [1,2,3]`), the policy assignment for that resource group is switched to effect **Deny**, enforcing the requirement rather than auditing it. `env.hcl` is the single place that drives the effect: a settings value is the signal that the environment has committed to the requirement.
-
-*Why: the real risk is "an engineer creates an expensive resource", and the guard that stops it should be shaped the same way.*
-
-### 9. Subscriptions and Terraform state
-
-| Layer | Base Edition | Enterprise Edition |
-| --- | --- | --- |
-| Subscriptions | One subscription. Each environment (hub, dev, prod) is a set of resource groups. | One subscription per environment: sub-hub, sub-dev, sub-qa, sub-prod, under the management groups. |
-| State accounts | One state account. One container per environment: `tfstate-hub`, `tfstate-dev`, `tfstate-prod`. Each container ACL grants only that environment's pipeline identity. | One state account per environment subscription. `_global` and the hub stacks keep their state in sub-hub (the platform owner's). Each environment's pipeline identity can read and write only its own state. |
-| Variables | Every `env.hcl` declares its own `subscription_id`, `state_account` and `state_container`, read from per-environment variables (`ARM_SUBSCRIPTION_ID_HUB`/`_DEV`/`_PROD`, `ARM_STATE_ACCOUNT_HUB`/`_DEV`/`_PROD`). In Base Edition every `ARM_SUBSCRIPTION_ID_*` holds the same ID. Moving an environment to its own subscription changes values only, never code or workflows. | Same variables, different values per environment. |
-| Bootstrap | `docs/architecture/bootstrap.md` covers the single Base Edition state account. | Enterprise Edition playbook adds one bootstrap per subscription (`terraform/bootstrap/<env>/`) and a state-move step: copy that environment's container to the new account, then change the values in its `env.hcl`. |
-| State account hardening | Versioning on, 30-day soft delete, Entra-only auth, private access, delete lock. Enforced by policy. | Same, applied per subscription at bootstrap. |
-
-The split follows CAF's platform-vs-application landing-zone boundary: `_global` and the hub are the platform landing zone; each environment is an application landing zone with its own state. Isolation follows the subscription boundary, so each state account's blast radius matches its subscription's blast radius.
-
-*Why: a per-environment variable costs nothing in Base Edition and removes a class of rewrite on the Enterprise split.*
-
-### 10. Only Base Edition is built
-
-Only Base Edition modules and stacks are written and tested. The goal is to deliver Base Edition as quickly as possible. Enterprise Edition stays as detailed documentation in this repository, and its modules are built only when a real customer needs them.
-
-The reason: without a customer's specification (region, compliance regime, SLA, traffic, on-premises connectivity, budget), Enterprise Edition modules would be guesses that a real customer would likely change, so building them now would be wasted effort — and worse, it would anchor a future customer's discussion to the wrong shape.
-
-Consequences:
-
-- No Enterprise Edition modules, stacks, stack folders or test fixtures appear in `terraform/`. `19-delivery-plan.md` does not list any Enterprise Edition module work.
-- **The proof of "no redesign" moves into the Base Edition modules.** Every seam an Enterprise Edition component needs is part of a Base Edition module and is tested there with `terraform test` (plan only, mock provider):
-  - subnet reservations (`AzureFirewallSubnet`, `GatewaySubnet`, resolver inbound/outbound subnets)
-  - route tables and module variables such as `outbound_type` and `firewall_private_ip`
-  - origin-lock inputs on the edge module (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG)
-  - `ddos_protection_plan_id`
-  - per-environment `subscription_id`, `state_account` and `state_container` variables
-- **The upgrade settings from point 4 also get tests.** Each Base Edition module is tested with its Base Edition values **and** with its Enterprise Edition values — for example `zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU — so the upgrade path is proven at plan time without any Enterprise Edition module.
-- Each Enterprise Edition component's documentation is detailed enough to build its module without redesigning anything: a module interface spec (inputs, outputs, dependencies), where its stack sits in the tree, its plug-in effects on Base Edition, the `env.hcl` lines that enable it, the policies it needs, its cost and a test plan. The per-component playbook lives in `docs/architecture/enterprise-components.md` (renamed from `enterprise-rollout.md`).
-- With no Enterprise Edition stacks in the tree, guard 3 (edition-tag match) and guard 4 (budget guard) no longer have an Enterprise Edition target to deny. Guard 3 is reshaped to check the `edition` tag matches the stack; guard 4 is replaced by the budget guard (see point 8).
-
-*Why: an unbuilt Enterprise Edition module proves nothing a seam test cannot prove.*
-
-## `env.hcl` example — dev and prod
-
-Both environments carry `edition = base`; both run in the same subscription in this project (same `ARM_SUBSCRIPTION_ID_*` value); the shape is ready for the Enterprise Edition subscription split without code changes.
-
-```hcl
-# terraform/live/dev/env.hcl
-locals {
-  env             = "dev"
-  edition         = "base"
-  subscription_id = get_env("ARM_SUBSCRIPTION_ID_DEV")
-  state_account   = get_env("ARM_STATE_ACCOUNT_DEV")
-  state_container = "tfstate-dev"
-
-  stacks = ["network", "aks", "postgres", "acr", "keyvault", "edge"]
-
-  settings = {
-    aks = {
-      zones         = [1]
-      sku_tier      = "Free"
-      outbound_type = "userAssignedNATGateway"
-    }
-    postgres = {
-      sku            = "B_Standard_B1ms"
-      ha_mode        = null
-      geo_backup     = false
-      retention_days = 7
-    }
-    blob = {
-      prod_media_redundancy = "LRS"
-    }
-    network = {
-      firewall_private_ip     = null
-      ddos_protection_plan_id = null
-    }
-    security = {
-      defender_for_containers = false   # true only in sessions that demonstrate it; billed per vCore-hour
-    }
-  }
-}
-```
-
-```hcl
-# terraform/live/prod/env.hcl — same stacks, upgraded Base Edition settings
-locals {
-  env             = "prod"
-  edition         = "base"
-  subscription_id = get_env("ARM_SUBSCRIPTION_ID_PROD")
-  state_account   = get_env("ARM_STATE_ACCOUNT_PROD")
-  state_container = "tfstate-prod"
-
-  stacks = ["network", "aks", "postgres", "acr", "keyvault", "edge"]
-
-  settings = {
-    aks = {
-      zones         = [1, 2, 3]
-      sku_tier      = "Standard"
-      outbound_type = "userAssignedNATGateway"
-    }
-    postgres = {
-      sku            = "GP_Standard_D2ds_v5"
-      ha_mode        = "ZoneRedundant"
-      geo_backup     = true
-      retention_days = 35
-    }
-    blob = {
-      prod_media_redundancy = "RA-GZRS"
-    }
-    network = {
-      firewall_private_ip     = null
-      ddos_protection_plan_id = null
-    }
-    security = {
-      # Enterprise Edition prod: set true; ~€0.0084/vCore-hour (10 vCores ≈ €61/month, 24/7)
-      defender_for_containers = true
-    }
-  }
-}
-```
-
-When a customer adds, say, Azure Firewall, the prod `env.hcl` grows one line in `stacks` (`"firewall"`), the Firewall stack sets `firewall_private_ip` on the network module and the AKS module's `outbound_type` flips to `userDefinedRouting`. That last change is an in-place `az aks update` (see the register); expect brief connection disruption and a new egress IP, and update any system that allowlists the egress IP.
-
-## Alternatives rejected
-
-**A single global switch for all environments.** Rejected. A single switch value cannot express different settings in different environments — dev and prod differ in zones, SKU and HA mode inside the same subscription. Any per-environment sizing becomes a workaround layered on the switch.
-
-**Build every Enterprise Edition module now.** Rejected. Without a customer's specification, each module is a guess that a real customer would likely change. The effort is wasted twice: once to write, once to redo. Worse, a built-but-unapplied module anchors future customer discussions to the wrong shape. The seam tests inside Base Edition modules prove the risky *interfaces* without the cost of maintaining a speculative implementation.
-
-**Build only the riskiest Enterprise Edition modules now** (e.g. Azure Firewall, Front Door Premium). Rejected. "Riskiest" without a customer context is still a guess, and the marginal proof from a built-but-unapplied module is small vs. the cost of keeping it in sync as the rest of the design evolves. Seam tests already prove that the module interfaces (`outbound_type`, `firewall_private_ip`, origin-lock inputs, `ddos_protection_plan_id`) hold.
+   A time-boxed exemption (one resource group, mandatory expiry, reason and requester) covers spikes and a customer's first Enterprise Edition component. Prod-grade `require-*` policies (zone-redundant SKUs, geo-redundant PostgreSQL backup, 35-day retention, delete locks) are assigned at the scope that has the requirement, not keyed on an edition tag. In Base Edition their effect is **Audit**, because Base Edition prod is deliberately single-zone and Burstable. When an environment's `settings` adopt the requirement (`postgres.ha_mode = "ZoneRedundant"`, `aks.zones = [1,2,3]`), that resource group's assignment switches to **Deny**. The `env.hcl` value is the only signal.
+9. **Subscriptions and state.** Base Edition uses one subscription, with each environment a set of resource groups, and one state account with a container per environment (`tfstate-hub`, `tfstate-dev`, `tfstate-prod`), each granting only that environment's pipeline identity. Enterprise Edition uses one subscription and one state account per environment under the management groups. Every `env.hcl` reads its own `subscription_id`, `state_account` and `state_container` from per-environment variables (`ARM_SUBSCRIPTION_ID_HUB`/`_DEV`/`_PROD`, `ARM_STATE_ACCOUNT_*`). In Base Edition they all hold the same subscription ID, so the later split changes values and never code or workflows. The state account has versioning, 30-day soft delete, Entra-only auth, private access and a delete lock, enforced by policy. This follows the Cloud Adoption Framework (CAF) split: `_global` and the hub are the platform landing zone, and each environment is an application landing zone with its own state.
+10. **Only Base Edition is built.** Without a customer's specification (region, compliance, SLA, traffic, on-premises connectivity, budget), an Enterprise Edition module is a guess that would likely be redone and would anchor a customer discussion to the wrong shape. Enterprise Edition stays as documentation, and the proof of "no redesign" moves into Base Edition tests (see Consequences). Building every module now was rejected as wasted twice over. Building only the riskiest ones (Azure Firewall, Front Door Premium) was rejected because "riskiest" is still a guess without a customer, and seam tests already prove their interfaces.
 
 ## Consequences
 
-### Positive
+**Repository**
 
-- Cleaner terminology — "Base Edition" names what the platform delivers.
-- `env.hcl` holds both knobs, so per-environment sizing is first-class.
-- The subscription split becomes a value change, not a code change.
-- CI guards reduce to stack list + edition tag match + budget guard. No tag-shaped guard protecting against an empty category.
-- No wasted effort on speculative Enterprise Edition modules.
-- The "no redesign" claim is proved by seam tests in Base Edition modules and by Base Edition modules tested with Enterprise Edition values — proof that executes, not proof that waits.
+- No Enterprise Edition modules, stacks, stack folders or test fixtures appear in `terraform/`, and `19-delivery-plan.md` lists no Enterprise Edition module work.
+- Every seam an Enterprise Edition component needs lives in a Base Edition module and is tested with `terraform test` (plan only, mock provider): subnet reservations, route tables and `outbound_type` and `firewall_private_ip`, origin-lock inputs on the edge module, `ddos_protection_plan_id`, and the per-environment `subscription_id`, `state_account` and `state_container` variables.
+- Each Base Edition module is also tested with Enterprise Edition values (`zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgrade path is proven at plan time.
+- Each Enterprise Edition component's documentation in `enterprise-components.md` has a module interface spec, its place in the tree, plug-in effects, `env.hcl` lines, policies, cost and a test plan, so writing the module later is mechanical.
+- CI guards shrink to stack list, edition tag match and budget guard.
 
-### Negative
+**Positive:** "Base Edition" names what the platform delivers; per-environment sizing is first-class; the subscription split is a value change; no effort goes into speculative modules; the "no redesign" claim rests on proof that executes.
 
-- Enterprise Edition stays unproven until a customer needs it. Seam tests prove the *interfaces* but not the *integration*.
-- One more layer of per-environment variables (`ARM_SUBSCRIPTION_ID_*`, `ARM_STATE_ACCOUNT_*`); every `env.hcl` reads them.
+**Negative:** Enterprise Edition stays unproven until a customer needs it, because seam tests prove interfaces but not integration. Every `env.hcl` reads one more layer of per-environment variables.
 
-### Risk and mitigation
+**Risk:** a seam that plans cleanly but breaks when the real Azure resource is created. It is mitigated by the seam tests, the tests with Enterprise Edition values, and the per-component documentation.
 
-The main risk is Enterprise Edition integration risk — a seam that looks right at plan time but breaks when the real Azure resource is created. Three mitigations:
+**Open spikes:**
 
-1. Seam tests on every Base Edition module (point 10) prove the interface variables exist and the plan is valid.
-2. Base Edition module tests run with Enterprise Edition values (`zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgraded path is proven at plan time.
-3. Each Enterprise Edition component's documentation includes a module interface spec, plug-in effects, policies, cost and a test plan, so writing the module later is mechanical.
-
-The register in [`enterprise-components.md`](../architecture/enterprise-components.md#creation-time-decision-register) records every creation-time-fixed decision, whether Base Edition picks the compatible option, and the "fix" for each row where it does not.
-
-## Real-Azure spikes and open follow-ups
-
-Seams whose failure would be expensive to discover late. Spike 1 is a required open follow-up before the PostgreSQL module is written; spike 2 remains optional. The AKS `outbound_type` transition (`userAssignedNATGateway` → `userDefinedRouting`) is confirmed in-place via `az aks update`; see the creation-time register row 4.
-
-1. **PostgreSQL SKU and HA upgrade path.** Open follow-up — answer required before the PostgreSQL module is written.
-   - **Trigger:** first phase 1 session after the Azure subscription is set up, and before the PostgreSQL module is written (phase 4).
-   - **Question:** is Burstable → General Purpose → zone-redundant HA an in-place change (a tier-upgrade API call on the existing server), or a restore to a new server (`create_mode = "PointInTimeRestore"`)?
-   - **Effect if in-place:** Base Edition prod can start on Burstable and be upgraded to GP + HA without a restore window. The Enterprise Edition playbook records a tier-upgrade step.
-   - **Effect if new server restore:** Base Edition prod must decide its SKU at creation time; starting on Burstable locks in a future planned restore window to reach GP + HA. The Enterprise Edition playbook must include a PITR restore step with downtime planning.
-   - Register rows 10 and 11 remain `unclear` until this question is answered. Do not pick an answer before the spike runs.
-   - Cost estimate: two Flexible Servers for one hour, ~€0.20.
-
-2. **Front Door Premium → Application Gateway for Containers with `X-Azure-FDID` origin lock.** Create both, wire the header-based origin lock, and verify AGC's access-control-list shape accepts it. Confirms the ACL interface before anyone writes the `edge` module's `origin_lock` inputs. Cost: Front Door Premium + AGC for one hour, ~€3. Optional — the engineer decides whether to run it.
-
-Spike results feed back into this ADR as dated notes before it is accepted, or into the register as `verified` entries after it is.
+- PostgreSQL tier and HA upgrade path (in place or restore to a new server): [SA-02](../review/spikes/SA-02.md). It must run before the PostgreSQL module is written, and register rows 10 and 11 stay `unclear` until then.
+- Optional: Front Door Premium to Application Gateway for Containers with the `X-Azure-FDID` origin lock, to confirm the access-control-list shape before the `edge` module's `origin_lock` inputs are written (about €3 for one hour). The engineer decides whether to run it.

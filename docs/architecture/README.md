@@ -67,8 +67,8 @@ Always read this index first. Files marked **core** are needed for the phase's m
 
 | Phase | Core files | Also, for specific tasks |
 | --- | --- | --- |
-| 1a. Repo and state (v0.1a) | 05, 07, 09, 18, bootstrap | 06 for stack layout |
-| 1b. Foundation (v0.1b) | 05, 06, 07, 08, 11, 13 | 02 for OIDC identities and resource group naming; 14 for budgets |
+| 1a. Repo and state (v0.1.0-a) | 05, 07, 09, 18, bootstrap | 06 for stack layout |
+| 1b. Foundation (v0.1.0-b) | 05, 06, 07, 08, 11, 13 | 02 for OIDC identities and resource group naming; 14 for budgets |
 | 2. Governance (v0.2) | 04, 02, 05, 11, 13 | 07 for policy tests; 12 for security alerts |
 | 3. Hub and first cluster (v0.3) | 01, 03, 05, 06, 07, 08, 12, 11, 13 | 04 for hybrid DNS, forced egress and AKS operations; 02 for scoped identities |
 | 4. Workload live in dev (v0.4) | 10, 05, 07, 08, 12, 11, 13 | 01 for service choices; 06 when adding stacks to the dev list |

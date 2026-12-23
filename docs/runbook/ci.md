@@ -56,3 +56,17 @@ The local test used `renovate@39` (npm) which still accepted both old names as a
 
 **Commits:** d9e2303  
 **Reproduced on:** 2026-12-18, azure-platform-engineering repo
+
+---
+
+## CI-04: Release PR opened by `GITHUB_TOKEN` gets no required checks
+
+**Work item:** AB#51, AB#38  
+**Symptom:** The release PR from `release-please.yml` would show "Expected — Waiting" for `check` and `lint`, and with `enforce_admins` it could not merge.  
+**Root cause:** Events caused by the default `GITHUB_TOKEN` do not start other workflows, so the PR's CI never runs.  
+**Fix:** `release-please.yml` passes a fine-grained PAT, `RELEASE_PLEASE_TOKEN` (this repository only; Contents and Pull requests read and write; nothing else). `renovate.yml` keeps `RENOVATE_TOKEN`. If release-please fails with a 403 on labels, add Issues read and write to the token.
+
+**Token renewal:** `RELEASE_PLEASE_TOKEN` expires 2027-03-23 (90 days from 2026-12-23). Before then, generate a new token with the same settings and replace the repository secret of the same name.
+
+**Commits:** see PR #53  
+**Reproduced on:** 2026-12-22, azure-platform-engineering repo (found in review, before the first release PR)

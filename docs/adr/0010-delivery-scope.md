@@ -6,46 +6,24 @@
 
 Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
+Revised 2026-12-22: release names `v0.1a` and `v0.1b` read `v0.1.0-a` and `v0.1.0-b` per [ADR 0017](0017-release-tag-scheme.md); shortened to Decision and Consequences; decision unchanged.
 
 ## Decision
 
-**Option A — stop after phase 4.** Build phases 1–4 end to end; keep phases 5–6 in the repository as design only (ADRs, docs, module seams) and show them through the walkthrough plus one recorded "promotion walkthrough". Options B and C below are recorded as rejected.
+**The live build stops after phase 4.** Phases 1–4 are built end to end: `v0.1.0-a` state → `v0.1.0-b` foundation → `v0.2` governance → `v0.3` hub and first cluster → `v0.4` workload live in dev. Phases 5 (promotion) and 6 (SRE) stay as design: ADRs, docs and module seams, shown through the walkthroughs and **one recorded promotion walkthrough**. That session stands up prod, cuts one dev→prod digest promotion, runs `scripts/smoke/prod.sh` and tears down. It is a row in the cost estimate and is not repeated weekly.
 
-### Option A — Stop after phase 4 (recommended)
+Cost is €215–440 in Base Edition charges (the top of the band includes 10–20 live sessions), plus about €16 for the promotion walkthrough (10 hours with Bastion and Defender on). The delivery covers the full architecture doc set, every ADR, a deployed and timed dev environment, one recorded prod cutover, the restore test session results and the per-session cost file. Phases 5 and 6 are credible as documented because the module seams ([ADR 0001](0001-base-and-enterprise-editions.md)) and their tests exist. The risk is that there is no live Enterprise-shaped prod to show on demand; the recorded cutover and the test evidence cover it.
 
-Build phases 1–4 end to end: `v0.1a` state → `v0.1b` foundation → `v0.2` governance → `v0.3` hub + first cluster → `v0.4` workload live in dev. Phases 5 (promotion) and 6 (SRE) stay in the design: ADRs, module seams, documentation, and **one recorded "promotion walkthrough"** that briefly stands up prod, cuts a dev→prod digest promotion, runs one `scripts/smoke/prod.sh`, and tears down. That session is in the cost estimate as the "promotion walkthrough" row; it is not repeated weekly.
+Why this over the alternatives:
 
-- **Cost:** €215–440 in Base Edition charges (the top of the band includes 10–20 live sessions); well inside the €500 limit. One promotion walkthrough costs ~€16 (10 hours with Bastion and Defender on).
-- **What this phase delivers:** the full architecture doc set, every ADR, deployed and timed dev, one recorded prod cutover, the restore test session results, and the cost per session file. Phase 5 and 6 contents are credible as *documented* because the module seams (ADR 0001) and the tests exist.
-- **Risk:** no live Enterprise-shaped prod to show on-demand. Mitigated by the recorded cutover and by the test evidence.
+- **Build 1–3 only, document 4+** costs €145–230, about €70–210 less, but then no workload ever runs. "The design would work" is a meaningful step down from "the design works" for a reference implementation, and the budget already supports phase 4.
+- **Collapse the management cluster into the dev cluster** saves about €30–50 over the build, but removes the separate management cluster that the architecture, the ArgoCD hardening in doc 11, the observability split in doc 12 and the cluster-secret bridge in doc 08 all rely on. The saving is not worth rewriting them.
+- The measured rate (€1.27 per hour, €1.62 with Bastion and Defender) puts the chosen scope inside the €500 hard limit.
 
-### Option B — Build 1–3, document 4+
-
-Build phases 1–3 (through hub and first cluster). Phase 4 (workload live in dev) and later stay in docs with the recorded walkthrough as above. 
-
-- **Cost:** €145–230 (the "Build and recording total" line in doc 14, phases 1–2 ~€10, phases 3–4 ~€45–80 — Option B stops at the phase-3 end of that band). Lower than Option A by about €70–210.
-- **What this phase delivers:** architecture and governance in place but no running application. A reviewer reads the Saleor chart and the release-images workflow without seeing a pod come up.
-- **Risk:** the "a workload actually runs on this" claim becomes "the workload was designed to run on this". For a reference implementation, that is a meaningful step down.
-
-### Option C — Thinner phase 3 with ArgoCD on the dev cluster
-
-Collapse the management cluster into the dev cluster: one AKS cluster per session (dev), with ArgoCD and the observability stack running on it alongside the workload. Keep phase 4 as planned.
-
-- **Cost:** saves one AKS Free-tier cluster per session (~€0.15/hour from the three-system-node line), about €30–50 total over the build.
-- **What this phase delivers:** the "GitOps management cluster separate from workload clusters" pattern — a real Enterprise habit — is no longer visible. A stakeholder asks "where's the management cluster?" and the answer is "collapsed for cost".
-- **Risk:** blurs the hub / spoke / mgmt distinction the design is built around. The small cost saving is not worth the pedagogical cost.
-
-## Why A over B and C
-
-- **The key question "does it work?"** is answered yes only when a workload is seen running. Option B answers "the design would work"; Option A answers "the design works". The gap matters more than the €70–210 saving.
-- **The budget already supports A.** The measured hourly rate (€1.27, or €1.62 with Bastion+Defender) and the €215–440 total put Option A inside the €500 hard limit with margin.
-- **The one recorded cutover replaces live phase-5 availability.** It is the smallest honest step from "built dev, documented prod" to "built dev, shown prod".
-- **Option C is a false saving.** The mgmt-cluster separation is called out in the architecture, in doc 11's ArgoCD hardening, in doc 12's observability split, and in the cluster-secret bridge of doc 08. Collapsing it rewrites those stories.
-
-Short summary: *"The live build stops after phase 4; phases 5–6 are design and recorded walkthrough. The module seams, the Conftest rules and the restore test session make the documented phases credible. The €500 budget is spent on running Base Edition dev, not on running prod 24/7."*
+*"The live build stops after phase 4; phases 5–6 are design and recorded walkthrough. The €500 budget is spent on running Base Edition dev, not on running prod 24/7."*
 
 ## Consequences
 
-- **Code impact:** none. The scope decision gates *what* is built; the delivery plan in [`19-delivery-plan.md`](../architecture/19-delivery-plan.md) is updated once A is accepted to mark phases 5 and 6 as "design + recorded walkthrough", and `14-cost-estimate.md` adds the "promotion walkthrough" row to its Scenarios table.
-- **Budget:** chosen option A keeps the total inside €215–440 + ~€16 for the one promotion walkthrough = €230–460, with the €500 limit covering the top of the band with a thin margin.
-- **Reversible:** picking A does not prevent a phase-5 build later on the same code; it changes only what is built and run continuously.
+- No code impact. The decision gates what is built. `19-delivery-plan.md` marks phases 5 and 6 as "design + recorded walkthrough", and `14-cost-estimate.md` has the "promotion walkthrough" row in its Scenarios table.
+- Budget: €215–440 plus about €16 for the one promotion walkthrough is €230–460, so the €500 limit covers the top of the band with a thin margin.
+- Reversible: a phase-5 build later runs on the same code. The decision changes only what is built and run continuously.

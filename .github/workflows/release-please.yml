@@ -1,0 +1,24 @@
+name: release-please
+
+# Runs on main only. It opens (or updates) one release PR from the conventional
+# commits since the last release. Merging that PR creates the changelog entry,
+# the GitHub release and the tag. It never touches Azure.
+on:
+  push:
+    branches: [main]
+
+# Why these two: release-please writes the release PR and the tag. Nothing else.
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc  # v5.0.4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
