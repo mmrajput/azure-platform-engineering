@@ -32,7 +32,7 @@ This register lists every security control from phase 1a to phase 6, one row per
 | Second required reviewer on PRs | TM-16, TM-46, CON-04 | 1b | Deferred on purpose | [PR review policy](11-security.md#pr-review-policy) | None | One engineer owns the repository; the requirement starts at two engineers ([ADR 0002](../adr/0002-prod-approval-gate.md), [review F1](../review/2026-12-phase-1a-step-back.md)) |
 | Release-please uses its own narrow token, not the default `GITHUB_TOKEN` | TM-16 | 1a | Built | [`release-please.yml`](../../.github/workflows/release-please.yml), [CI runbook](../runbook/ci.md) CI-04 | First release run produced `v0.1.0-a` | — |
 | Protection for `v*` release tags | TM-16 | 1b | Planned | [Review F4](../review/2026-12-phase-1a-step-back.md), AB#51 | None yet | — |
-| Renovate token keeps its wide scope (issues and workflows write) | TM-16 | 1a | Accepted risk | [`renovate.yml`](../../.github/workflows/renovate.yml) | None | Renovate needs the scope; release-please got its own token instead ([review F4](../review/2026-12-phase-1a-step-back.md)) |
+| Renovate uses its own token, with a wider scope than release-please (issues and workflows write) | TM-16 | 1a | Built | [`renovate.yml`](../../.github/workflows/renovate.yml), [CI runbook](../runbook/ci.md) CI-04 | Renovate runs; [CI runbook](../runbook/ci.md) CI-02 and CI-03 | — |
 | Secret scanning with push protection, private vulnerability reporting and CodeQL | CR-02 | 1a | Built | [Repository settings](11-security.md), [`SECURITY.md`](../../SECURITY.md) | Repository settings, set by hand on 2026-12-09; none yet in code | — |
 | GitHub repository settings managed as code | CR-02 | 1b | Planned | [Repository settings](11-security.md) | None yet | — |
 | Checkov scan of `terraform/` | CR-02 | 1a | Built | [`terraform.yml`](../../.github/workflows/terraform.yml) | Terraform workflow check | — |
@@ -90,6 +90,7 @@ This register lists every security control from phase 1a to phase 6, one row per
 | Control | Threats and requirements | Phase | Status | Where | Evidence | Why not |
 | --- | --- | --- | --- | --- | --- | --- |
 | GitHub OIDC identities per environment, exact-subject federated credentials, Contributor on resource groups only, no role-assignment rights | TM-15, TM-16, TM-17 | 1b | Planned | [GitHub OIDC table](11-security.md), [Subscription model](02-subscription-model.md) | None yet | — |
+| Deployment-branch rule: the `apply-*` and `destroy-*` GitHub environments accept `main` only, so a workflow pushed on another branch cannot get an OIDC token | TM-15, TM-16 | 1b | Planned | [GitHub OIDC table](11-security.md#github-oidc-federated-credentials) | None yet | — |
 | Prod apply with no required reviewer on the GitHub environment | TM-16, TM-29, OR-03 | 5 | Deferred on purpose | [GitHub OIDC table](11-security.md) | None | One engineer; required reviewers return with the first team member ([ADR 0002](../adr/0002-prod-approval-gate.md)) |
 | Three Key Vaults (hub, dev, prod) with 90-day soft delete and purge protection | TM-13, FR-04 | 1b | Planned | [ADR 0003](../adr/0003-persistent-key-vault.md), [Security](11-security.md) | None yet | — |
 | Secrets catalog and seed script; secrets live in Key Vault only | FR-04 | 1b | Planned | [Secrets catalog](11-security.md) | None yet | — |
