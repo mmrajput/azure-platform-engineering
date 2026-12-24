@@ -39,6 +39,7 @@ For project status and an introduction, see the [repository README](../../README
 | File | What it covers | Read when |
 | --- | --- | --- |
 | [11-security.md](11-security.md) | Entra ID, security layers in Azure and Kubernetes, three attack paths, posture, gaps closed per phase, accepted risks | Identity, access, PIM, network policy, admission policy, secrets, supply chain, GitHub hardening, any security review |
+| [security-controls.md](security-controls.md) | Security control register: one row per control with status, location and evidence | Checking what is built, planned or accepted; closing a phase; any security review |
 | [22-threat-model.md](22-threat-model.md) | STRIDE threat register across 15 trust boundaries; data flow diagrams; gaps; creation-time findings | Any security review, compliance audit (CR-02/CR-03/CR-05), adding a trust boundary, changing network segmentation or identity flows |
 | [12-observability.md](12-observability.md) | Azure Monitor for Azure resources, self-hosted stack for Kubernetes; Grafana on mgmt cluster, Azure Managed Grafana target; alerting split, migration path | Anything about monitoring, logging, alerting, diagnostic settings, dashboards, the `04-observability` and `_global/monitoring` stacks |
 | [13-storage-backup-dr.md](13-storage-backup-dr.md) | Region choice, data inventory and tiers, recovery targets, protection per data store, DR with hub-dr and prod-dr, on-premises copy, restore tests | Any data store, backup setting, storage account, region choice, DR drill or runbook |
