@@ -171,8 +171,9 @@ Configured manually on 2026-12-09; will be managed as code with the Terraform Gi
 - Secret scanning with push protection: enabled
 - CodeQL default setup with Copilot Autofix: enabled (suggestions only)
 - AI scan and agentic autofix: off
+- Release immutability: enabled on 2026-12-24 (a published release and its tag cannot be moved, changed or deleted)
 
-Ruleset on `main`: pull request required, branch must be up to date, code scanning results required, no force push or deletion.
+Ruleset on `main` (checked with `gh ruleset check main` on 2026-12-24): no force push or deletion. Required status checks (`check`, `lint`) with `enforce_admins` come from classic branch protection, set by [`setup-branch-protection.sh`](../../scripts/setup-branch-protection.sh). The branch does not have to be up to date, and code-scanning results do not block a merge. No rule requires a pull request; that is an accepted risk (see below).
 
 ### Renovate merge policy
 
@@ -221,6 +222,7 @@ The docs say **"interface validated by seam tests in Base Edition; integration b
 | Public endpoint on the Terraform state account | Needed by GitHub-hosted runners and the engineer; Entra-only authentication, a policy exemption with expiry, and data access for named identities only | State account behind a private endpoint, reached only from self-hosted runners |
 | Break-glass accounts excluded from Conditional Access | Break-glass accounts hold permanent Global Administrator and Owner roles and are excluded from Conditional Access by design; they are the last-resort admin path when PIM or Conditional Access is unavailable; a sole engineer cannot approve their own PIM activation in an emergency | Dedicated Log Analytics alert fires on any break-glass sign-in; both accounts are excluded from every Conditional Access policy but monitored at all times. Enterprise Edition: a Privileged Access Workstation policy or additional Conditional Access conditions can further restrict break-glass use. |
 | No approval gate on Azure DevOps MCP work-item writes | Work items are outside the security boundary; a false or misleading entry causes no data loss or privilege escalation and can be corrected by an engineer; L1 likelihood, I1 impact | Restrict DevOps MCP token to a named service identity with limited board scope in a later operations review (phase 6) |
+| Pull request required before merging on `main` | One engineer (CON-04). Required status checks with `enforce_admins` already reject a direct push: the check workflows run only on pull requests, so a commit pushed straight to `main` has no passing checks. Claude Code cannot merge (deny rule). Accepted by the engineer on 2026-12-24 | A ruleset that requires a pull request with an approval from a second CODEOWNER (see [PR review policy](#pr-review-policy)) |
 | BSI IT-Grundschutz mapping (certification) | Not required for Base Edition | One page mapping controls to modules, with Defender's compliance view as evidence; see "Compliance mapping" below |
 
 ## Compliance mapping (informational, no certification claim)

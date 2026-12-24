@@ -399,7 +399,7 @@ One creation-time finding emerged from the threat model: **encryption at host on
 
 ## 9. Review record
 
-This model is reviewed at every phase release and whenever an ADR changes a trust boundary. The reviewer records the date and any new TM-IDs or changed dispositions.
+This model is reviewed at every phase release and whenever an ADR changes a trust boundary. The reviewer records the date and any new TM-IDs or changed dispositions. The reviewer also updates the rows in `security-controls.md` for controls built or deferred in the phase.
 
 | Date | Reviewer | Notes |
 | --- | --- | --- |
