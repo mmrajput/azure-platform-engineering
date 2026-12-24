@@ -171,6 +171,7 @@ Configured manually on 2026-12-09; will be managed as code with the Terraform Gi
 - Secret scanning with push protection: enabled
 - CodeQL default setup with Copilot Autofix: enabled (suggestions only)
 - AI scan and agentic autofix: off
+- Release immutability: enabled on 2026-12-24 (a published release and its tag cannot be moved, changed or deleted)
 
 Ruleset on `main` (checked with `gh ruleset check main` on 2026-12-24): no force push or deletion. Required status checks (`check`, `lint`) with `enforce_admins` come from classic branch protection, set by [`setup-branch-protection.sh`](../../scripts/setup-branch-protection.sh). The branch does not have to be up to date, and code-scanning results do not block a merge. No rule requires a pull request; that is an accepted risk (see below).
 
