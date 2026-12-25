@@ -52,7 +52,7 @@ Steps `B1`–`B3` are manual and happen once per tenant. Steps `B4`–`B5` cover
 ### B4 — `terraform/bootstrap/`
 
 - Plain Terraform (no Terragrunt), with **local state** on the engineer's machine. There is no backend yet to store it in.
-- Creates: the `rg-shared-tfstate` resource group and the `sttfstatep6k1gb` storage account with three containers: `tfstate-hub`, `tfstate-dev`, and `tfstate-prod`. The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
+- Creates: the `rg-shared-tfstate` resource group and the `sttfstatep6k1gb` storage account with four containers: `tfstate-hub`, `tfstate-dev`, `tfstate-prod` and `tfstate-global` (state of the `_global` stacks and of bootstrap itself, writable by the engineer only; see [ADR 0019](../adr/0019-global-state-and-plan-access.md)). The account has shared-key access disabled, blob versioning on, blob soft delete for 30 days, a delete lock, and Entra ID as the only authentication path.
 - Each container's ACL is scoped to the pipeline identity for that environment (`id-oidc-hub`, `id-oidc-dev`, `id-oidc-prod`). The engineer is granted Storage Blob Data Contributor on each container for the initial applies.
 - `env.hcl` in each environment declares `state_account` and `state_container` read from `ARM_STATE_ACCOUNT_<ENV>` and `ARM_STATE_CONTAINER_<ENV>` environment variables; `root.hcl` wires these into the `remote_state` block (see [Infrastructure as Code](05-iac-terragrunt.md)).
 - Also registers the `Microsoft.Compute/EncryptionAtHost` subscription feature via a `null_resource` local-exec. This is a one-time, permanent operation required before any AKS node pool with `enable_host_encryption = true` can be created in phase 3 (see [ADR 0015](../adr/0015-aks-encryption-at-host.md)). **Registration takes 15–30 minutes.** The apply will complete immediately but the feature is not usable until registration reaches `Registered` state. Check progress with:
@@ -74,7 +74,7 @@ terraform {
   backend "azurerm" {
     resource_group_name  = "rg-shared-tfstate"
     storage_account_name = "sttfstatep6k1gb"
-    container_name       = "tfstate-hub"
+    container_name       = "tfstate-global"
     key                  = "bootstrap/terraform.tfstate"
     use_azuread_auth     = true
   }
@@ -84,6 +84,8 @@ terraform init -migrate-state
 ```
 
 The local `terraform.tfstate` and `terraform.tfstate.backup` files are then deleted; they are already covered by `.gitignore`.
+
+The bootstrap state lives in `tfstate-global`, not in a CI-writable container, because it describes the state account and its role assignments ([ADR 0019](../adr/0019-global-state-and-plan-access.md)). A tenant that already migrated into `tfstate-hub` changes `container_name` and runs `terraform init -migrate-state` once.
 
 ### B6 — `_global/foundation`
 
