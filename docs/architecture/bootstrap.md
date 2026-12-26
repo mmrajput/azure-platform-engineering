@@ -89,7 +89,7 @@ The bootstrap state lives in `tfstate-global`, not in a CI-writable container, b
 
 ### B6 — `_global/foundation`
 
-Applied by the engineer locally with Terragrunt (CI holds no subscription-wide rights). Creates every `rg-<env>-<purpose>` resource group used by later stacks (hub, dev, prod, `rg-ci-test`), the OIDC user-assigned identities and their federated credentials, role assignments scoped to those resource groups, budgets, the public DNS zone, `sp-claude-reader`, and the cost-export storage account.
+Applied by the engineer locally with Terragrunt (CI holds no subscription-wide rights). Creates every `rg-<env>-<purpose>` resource group used by later stacks (hub, dev, prod, `rg-ci-test`), the OIDC user-assigned identities and their federated credentials, role assignments scoped to those resource groups, budgets, `sp-claude-reader`, and the cost-export storage account.
 
 ### B7 — `_global/monitoring`
 
