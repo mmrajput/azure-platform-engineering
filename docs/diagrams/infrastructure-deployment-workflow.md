@@ -2,6 +2,8 @@
 
 *Overview diagrams · Status: planned, nothing past phase 1a is built · Sources: [06-deployment-control.md](../architecture/06-deployment-control.md), [08-deployment-workflow.md](../architecture/08-deployment-workflow.md), [bootstrap.md](../architecture/bootstrap.md), [11-security.md](../architecture/11-security.md), [ADR 0010](../adr/0010-delivery-scope.md), [ADR 0019](../adr/0019-global-state-and-plan-access.md)*
 
+**Base Edition only.** The diagrams show one subscription, session-based hub and dev environments, and prod as design plus one recorded walkthrough ([ADR 0010](../adr/0010-delivery-scope.md)). Enterprise Edition changes values, not the workflow: one subscription and state account per environment, continuous prod, a QA environment. Those components are described in [enterprise-components.md](../architecture/enterprise-components.md) and are not drawn here.
+
 These diagrams show how infrastructure gets from a Git change to Azure and Kubernetes. They summarize the design and copy no facts of their own: if a diagram and an architecture file disagree, the architecture file wins.
 
 ## 1. End to end

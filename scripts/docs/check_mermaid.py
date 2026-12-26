@@ -29,6 +29,7 @@ ALWAYS_IN_SCOPE = [
 ARCH_DIR = Path("docs/architecture")
 ADR_DIR  = Path("docs/adr")
 RULES_DIR = Path(".claude/rules")
+DIAGRAMS_DIR = Path("docs/diagrams")
 
 OUT_OF_SCOPE = {
     "docs/review/2026-12-azure-sa-triage.md",
@@ -72,7 +73,7 @@ def in_scope_files() -> list[Path]:
         p = REPO_ROOT / rel
         if p.exists():
             files.append(p)
-    for d in [ARCH_DIR, ADR_DIR, RULES_DIR]:
+    for d in [ARCH_DIR, ADR_DIR, RULES_DIR, DIAGRAMS_DIR]:
         dirpath = REPO_ROOT / d
         if dirpath.is_dir():
             files += sorted(dirpath.rglob("*.md"))
