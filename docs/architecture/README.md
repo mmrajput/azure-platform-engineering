@@ -25,6 +25,7 @@ For project status and an introduction, see the [repository README](../../README
 | [06-deployment-control.md](06-deployment-control.md) | The deployment list and sizing per edition, excluding stacks, apply rules per environment, daily commands | Adding or removing a stack, apply workflows, `up.sh` / `down.sh` |
 | [07-testing.md](07-testing.md) | Test levels, module tests, Conftest plan policies, integration, smoke, drift and load tests | Writing any module, any CI workflow, any policy rule |
 | [08-deployment-workflow.md](08-deployment-workflow.md) | How changes reach Azure and Kubernetes: Terragrunt/ArgoCD ownership split, cluster-secret bridge, app of apps, image mirror, where each job runs, teardown order | Anything in `gitops/`, ArgoCD bootstrap or cluster registration, CI workflows, promotion, teardown |
+| [../diagrams/infrastructure-deployment-workflow.md](../diagrams/infrastructure-deployment-workflow.md) | Three diagrams (Base Edition only): end to end, who applies what with which identity, one session in order. A summary of 05, 06, 08 and bootstrap; those files win if they disagree | A quick overview before reading the files above; update it in the same PR when a change alters who applies what, where a job runs, or the session order |
 
 **Delivery and workload**
 

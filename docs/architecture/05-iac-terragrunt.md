@@ -10,7 +10,7 @@ The hub is split into four stacks so no single apply runs longer than 30 minutes
 
 | Problem with plain Terraform | What Terragrunt does instead |
 | --- | --- |
-| Every stack repeats its `backend` and `provider` blocks, across four hub stacks, three global stacks and two spoke environments | `root.hcl` declares the backend and provider once and generates them into every stack. The state key comes from the folder path, so it cannot be copied wrong |
+| Every stack repeats its `backend` and `provider` blocks, across four hub stacks, four global stacks and two spoke environments | `root.hcl` declares the backend and provider once and generates them into every stack. The state key comes from the folder path, so it cannot be copied wrong |
 | A downstream stack reads upstream values through `terraform_remote_state` with a hardcoded state key | A `dependency` block points at the upstream folder. Terragrunt reads that stack's outputs and passes them in as inputs |
 | The apply order lives in `up.sh` and `down.sh` and has to be kept in sync by hand | `terragrunt run --all apply` builds the dependency graph and applies in order; `run --all destroy` reverses it. Independent stacks run in parallel |
 | Environment values (subscription, region, edition) are repeated in each stack's tfvars | `env.hcl` per environment holds `stacks`, `settings` and per-env variables, merged into every stack's inputs |
@@ -19,7 +19,7 @@ The hub is split into four stacks so no single apply runs longer than 30 minutes
 ```mermaid
 flowchart LR
     ROOT[root.hcl<br/>backend + provider, once]
-    GLOBAL[_global<br/>foundation · governance · monitoring<br/>persistent, never destroyed]
+    GLOBAL[_global<br/>foundation · governance · monitoring · github<br/>persistent, never destroyed]
 
     subgraph HUB[terraform/live/hub]
         direction LR
@@ -44,15 +44,16 @@ flowchart LR
 
 ## Persistent layer: `terraform/live/_global`
 
-Everything else is created at the start of a working session and destroyed at the end. Three stacks are not, because the next session cannot start without them:
+Everything else is created at the start of a working session and destroyed at the end. Four stacks are not, because the next session cannot start without them:
 
 | Stack | Holds | Why it stays |
 | --- | --- | --- |
-| `foundation` | Every `rg-<env>-<purpose>` resource group, `rg-ci-test`, the OIDC identities with their federated credentials and role assignments, budgets, the public DNS zone, the read-only identity Claude Code uses, a storage account for cost exports, the three Key Vaults (hub, dev, prod) with their `privatelink.vaultcore.azure.net` DNS zone — see [ADR 0003](../adr/0003-persistent-key-vault.md) | CI identities hold rights only on their environment's resource groups. If a teardown deleted the groups, it would delete those role assignments and budgets with them, and the next session's pipeline could create nothing. Key Vaults carry 90-day soft delete and purge protection and hold externally-provided secrets that must survive teardown |
+| `foundation` | Every `rg-<env>-<purpose>` resource group, `rg-ci-test`, the OIDC identities with their federated credentials and role assignments, budgets, the read-only identity Claude Code uses, a storage account for cost exports, the three Key Vaults (hub, dev, prod) with their `privatelink.vaultcore.azure.net` DNS zone — see [ADR 0003](../adr/0003-persistent-key-vault.md) | CI identities hold rights only on their environment's resource groups. If a teardown deleted the groups, it would delete those role assignments and budgets with them, and the next session's pipeline could create nothing. Key Vaults carry 90-day soft delete and purge protection and hold externally-provided secrets that must survive teardown |
 | `governance` | Management groups, policy definitions, initiatives, assignments and exemptions; Entra groups, PIM eligibilities, break-glass accounts | Policy is the guardrail every session is applied against |
 | `monitoring` | One Log Analytics workspace with a daily cap, Activity Log and Entra diagnostic settings, the action group, security alert rules | Security alerts keep working between sessions, every diagnostic setting has a fixed target, and no soft-deleted workspace name blocks the next build |
+| `github` | The GitHub environments with their deployment branch rules, branch protection on `main`, repository security settings — see [ADR 0020](../adr/0020-github-settings-as-code.md) | Every federated credential trusts an environment by name, so the environments must exist, and be restricted to `main` where needed, before any CI job runs |
 
-- The engineer applies these stacks with their own rights, one at a time. CI plans them with a read-only identity and never applies them, because their rights reach the whole subscription.
+- The engineer plans and applies these stacks locally with their own rights, one at a time. CI runs only the static checks and module tests on them, and never plans or applies them, because their rights reach the whole subscription ([ADR 0019](../adr/0019-global-state-and-plan-access.md)). Their state lives in `tfstate-global`.
 - Each `_global` stack sets Terragrunt's `prevent_destroy = true`, so a `run --all destroy` from `terraform/live` stops at them.
 - Every other stack looks up its resource group with a data source instead of creating it. Empty resource groups cost nothing.
 - Running cost between sessions is a few euros a month (see [Cost Estimate](14-cost-estimate.md)).
@@ -65,13 +66,13 @@ terraform/
 │   ├── network/  hub/  aks/  ingress/  postgres/          # ingress = Application Gateway for Containers
 │   ├── storage/  backup/  alerts/  keyvault/  acr/
 │   ├── argocd-registration/  github-runner/
-│   └── foundation/  governance/  monitoring/                # used by _global
+│   └── foundation/  governance/  monitoring/  github-repo/  # used by _global
 ├── bootstrap/                      # state storage account and per-env containers, applied once with plain Terraform
 └── live/
     ├── root.hcl                    # backend, provider, common tags; reads env.hcl per-env variables
     ├── _global/                    # persistent layer, prevent_destroy
     │   ├── env.hcl
-    │   ├── foundation/  governance/  monitoring/
+    │   ├── foundation/  governance/  monitoring/  github/
     ├── hub/
     │   ├── env.hcl                 # env = "hub", edition = "base", location; subscription_id, state_account, state_container from ARM_* vars
     │   ├── 01-network/terragrunt.hcl       # VNet, subnets (incl. reserved GatewaySubnet and resolver subnets), NAT Gateway, private DNS zones incl. the AKS API zone
@@ -88,6 +89,30 @@ terraform/
 Only Base Edition modules and stacks exist in `terraform/`. Enterprise Edition components are documented as a per-component playbook in [Enterprise Components](enterprise-components.md) and built per customer requirement. Each environment's `env.hcl` holds `stacks` (which stacks run in that environment) and `settings` (per-environment sizing); there is no global switch. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 5. Guards are in [Deployment Control](06-deployment-control.md).
 
 The numeric prefixes on the hub stacks are kept for people reading the tree. Terragrunt does not use them: it takes the order from the `dependency` blocks.
+
+## Stack overview
+
+Every stack in one place. Contents, phases and appliers come from the sections of this file, [Deployment Control](06-deployment-control.md), [Deployment Workflow](08-deployment-workflow.md) and [Delivery Plan](19-delivery-plan.md); those files win if they disagree. The `dev` and `prod` stacks use the same names. Prod is design plus one recorded walkthrough ([ADR 0010](../adr/0010-delivery-scope.md)).
+
+| Environment | Stack | Holds | Built in | Applied by |
+| --- | --- | --- | --- | --- |
+| `_global` | `foundation` | Resource groups, CI identities, role assignments, budgets, `sp-claude-reader`, Key Vaults, cost-export storage | 1b | The engineer, locally |
+| | `monitoring` | Log Analytics with a daily cap, Activity Log, action group, first alerts | 1b | The engineer, locally |
+| | `github` | GitHub environments, branch protection, repository settings | 1b | The engineer, locally |
+| | `governance` | Management groups, Azure Policy, Entra groups, PIM | 2 | The engineer, locally |
+| `hub` | `01-network` | Hub VNet, subnets, NAT Gateway, private DNS zones | 3 | CI, GitHub-hosted runner |
+| | `02-shared` | Key Vault private endpoint, ACR with image mirror, Bastion, hub runner | 3 | CI, GitHub-hosted runner |
+| | `03-mgmt-cluster` | Management AKS, then ArgoCD and the root app, once | 3 | CI, hub runner |
+| | `04-observability` | Azure Monitor alerts, management cluster readiness | 3 | CI, hub runner |
+| `dev` | `network` | Dev VNet and its peering to the hub | 3 | CI, hub runner |
+| | `aks` | The dev cluster | 3 | CI, hub runner |
+| | `argocd-registration` | Cluster registration, the cluster secret with Azure values | 3 | CI, hub runner |
+| | `ingress` | Application Gateway for Containers | 4 | CI, hub runner |
+| | `postgres` | PostgreSQL Flexible Server | 4 | CI, hub runner |
+| | `storage` | Blob Storage | 4 | CI, hub runner |
+| `prod` | the six dev stacks, plus `backup` | Same shape with upgraded settings; `backup` is the Backup vault for Azure Backup for AKS | 5 | CI, gated apply, one stack per job |
+
+`terraform/bootstrap` is not a stack: plain Terraform, applied once by the engineer, creating the state account and its containers.
 
 ## Root configuration
 
@@ -246,5 +271,5 @@ Modules start as local paths so they can change quickly while a phase is built. 
 - Terragrunt 1.x no longer creates the backend storage implicitly, so the state storage account is created once in `terraform/bootstrap/` with plain Terraform.
 - Test these on the pinned version before relying on them: the `exclude` block with `no_run` (an unlisted stack must refuse `plan` and `apply`, both through `run --all` and directly in its folder, and must still accept `destroy`); `prevent_destroy` on the `_global` stacks.
 - Mock outputs make a plan possible, not meaningful. A plan that used mocks says nothing about the real upstream values, so CI marks it as such, and an apply never uses mocks.
-- Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, three global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
+- Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, four global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
 
