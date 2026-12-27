@@ -8,7 +8,7 @@ How data is stored, protected, restored, and recovered after the loss of a zone 
 
 | Part | Edition | Upgrade setting | Status |
 | --- | --- | --- | --- |
-| Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an RA-GZRS state account | `base` | | Planned in phases 1–6 |
+| Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an LRS state account (RA-GZRS in Enterprise Edition) | `base` | | Planned in phases 1–6 |
 | Restore tests inside a region (state version, PostgreSQL point-in-time restore, blob recovery, namespace restore) | `base` | | Planned (timed when run) |
 | Zone redundancy: zone-redundant PostgreSQL HA, three-zone AKS, `Premium_ZRS` disks | `base` (settings) | `aks.zones`, `postgres.ha_mode` | Available via `env.hcl.settings` |
 | Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media, vaulted long-term backups | `base` (settings) | `postgres.geo_backup`, `blob.prod_media_redundancy` | Available via `env.hcl.settings` |
@@ -88,7 +88,7 @@ Every storage account comes from one module with secure defaults (see [Security]
 
 | Account | Redundancy | Protection | Lifecycle |
 | --- | --- | --- | --- |
-| Terraform state | RA-GZRS | Versioning, blob soft delete 30 days, container soft delete, delete lock | Keep old versions 90 days |
+| Terraform state | LRS in Base Edition; RA-GZRS in Enterprise Edition | Versioning, blob soft delete 30 days, container soft delete 30 days, delete lock | Keep old versions 90 days |
 | Prod media | `blob.prod_media_redundancy` setting: `LRS` (Base Edition default) or `RA-GZRS` (Base Edition upgraded) | Versioning, blob soft delete 14 days, change feed, point-in-time restore for block blobs (14 days) | Old versions to Cool after 30 days |
 | Dev media | LRS | Soft delete 7 days | — |
 | Monitoring data (Loki, Tempo, Prometheus long-term) | ZRS | None beyond redundancy; tier 3 | Delete after the retention period, 30 days in Base Edition, 13 months when the retention requirement is adopted |
@@ -118,7 +118,7 @@ The data platform has no storage account of its own: its tables live in Fabric's
 
 ### Terraform state and Git
 
-- The state account is RA-GZRS: readable in the secondary region at once, writable there after a customer-initiated account failover. The DR runbook includes that failover as its first step when the primary region is down.
+- The Base Edition state account is LRS (`terraform/bootstrap`), so it has no regional protection; that is an accepted Base Edition trade-off. The Enterprise Edition state account is RA-GZRS: readable in the secondary region at once, writable there after a customer-initiated account failover. The DR runbook includes that failover as its first step when the primary region is down.
 - A Git mirror outside GitHub is part of the documented design for customers; in this project GitHub and the engineer's clones are accepted as enough.
 
 ### Redis
@@ -295,7 +295,7 @@ Cost per restore test session is about one normal session at €1.27/hour for ro
 
 | Phase | What gets built | Proves |
 | --- | --- | --- |
-| 1 | Region ADR, including the provisioning checks and a fallback region; data inventory and recovery targets as an ADR; state account RA-GZRS with versioning, soft delete and delete lock; storage module defaults defined | State restore from an earlier version |
+| 1 | Region ADR, including the provisioning checks and a fallback region; data inventory and recovery targets as an ADR; state account (LRS in Base Edition) with versioning, soft delete, container soft delete and delete lock; storage module defaults defined | State restore from an earlier version |
 | 2 | Azure Policy audits for backup settings (geo-backup on prod PostgreSQL when `postgres.geo_backup = true`, Key Vault purge protection, storage soft delete); Conftest backup rules | Non-compliant changes fail the PR |
 | 3 | Key Vault soft delete and purge protection; ACR Premium; monitoring storage ZRS with lifecycle rules; audit storage with an immutability policy; the `up` workflow logs its duration | First measured platform RTO |
 | 4 | Dev PostgreSQL with 7-day point-in-time restore; dev media soft delete; `Premium_ZRS` storage class for stateful volumes | First restore: dev PostgreSQL to a new server |

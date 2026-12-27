@@ -40,6 +40,15 @@ run "soft_delete_is_30_days" {
   }
 }
 
+run "container_soft_delete_is_30_days" {
+  command = plan
+
+  assert {
+    condition     = azurerm_storage_account.tfstate.blob_properties[0].container_delete_retention_policy[0].days == 30
+    error_message = "Container soft delete must be 30 days so a deleted state container is recoverable."
+  }
+}
+
 run "tls_version_is_1_2" {
   command = plan
 
