@@ -1,7 +1,7 @@
 # ADR 0019 — State container and plan access for the `_global` stacks
 
-- **Status:** Proposed
-- **Decided by:**
+- **Status:** Accepted
+- **Decided by:** Mahmood Rajput, 2026-12-26
 - **Applies to:** `terraform/bootstrap/` (state containers and its own backend), `terraform/live/_global/env.hcl`, the `terraform` CI workflow.
 - **Requirement IDs:** CR-02 (A.5.15 access control, A.8.9 configuration management), OR-03 (change management), CON-04 (one engineer).
 - **Relates to:** [02-subscription-model.md](../architecture/02-subscription-model.md), [05-iac-terragrunt.md](../architecture/05-iac-terragrunt.md), [bootstrap.md](../architecture/bootstrap.md), [11-security.md](../architecture/11-security.md), `.claude/rules/governance.md`.

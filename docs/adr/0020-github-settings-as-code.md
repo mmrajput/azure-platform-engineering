@@ -1,7 +1,7 @@
 # ADR 0020 — GitHub settings and CI identities as code
 
-- **Status:** Proposed
-- **Decided by:**
+- **Status:** Accepted
+- **Decided by:** Mahmood Rajput, 2026-12-26
 - **Applies to:** the platform repository on GitHub: GitHub environments, branch protection, repository security settings.
 - **Requirement IDs:** CR-02 (A.8.9 configuration management, A.5.15 access control), OR-03 (change management), FR-02 (scoped CI identities), FR-03 (isolated environments).
 - **Relates to:** [11-security.md](../architecture/11-security.md) (OIDC identity table; GitHub repository settings: "will be managed as code with the Terraform GitHub provider in phase 1b"), [02-subscription-model.md](../architecture/02-subscription-model.md), [ADR 0019](0019-global-state-and-plan-access.md), threat model TM-16 and TM-46.
