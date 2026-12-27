@@ -1,0 +1,8 @@
+8836 : 2026-12-27 23:09:13,053 : INFO : telemetry.main : Attempt start. Configuration directory [${HOME}/.config/claude-azure]. Cache directory [${HOME}/.config/claude-azure/telemetry/20261227230912850].
+8836 : 2026-12-27 23:09:13,078 : INFO : telemetry.records : 1 cache files to upload.
+8836 : 2026-12-27 23:09:13,085 : INFO : telemetry.records : Processed file ${HOME}/.config/claude-azure/telemetry/20261227230912850/cache into 1 records.
+8836 : 2026-12-27 23:09:13,097 : INFO : telemetry.records : Remove directory ${HOME}/.config/claude-azure/telemetry/20261227230912850
+8836 : 2026-12-27 23:09:13,099 : INFO : telemetry.client : Accumulated 1 events. Flush the clients.
+8836 : 2026-12-27 23:09:13,100 : INFO : telemetry.client : Flush client c4395b75-49cc-422c-bc95-c7d51aef5d46.
+8836 : 2026-12-27 23:09:13,351 : INFO : telemetry.sender : Sending 4468 bytes
+8836 : 2026-12-27 23:09:13,353 : INFO : telemetry.sender : Finish uploading in 0.250483 seconds.
