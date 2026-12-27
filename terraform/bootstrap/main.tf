@@ -52,6 +52,13 @@ resource "azurerm_storage_account" "tfstate" {
     delete_retention_policy {
       days = 30
     }
+
+    # The CanNotDelete lock protects the account, not a data-plane container
+    # delete. Without this, deleting a container such as tfstate-dev would be
+    # unrecoverable. The setting is account-wide, so it covers every container.
+    container_delete_retention_policy {
+      days = 30
+    }
   }
 
   tags = local.tags

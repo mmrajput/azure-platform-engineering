@@ -110,7 +110,7 @@ This table is the single list of what is in scope. Other files refer to it rathe
 | Data | Zone-redundant HA, 35-day retention, geo-redundant backup, vaulted long-term backups, read replica | `base` (settings) | `postgres.ha_mode`, `postgres.retention_days`, `postgres.geo_backup` | Losing a zone or a region must not lose orders; set when the environment's SLA demands it |
 | Data | Redis in-cluster, deployed by ArgoCD | `base` | | |
 | Data | Azure Managed Redis with private endpoint and Entra ID authentication | `enterprise` | | A cache and task queue shared by many replicas needs managed availability, scaling and patching |
-| Data | Blob Storage (LRS) with versioning and soft delete; Terraform state RA-GZRS | `base` | `blob.prod_media_redundancy` | |
+| Data | Blob Storage (LRS) with versioning and soft delete; Terraform state LRS (RA-GZRS in Enterprise Edition) | `base` | `blob.prod_media_redundancy` | |
 | Backup | Clusters rebuilt from Git; Azure Backup for AKS for stateful namespaces; timed restore tests | `base` | | |
 | Backup | Regional DR (second hub, second prod, ACR geo-replication, second Front Door origin) | `enterprise` | | A regional outage must have a tested recovery path within the stated RTO |
 | Backup | On-premises copy over the VPN | `enterprise` | | Exit strategy and protection against a compromised tenant, expected by regulators such as DORA |
