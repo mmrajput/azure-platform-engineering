@@ -44,3 +44,6 @@ node_modules/
 __pycache__/
 *.pyc
 .venv/
+
+# A literal ${HOME} folder means an unexpanded path was used; never commit it
+\${HOME}/

@@ -1,7 +1,7 @@
 {
   "env": {
-    "AZURE_CONFIG_DIR": "${HOME}/.config/claude-azure",
-    "KUBECONFIG": "${HOME}/.config/claude-azure/kubeconfig"
+    "AZURE_CONFIG_DIR": "/home/rajput/.config/claude-azure",
+    "KUBECONFIG": "/home/rajput/.config/claude-azure/kubeconfig"
   },
   "permissions": {
     "allow": [
