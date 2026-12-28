@@ -91,12 +91,12 @@ Claude Code never uses the engineer's own `az login`. `.claude/settings.json` po
 
 ```json
 "env": {
-  "AZURE_CONFIG_DIR": "${HOME}/.config/claude-azure",
-  "KUBECONFIG": "${HOME}/.config/claude-azure/kubeconfig"
+  "AZURE_CONFIG_DIR": "/home/rajput/.config/claude-azure",
+  "KUBECONFIG": "/home/rajput/.config/claude-azure/kubeconfig"
 }
 ```
 
-The principal signs in there with a certificate kept outside the repository. Package names and flags change often; check each server's README and the Claude Code settings documentation for environment variable expansion before setup.
+Use absolute paths: Claude Code does not expand `${HOME}` in `env` values, so a `${HOME}` path becomes a literal folder in the repository (this put an `az` config folder on `main` once; see AB#60). The principal signs in there with a certificate kept outside the repository. Package names and flags change often; check each server's README and the Claude Code settings documentation for environment variable expansion before setup.
 
 ## Permissions
 
