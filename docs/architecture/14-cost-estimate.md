@@ -6,7 +6,7 @@ Only Base Edition components are deployed (see the catalog in [Overview](01-over
 
 ## Assumptions
 
-- Base Edition prices come from the Azure Pricing Calculator on 26 November 2026: West Europe, pay-as-you-go, EUR (the calculator used 1 USD = €0.90). The one exception is spot, which the calculator cannot price; its rate is from Microsoft's Retail Prices API (Linux D2as v5 Spot, €0.0190 per hour, which can change). Prices are list prices, not quotes. The calculator suggested Sweden Central as cheaper than West Europe; that was not checked here (region choice is in [Storage, Backup and DR](13-storage-backup-dr.md)).
+- Base Edition prices come from the Azure Pricing Calculator on 26 November 2026: West Europe, pay-as-you-go, EUR (the calculator used 1 USD = €0.90). The one exception is spot, which the calculator cannot price; its rate is from Microsoft's Retail Prices API (Linux D2as v5 Spot, €0.0190 per hour, which can change). Prices are list prices, not quotes. The calculator suggested Sweden Central as cheaper than West Europe; that is checked for the node sizes in [Sweden Central check](#sweden-central-check-ab60) (region choice is in [Storage, Backup and DR](13-storage-backup-dr.md)).
 - All environments run in one subscription. Which stacks are deployed per environment is defined in [Deployment Control](06-deployment-control.md).
 - A **session** is 10 billed hours: about 1 to apply, 8 of work, 1 to destroy. Most meters bill per hour, and a partial hour counts as a full hour.
 - A **live session** is a walkthrough of the running platform for stakeholders; it runs inside a normal working session.
@@ -17,6 +17,35 @@ Only Base Edition components are deployed (see the catalog in [Overview](01-over
 - Billing starts when a resource is created, not when traffic flows. An idle NAT Gateway or Bastion costs the same as a busy one.
 - Destroy instead of stopping. Stopped databases and clusters still bill for storage and disks. `down.sh` removes everything except `terraform/bootstrap` and the `_global` layer.
 - Delete locks on prod data and Backup vault soft delete can make a destroy fail while the meter keeps running. `down.sh` handles both — removing prod locks and running the Backup vault with soft delete off — and fails loudly if anything is left. Key Vault is in the persistent layer and never reached by `terragrunt destroy` (see [ADR 0003](../adr/0003-persistent-key-vault.md)).
+
+## Sweden Central check (AB#60)
+
+[ADR 0016](../adr/0016-sandbox-region-sweden-central.md) moved the sandbox to Sweden Central and left two facts open. Both were read on 2026-12-27. Requirements: CON-03, NFR-10.
+
+**Price difference (approximate).** Source: Azure Retail Prices API (`prices.azure.com/api/retail/prices`), EUR, Linux, pay-as-you-go, read 2026-12-27. List prices can change.
+
+| SKU | Sweden Central | West Europe | Difference |
+| --- | --- | --- | --- |
+| D2as v5, on-demand | €0.0839/h | €0.0948/h | about 11% cheaper |
+| D2as v5, spot | €0.0155/h | €0.0193/h | about 20% cheaper |
+| D2s v5, on-demand | €0.0930/h | €0.1048/h | about 11% cheaper |
+| D2s v5, spot | €0.0172/h | €0.0194/h | about 11% cheaper |
+
+For three system nodes and two spot nodes this is roughly €0.04 per hour, or €0.40 per 10-hour session, in favor of Sweden Central. The region move does not raise cost for compute. Other services (PostgreSQL, Application Gateway for Containers, disks) were not compared.
+
+The on-demand West Europe figure above (€0.0948) differs from the €0.0848 used in the Pricing Calculator lines of this file and in [Deployment Control](06-deployment-control.md). The engineer could not re-run the check, so the older lines are unchanged. If €0.0948 is right, the on-demand fallback lines are about 12% low, roughly €15 per month for two nodes.
+
+**vCPU quota.** Source: `az vm list-usage -l swedencentral`, run by the engineer on 2026-12-27 (free trial subscription).
+
+| Quota | Limit | In use |
+| --- | --- | --- |
+| Total Regional vCPUs | 4 | 0 |
+| Total Regional Low-priority vCPUs | 3 | 0 |
+| `standardDASv5Family` (D2as v5) | 4 | 0 |
+
+Needed at peak: 3 system nodes and 2 spot nodes at 2 vCPUs each is 10 vCPUs, plus 2 for the extra node during an AKS upgrade, so 12. The quota is too low.
+
+**Quota request.** Request 24 Total Regional vCPUs and 24 for the D2as v5 family in Sweden Central (twice the peak, so an autoscaler or a second upgrade does not fail an apply). A free trial subscription cannot raise quota, so the request waits for the upgrade to pay-as-you-go (see [ADR 0018](../adr/0018-budget-control-after-free-trial.md)). Raise it from the portal under Subscriptions, Usage + quotas, before the phase 3 apply, and re-run `az vm list-usage -l swedencentral` after the upgrade, because the defaults may differ. Status: not yet raised.
 
 ## Cost per hour and per session (Base Edition)
 
