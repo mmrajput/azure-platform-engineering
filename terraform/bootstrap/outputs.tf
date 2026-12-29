@@ -14,5 +14,7 @@ output "container_names" {
     hub  = azurerm_storage_container.tfstate["tfstate-hub"].name
     dev  = azurerm_storage_container.tfstate["tfstate-dev"].name
     prod = azurerm_storage_container.tfstate["tfstate-prod"].name
+    # _global stacks and bootstrap itself; engineer only.
+    global = azurerm_storage_container.tfstate["tfstate-global"].name
   }
 }

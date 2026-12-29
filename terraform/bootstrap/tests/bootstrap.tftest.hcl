@@ -71,12 +71,17 @@ run "delete_lock_is_cannot_delete" {
 
 # ── Containers ────────────────────────────────────────────────────────────────
 
-run "three_containers_are_created" {
+run "four_containers_are_created" {
   command = plan
 
   assert {
-    condition     = length(azurerm_storage_container.tfstate) == 3
-    error_message = "Exactly three state containers must be created (hub, dev, prod)."
+    condition     = length(azurerm_storage_container.tfstate) == 4
+    error_message = "Exactly four state containers must be created (hub, dev, prod, global)."
+  }
+
+  assert {
+    condition     = contains(keys(azurerm_storage_container.tfstate), "tfstate-global")
+    error_message = "The tfstate-global container must exist (ADR 0019)."
   }
 }
 
@@ -115,6 +120,20 @@ run "engineer_has_contributor_on_prod" {
   assert {
     condition     = azurerm_role_assignment.engineer_prod.role_definition_name == "Storage Blob Data Contributor"
     error_message = "Engineer must have Storage Blob Data Contributor on the prod container."
+  }
+}
+
+run "engineer_has_contributor_on_global" {
+  command = plan
+
+  assert {
+    condition     = azurerm_role_assignment.engineer_global.role_definition_name == "Storage Blob Data Contributor"
+    error_message = "Engineer must have Storage Blob Data Contributor on the global container."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.engineer_global.principal_id == var.engineer_object_id
+    error_message = "Only the engineer may hold a role on the global container (ADR 0019)."
   }
 }
 

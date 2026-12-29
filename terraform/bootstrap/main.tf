@@ -82,7 +82,9 @@ resource "azurerm_management_lock" "tfstate" {
 resource "azurerm_storage_container" "tfstate" {
   #checkov:skip=CKV2_AZURE_21:Blob diagnostic logging is configured via Azure Monitor diagnostic settings in _global/monitoring, not at bootstrap time.
 
-  for_each = toset(["tfstate-hub", "tfstate-dev", "tfstate-prod"])
+  # tfstate-global holds the state of the _global stacks and of bootstrap itself.
+  # Only the engineer gets a role on it (ADR 0019): that state decides who may deploy.
+  for_each = toset(["tfstate-hub", "tfstate-dev", "tfstate-prod", "tfstate-global"])
 
   name                  = each.key
   storage_account_id    = azurerm_storage_account.tfstate.id
@@ -108,6 +110,13 @@ resource "azurerm_role_assignment" "engineer_dev" {
 
 resource "azurerm_role_assignment" "engineer_prod" {
   scope                = azurerm_storage_container.tfstate["tfstate-prod"].resource_manager_id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = var.engineer_object_id
+}
+
+# Engineer only. CI identities get no role on this container, ever (ADR 0019).
+resource "azurerm_role_assignment" "engineer_global" {
+  scope                = azurerm_storage_container.tfstate["tfstate-global"].resource_manager_id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = var.engineer_object_id
 }
