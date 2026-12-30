@@ -220,7 +220,7 @@ flowchart LR
     BAST -->|"Azure control plane"| ARM
     BAST -->|"private K8s API"| SPOKE
 
-    GHA -->|"OIDC token\nhub/01-network, hub/02-shared"| ARM
+    GHA -->|"OIDC token\nhub/network, hub/shared-services"| ARM
     GHA -->|"dispatches apply jobs"| HUB_RUNNER
     HUB_RUNNER -->|"per-job OIDC → ARM"| ARM
     HUB_RUNNER -->|"private K8s API (TB-06)"| SPOKE

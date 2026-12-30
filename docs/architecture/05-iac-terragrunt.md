@@ -23,10 +23,10 @@ flowchart LR
 
     subgraph HUB[terraform/live/hub]
         direction LR
-        NET[01-network]
-        SH[02-shared]
-        MGMT[03-mgmt-cluster]
-        OBS[04-observability]
+        NET[network]
+        SH[shared-services]
+        MGMT[mgmt-cluster]
+        OBS[alerts]
         NET --> SH --> MGMT --> OBS
     end
 
@@ -48,7 +48,7 @@ Everything else is created at the start of a working session and destroyed at th
 
 | Stack | Holds | Why it stays |
 | --- | --- | --- |
-| `foundation` | Every `rg-<env>-<purpose>` resource group, `rg-ci-test`, the OIDC identities with their federated credentials and role assignments, budgets, the read-only identity Claude Code uses, a storage account for cost exports, the three Key Vaults (hub, dev, prod) with their `privatelink.vaultcore.azure.net` DNS zone — see [ADR 0003](../adr/0003-persistent-key-vault.md) | CI identities hold rights only on their environment's resource groups. If a teardown deleted the groups, it would delete those role assignments and budgets with them, and the next session's pipeline could create nothing. Key Vaults carry 90-day soft delete and purge protection and hold externally-provided secrets that must survive teardown |
+| `foundation` | Every `rg-<env>-<purpose>` resource group, `rg-ci-test`, the OIDC identities with their federated credentials and role assignments, budgets, the read-only identity Claude Code uses, a storage account for cost exports, the three Key Vaults (hub, dev, prod) with their `privatelink.vaultcore.azure.net` DNS zone — see [ADR 0003](../adr/0003-persistent-key-vault.md) | CI identities hold rights only on their environment's resource groups. If a teardown deleted the groups, it would delete those role assignments and budgets with them, and the next session's pipeline could create nothing. Key Vaults carry 90-day soft delete and purge protection and hold externally-provided secrets that must survive teardown. `foundation` holds only what must exist before the first session and must survive teardown. Anything else belongs in another stack |
 | `governance` | Management groups, policy definitions, initiatives, assignments and exemptions; Entra groups, PIM eligibilities, break-glass accounts | Policy is the guardrail every session is applied against |
 | `monitoring` | One Log Analytics workspace with a daily cap, Activity Log and Entra diagnostic settings, the action group, security alert rules | Security alerts keep working between sessions, every diagnostic setting has a fixed target, and no soft-deleted workspace name blocks the next build |
 | `github` | The GitHub environments with their deployment branch rules, branch protection on `main`, repository security settings — see [ADR 0020](../adr/0020-github-settings-as-code.md) | Every federated credential trusts an environment by name, so the environments must exist, and be restricted to `main` where needed, before any CI job runs |
@@ -63,7 +63,7 @@ Everything else is created at the start of a working session and destroyed at th
 ```text
 terraform/
 ├── modules/                        # plain Terraform, no Terragrunt inside
-│   ├── network/  hub/  aks/  ingress/  postgres/          # ingress = Application Gateway for Containers
+│   ├── network/  shared-services/  aks/  ingress/  postgres/   # ingress = Application Gateway for Containers
 │   ├── storage/  backup/  alerts/  keyvault/  acr/
 │   ├── argocd-registration/  github-runner/
 │   └── foundation/  governance/  monitoring/  github-repo/  # used by _global
@@ -75,10 +75,10 @@ terraform/
     │   ├── foundation/  governance/  monitoring/  github/
     ├── hub/
     │   ├── env.hcl                 # env = "hub", edition = "base", location; subscription_id, state_account, state_container from ARM_* vars
-    │   ├── 01-network/terragrunt.hcl       # VNet, subnets (incl. reserved GatewaySubnet and resolver subnets), NAT Gateway, private DNS zones incl. the AKS API zone
-    │   ├── 02-shared/terragrunt.hcl        # Key Vault PE + zone link (vault itself is persistent, ADR 0003), ACR + image mirror, Bastion (by session), hub runner
-    │   ├── 03-mgmt-cluster/terragrunt.hcl  # AKS, then ArgoCD and the root app, once
-    │   └── 04-observability/terragrunt.hcl # Azure Monitor alerts on PaaS metrics and management cluster readiness
+    │   ├── network/terragrunt.hcl          # VNet, subnets (incl. reserved GatewaySubnet and resolver subnets), NAT Gateway, private DNS zones incl. the AKS API zone
+    │   ├── shared-services/terragrunt.hcl  # Key Vault PE + zone link (vault itself is persistent, ADR 0003), ACR + image mirror, Bastion (by session), hub runner
+    │   ├── mgmt-cluster/terragrunt.hcl  # AKS, then ArgoCD and the root app, once
+    │   └── alerts/terragrunt.hcl           # Azure Monitor alerts on PaaS metrics and management cluster readiness
     ├── dev/
     │   ├── env.hcl                 # stacks + settings; subscription_id, state_account, state_container from ARM_*_DEV vars
     │   ├── network/  aks/  ingress/  postgres/  storage/   # Redis runs in-cluster, no stack
@@ -88,7 +88,7 @@ terraform/
 
 Only Base Edition modules and stacks exist in `terraform/`. Enterprise Edition components are documented as a per-component playbook in [Enterprise Components](enterprise-components.md) and built per customer requirement. Each environment's `env.hcl` holds `stacks` (which stacks run in that environment) and `settings` (per-environment sizing); there is no global switch. See [ADR 0001](../adr/0001-base-and-enterprise-editions.md) point 5. Guards are in [Deployment Control](06-deployment-control.md).
 
-The numeric prefixes on the hub stacks are kept for people reading the tree. Terragrunt does not use them: it takes the order from the `dependency` blocks.
+Hub stacks have no numeric prefixes. Terragrunt takes the apply order from the `dependency` blocks, not from folder names, and `root.hcl` compares each folder name with `env.hcl.stacks`: with a prefix, `02-shared` would never match `shared`, so every hub stack would be excluded. The names also say what each stack builds. The hub order is `network`, `shared-services`, `mgmt-cluster`, `alerts`.
 
 ## Stack overview
 
@@ -100,10 +100,10 @@ Every stack in one place. Contents, phases and appliers come from the sections o
 | | `monitoring` | Log Analytics with a daily cap, Activity Log, action group, first alerts | 1b | The engineer, locally |
 | | `github` | GitHub environments, branch protection, repository settings | 1b | The engineer, locally |
 | | `governance` | Management groups, Azure Policy, Entra groups, PIM | 2 | The engineer, locally |
-| `hub` | `01-network` | Hub VNet, subnets, NAT Gateway, private DNS zones | 3 | CI, GitHub-hosted runner |
-| | `02-shared` | Key Vault private endpoint, ACR with image mirror, Bastion, hub runner | 3 | CI, GitHub-hosted runner |
-| | `03-mgmt-cluster` | Management AKS, then ArgoCD and the root app, once | 3 | CI, hub runner |
-| | `04-observability` | Azure Monitor alerts, management cluster readiness | 3 | CI, hub runner |
+| `hub` | `network` | Hub VNet, subnets, NAT Gateway, private DNS zones | 3 | CI, GitHub-hosted runner |
+| | `shared-services` | Key Vault private endpoint, ACR with image mirror, Bastion, hub runner | 3 | CI, GitHub-hosted runner |
+| | `mgmt-cluster` | Management AKS, then ArgoCD and the root app, once | 3 | CI, hub runner |
+| | `alerts` | Azure Monitor alerts, management cluster readiness | 3 | CI, hub runner |
 | `dev` | `network` | Dev VNet and its peering to the hub | 3 | CI, hub runner |
 | | `aks` | The dev cluster | 3 | CI, hub runner |
 | | `argocd-registration` | Cluster registration, the cluster secret with Azure values | 3 | CI, hub runner |
@@ -149,7 +149,7 @@ remote_state {
     resource_group_name  = "rg-shared-tfstate"
     storage_account_name = local.env.state_account     # from env.hcl, read from ARM_STATE_ACCOUNT_* var
     container_name       = local.env.state_container   # e.g. "tfstate-hub", "tfstate-dev", "tfstate-prod"
-    # One key per stack, derived from its folder, e.g. hub/02-shared/terraform.tfstate
+    # One key per stack, derived from its folder, e.g. hub/shared-services/terraform.tfstate
     key                  = "${path_relative_to_include()}/terraform.tfstate"
     use_azuread_auth     = true   # Entra ID only; shared keys are disabled on the account
     # No use_oidc here: CI sets ARM_USE_OIDC=true, locally the az CLI login is used.
@@ -195,7 +195,7 @@ locals {
   state_account   = get_env("ARM_STATE_ACCOUNT_HUB")
   state_container = "tfstate-hub"
 
-  stacks = ["network", "shared", "mgmt-cluster", "observability"]
+  stacks = ["network", "shared-services", "mgmt-cluster", "alerts"]
 
   settings = {
     aks = {
@@ -214,7 +214,7 @@ locals {
 ## A stack with dependencies
 
 ```hcl
-# terraform/live/hub/02-shared/terragrunt.hcl
+# terraform/live/hub/shared-services/terragrunt.hcl
 
 include "root" {
   path   = find_in_parent_folders("root.hcl")
@@ -232,13 +232,13 @@ exclude {
 }
 
 terraform {
-  source = "${get_repo_root()}/terraform/modules//hub/shared"
+  source = "${get_repo_root()}/terraform/modules//shared-services"
 }
 
 dependency "network" {
-  config_path = "../01-network"
+  config_path = "../network"
 
-  # Lets plan and validate run in CI before 01-network has been applied.
+  # Lets plan and validate run in CI before network has been applied.
   # Never allowed for apply or destroy: apply must read real outputs, and a
   # destroy against mocked IDs would ask Azure to delete fake resources — a no-op
   # on a never-applied downstream, but a silent orphan risk if the downstream
@@ -257,7 +257,7 @@ inputs = {
 }
 ```
 
-Spokes depend on the hub the same way. `dev/network` depends on `../../hub/01-network` for the hub VNet ID and the session-scoped private DNS zone IDs, on `../../_global/foundation` for the persistent `privatelink.vaultcore.azure.net` zone and the dev Key Vault resource, and `dev/aks` depends on `../network` and `../../hub/02-shared` for subnets and ACR. The network module's seam variables (`outbound_type`, `firewall_private_ip`) mean adding Azure Firewall is one new hub stack plus a dependency — no module change. This seam is proven by seam tests per [Testing](07-testing.md).
+Spokes depend on the hub the same way. `dev/network` depends on `../../hub/network` for the hub VNet ID and the session-scoped private DNS zone IDs, on `../../_global/foundation` for the persistent `privatelink.vaultcore.azure.net` zone and the dev Key Vault resource, and `dev/aks` depends on `../network` and `../../hub/shared-services` for subnets and ACR. The network module's seam variables (`outbound_type`, `firewall_private_ip`) mean adding Azure Firewall is one new hub stack plus a dependency — no module change. This seam is proven by seam tests per [Testing](07-testing.md).
 
 ## Module versioning
 

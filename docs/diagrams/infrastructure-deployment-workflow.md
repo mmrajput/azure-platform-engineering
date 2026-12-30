@@ -32,8 +32,8 @@ flowchart TB
     subgraph SESSION["Each working session"]
         direction TB
         S1["up.sh starts the up workflow"]
-        S2["hub 01-network, 02-shared<br/>GitHub-hosted runner"]
-        S3["hub 03-mgmt-cluster, 04-observability<br/>hub runner"]
+        S2["hub network, shared-services<br/>GitHub-hosted runner"]
+        S3["hub mgmt-cluster, alerts<br/>hub runner"]
         S4["dev stacks: network, aks, ingress,<br/>postgres, storage<br/>hub runner"]
         S5["dev argocd-registration<br/>writes the cluster secret"]
         S6["ArgoCD syncs add-ons and workload"]
@@ -103,10 +103,10 @@ sequenceDiagram
     participant AC as ArgoCD
 
     E->>GH: scripts/up.sh all
-    GH->>AZ: apply hub 01-network and 02-shared, GitHub-hosted runner
+    GH->>AZ: apply hub network and shared-services, GitHub-hosted runner
     AZ-->>GH: network, ACR, Key Vault endpoint, hub runner exist
     GH->>HR: remaining stacks run on the hub runner
-    HR->>AZ: apply hub 03-mgmt-cluster, installs ArgoCD once
+    HR->>AZ: apply hub mgmt-cluster, installs ArgoCD once
     HR->>AZ: apply dev network, aks, ingress, postgres, storage
     HR->>AZ: apply dev argocd-registration
     AZ-->>AC: cluster secret with annotations

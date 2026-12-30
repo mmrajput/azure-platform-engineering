@@ -99,7 +99,7 @@ The data platform has no storage account of its own: its tables live in Fabric's
 
 ### Key Vault
 
-- **Persistent, same posture in Base Edition and Enterprise Edition** (see [ADR 0003](../adr/0003-persistent-key-vault.md)). Every vault lives in `_global/foundation`, runs with 90-day soft delete and purge protection on, and is never destroyed between sessions — Base Edition gets the same vault lifecycle as Enterprise Edition, so the posture is one and the same. The `privatelink.vaultcore.azure.net` DNS zone is also persistent; each environment's private endpoint and VNet link are session-scoped (created in `hub/02-shared`, `dev/network`, `prod/network`; destroyed on teardown; PEs cost nothing per hour so the rebuild-per-session is free).
+- **Persistent, same posture in Base Edition and Enterprise Edition** (see [ADR 0003](../adr/0003-persistent-key-vault.md)). Every vault lives in `_global/foundation`, runs with 90-day soft delete and purge protection on, and is never destroyed between sessions — Base Edition gets the same vault lifecycle as Enterprise Edition, so the posture is one and the same. The `privatelink.vaultcore.azure.net` DNS zone is also persistent; each environment's private endpoint and VNet link are session-scoped (created in `hub/shared-services`, `dev/network`, `prod/network`; destroyed on teardown; PEs cost nothing per hour so the rebuild-per-session is free).
 - **Secrets inventory and seeding.** Every secret the platform depends on is listed in `scripts/bootstrap/secrets.yaml`. `scripts/bootstrap/seed-vault.sh` runs from the hub runner in phase 3 (the first phase where the vault's private endpoint exists) and creates platform-generated secrets with a random value if absent; `external: true` entries (Grafana OIDC client secret, ArgoCD GitHub auth) are set by hand once per vault lifetime. Terragrunt stacks read secrets with `data "azurerm_key_vault_secret"` and never write — the vault is authoritative.
 - One vault per region and environment, never shared across regions. The DR region gets its own vault, seeded by the same `seed-vault.sh` path and by the same documented procedure for the few external secrets.
 - External secrets (tier 1) are also kept, encrypted, in a second location outside the platform (for example a password manager), because Key Vault backups can only be restored within the same geography and subscription.
@@ -145,7 +145,7 @@ When the Regional DR Enterprise Edition component is added, the DR region uses t
 ```text
 terraform/live/
 ├── hub-dr/      # env.hcl: location = secondary region, address space 10.1.0.0/20
-│   ├── 01-network/  02-shared/  03-mgmt-cluster/  04-observability/
+│   ├── network/  shared-services/  mgmt-cluster/  alerts/
 └── prod-dr/     # env.hcl: location = secondary region, address space 10.1.48.0/20
     ├── network/  aks/  ingress/  postgres/  storage/  argocd-registration/
 ```

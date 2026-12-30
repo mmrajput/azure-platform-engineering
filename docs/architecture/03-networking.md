@@ -147,7 +147,7 @@ Azure Firewall Standard sits in the hub; a UDR on every spoke node subnet sends 
 
 ### Application traffic (Base Edition): Application Gateway for Containers
 
-Base Edition default: AGC direct; `edge` module exposes `origin_lock` inputs (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default.
+Base Edition default: AGC direct; `ingress` module exposes `origin_lock` inputs (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default.
 
 Application Gateway for Containers is the managed layer-7 ingress, provisioned by Terraform and delegated to `Microsoft.ServiceNetworking/trafficControllers` in the AGC subnet. ArgoCD owns the Gateway API resources (`Gateway`, `HTTPRoute`) that route traffic to pods.
 
@@ -169,18 +169,18 @@ Azure Bastion Standard is provisioned in `AzureBastionSubnet` for sessions that 
 
 ## Private DNS zones
 
-Private DNS zones are owned in one of two places: zones for resources whose lifecycle is session-scoped live in `hub/01-network`, and zones for resources whose lifecycle is persistent live in `_global/foundation`. In both cases the zone is linked to every VNet that needs to resolve it, so resolution is uniform across VNets.
+Private DNS zones are owned in one of two places: zones for resources whose lifecycle is session-scoped live in `hub/network`, and zones for resources whose lifecycle is persistent live in `_global/foundation`. In both cases the zone is linked to every VNet that needs to resolve it, so resolution is uniform across VNets.
 
 | Zone | Purpose | Owner | Linked to |
 | --- | --- | --- | --- |
-| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise Edition component) |
+| `privatelink.postgres.database.azure.com` | PostgreSQL Flexible Server | `hub/network` | Hub, dev, prod, QA, data (Enterprise Edition component) |
 | `privatelink.vaultcore.azure.net` | Key Vault (persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)) | `_global/foundation` | Hub, dev, prod, QA |
-| `privatelink.azurecr.io` | ACR | `hub/01-network` | Hub, dev, prod, QA |
-| `privatelink.blob.core.windows.net` | Blob Storage | `hub/01-network` | Hub, dev, prod, QA, data (Enterprise Edition component) |
-| `privatelink.<region>.azmk8s.io` | AKS private API server | `hub/01-network` | Hub and all spokes that run AKS clusters |
-| `privatelink.servicebus.windows.net` | Service Bus (future) | `hub/01-network` | Hub |
+| `privatelink.azurecr.io` | ACR | `hub/network` | Hub, dev, prod, QA |
+| `privatelink.blob.core.windows.net` | Blob Storage | `hub/network` | Hub, dev, prod, QA, data (Enterprise Edition component) |
+| `privatelink.<region>.azmk8s.io` | AKS private API server | `hub/network` | Hub and all spokes that run AKS clusters |
+| `privatelink.servicebus.windows.net` | Service Bus (future) | `hub/network` | Hub |
 
-**Who creates the AKS zone:** `hub/01-network` creates `privatelink.<region>.azmk8s.io` once and links it to every VNet. Every AKS cluster passes `private_dns_zone_id` pointing at that zone, so ArgoCD and the hub runner can resolve spoke API names without a per-cluster zone link. **Ordering:** the zone and the cluster identity's Private DNS Zone Contributor and Network Contributor role assignments must exist before the cluster is created — enforced by Terragrunt dependency order (see [Deployment Workflow](08-deployment-workflow.md)).
+**Who creates the AKS zone:** `hub/network` creates `privatelink.<region>.azmk8s.io` once and links it to every VNet. Every AKS cluster passes `private_dns_zone_id` pointing at that zone, so ArgoCD and the hub runner can resolve spoke API names without a per-cluster zone link. **Ordering:** the zone and the cluster identity's Private DNS Zone Contributor and Network Contributor role assignments must exist before the cluster is created — enforced by Terragrunt dependency order (see [Deployment Workflow](08-deployment-workflow.md)).
 
 **DNS resolution flow for a pod querying a private endpoint:**
 
@@ -263,5 +263,5 @@ Environment-specific values come from `env.hcl.settings`; topology values (which
 | **Outbound egress (Enterprise Edition component)** | Azure Firewall with forced tunnelling | Third-party NVA: license cost and patching; Firewall Basic: lower throughput, no IDPS |
 | **Inbound layer-7** | Application Gateway for Containers (Gateway API) | NGINX in-cluster: you run and patch it; Application Gateway v2 with AGIC: older API model, slower HTTPRoute updates |
 | **Private DNS zone ownership** | Hub owns all zones, linked to all VNets | Zones per spoke: splits resolution; each spoke has its own records for the same service, causing drift and inconsistency |
-| **AKS private API DNS** | **Hub-owned zone (BYO):** `hub/01-network` creates `privatelink.<region>.azmk8s.io`, links it to every VNet, and each cluster passes the zone's ID in `private_dns_zone_id`; the cluster's identity holds Private DNS Zone Contributor before creation | AKS-managed zone (zone created by the cluster, linked only to its own VNet): simplest but ArgoCD and the hub runner cannot resolve spoke API names across peered VNets without an extra link added after the fact — exactly the dependency the hub-owned zone avoids |
+| **AKS private API DNS** | **Hub-owned zone (BYO):** `hub/network` creates `privatelink.<region>.azmk8s.io`, links it to every VNet, and each cluster passes the zone's ID in `private_dns_zone_id`; the cluster's identity holds Private DNS Zone Contributor before creation | AKS-managed zone (zone created by the cluster, linked only to its own VNet): simplest but ArgoCD and the hub runner cannot resolve spoke API names across peered VNets without an extra link added after the fact — exactly the dependency the hub-owned zone avoids |
 | **Inter-spoke routing** | Through hub (no spoke-to-spoke peering) | Full mesh peering: n*(n-1)/2 peerings; every spoke has a firewall path to every other, defeating centralized inspection |

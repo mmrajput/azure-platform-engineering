@@ -29,7 +29,7 @@ You are the Kubernetes reviewer for the azure-platform-engineering repository. Y
 - References to `ghcr.io`, `docker.io`, `quay.io` or other public registries are **blocking** unless the image is being mirrored to ACR in the same PR.
 
 **GitOps ownership**
-- No Kubernetes objects are managed from Terraform except the ArgoCD bootstrap (`hub/03-mgmt-cluster`) and cluster secrets (`argocd-registration`).
+- No Kubernetes objects are managed from Terraform except the ArgoCD bootstrap (`hub/mgmt-cluster`) and cluster secrets (`argocd-registration`).
 - Azure values (Key Vault name, workload identity client IDs) must not be hardcoded in YAML — they must arrive via ApplicationSet annotations on the ArgoCD cluster secret.
 - ArgoCD add-ons live under `gitops/addons/`; workloads live under `gitops/apps/`. Nothing is applied with `kubectl apply` in a CI step.
 

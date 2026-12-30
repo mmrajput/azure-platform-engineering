@@ -6,6 +6,7 @@
 
 Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
+Revised 2026-12-31: hub unit `03-mgmt-cluster` renamed `mgmt-cluster`; wording only, decision unchanged.
 
 ## Decision
 
@@ -37,5 +38,5 @@ The four rejected alternatives — local accounts, service principal with a clie
 
 ## Consequences
 
-- **Code impact (phase 3, not this session):** `_global/foundation` adds `mi-argocd`. `hub/03-mgmt-cluster` creates the federated credential (subject `system:serviceaccount:argocd:argocd-application-controller`, the management cluster's OIDC issuer URL) and installs ArgoCD with `azure.workload.identity/use: "true"` on the controller pod. Each `<env>/argocd-registration` grants `mi-argocd` the `Azure Kubernetes Service RBAC Cluster Admin` role on the spoke cluster resource (per doc 11) and renders the stanza above into the cluster secret. `scripts/smoke/argocd-exec.sh` runs at the end of phase 3 and fails the phase if the exec-provider cannot exchange a token.
+- **Code impact (phase 3, not this session):** `_global/foundation` adds `mi-argocd`. `hub/mgmt-cluster` creates the federated credential (subject `system:serviceaccount:argocd:argocd-application-controller`, the management cluster's OIDC issuer URL) and installs ArgoCD with `azure.workload.identity/use: "true"` on the controller pod. Each `<env>/argocd-registration` grants `mi-argocd` the `Azure Kubernetes Service RBAC Cluster Admin` role on the spoke cluster resource (per doc 11) and renders the stanza above into the cluster secret. `scripts/smoke/argocd-exec.sh` runs at the end of phase 3 and fails the phase if the exec-provider cannot exchange a token.
 - **Budget:** €0. Managed identities and federated credentials are free.

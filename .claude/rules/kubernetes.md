@@ -4,7 +4,7 @@ glob: "gitops/**"
 
 # Kubernetes / GitOps rules
 
-- ArgoCD owns everything in `gitops/`. Never manage these objects from Terraform, except the ArgoCD bootstrap in `hub/03-mgmt-cluster` and the cluster secrets in `argocd-registration` stacks.
+- ArgoCD owns everything in `gitops/`. Never manage these objects from Terraform, except the ArgoCD bootstrap in `hub/mgmt-cluster` and the cluster secrets in `argocd-registration` stacks.
 - Every workload container must set CPU and memory `requests` and `limits`.
 - Every Deployment or StatefulSet with more than one replica needs a `PodDisruptionBudget`.
 - Every namespace needs a `NetworkPolicy` that denies ingress by default.

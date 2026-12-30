@@ -45,7 +45,7 @@ Rules in `.claude/rules/` carry `paths` frontmatter and load only when Claude re
 ├── hub-stacks.md     # paths: ["terraform/live/hub/**"]
 ├── governance.md     # paths: ["terraform/live/_global/**", "terraform/modules/governance/**", "terraform/modules/foundation/**"]
 ├── kubernetes.md     # paths: ["gitops/**"]
-└── observability.md  # paths: ["gitops/addons/observability/**", "terraform/modules/monitoring/**", "terraform/modules/alerts/**", "terraform/live/hub/04-observability/**"]
+└── observability.md  # paths: ["gitops/addons/observability/**", "terraform/modules/monitoring/**", "terraform/modules/alerts/**", "terraform/live/hub/alerts/**"]
 ```
 
 ```markdown
@@ -62,7 +62,7 @@ paths:
 
 - `terraform.md` also carries the subscription rule: every environment takes `subscription_id` as a variable, and every resource name includes its environment.
 - `terragrunt.md` carries the wiring rules: every stack includes `root.hcl`; cross-stack values come only from `dependency` blocks; mock outputs are allowed for `validate`, `plan` and `destroy` only; environment values belong in `env.hcl`, never in a stack; every stack carries the standard `exclude` block reading `include.root.locals.enabled`; sizing comes from `env.hcl`, never from editing a stack; Enterprise components get no stack folders. Whether a stack is deployed is decided only in the deployment lists, and removing a stack from a list requires destroying it first in the same PR.
-- `hub-stacks.md` carries the numbered-stack rule and the 30-minute apply limit.
+- `hub-stacks.md` carries the hub stack naming rule and the 30-minute apply limit.
 - `governance.md` carries the persistent-layer rules: `_global` stacks set `prevent_destroy`, are applied by the engineer only, and every policy rule gets a matching Conftest rule with the same `edition` condition.
 - `observability.md` carries the rules in [Observability](12-observability.md): Azure Monitor and Log Analytics for Azure resources, the self-hosted stack for Kubernetes, never Managed Prometheus or Container Insights, a diagnostic setting in every Azure resource module, no alert rules in Grafana, and dashboards as JSON in Git.
 
