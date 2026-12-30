@@ -220,7 +220,7 @@ terraform/
   live/hub/frontdoor/
 ```
 
-**Module interface (seam already in `modules/edge`):**
+**Module interface (seam already in `modules/ingress`):**
 
 | Input | Base Edition value | Enterprise Edition value |
 | --- | --- | --- |
@@ -234,7 +234,7 @@ terraform/
 
 **Cost (West Europe, pay-as-you-go):** Front Door Premium ~€0.012/GB data transfer + ~€0.17/hour base; WAF included. See [Cost Estimate](14-cost-estimate.md).
 
-**Seam tests:** `terraform/modules/edge/tests/seam_frontdoor.tftest.hcl` — plan with non-empty `origin_lock_header`; asserts NSG rule and ACL entries are valid.
+**Seam tests:** `terraform/modules/ingress/tests/seam_frontdoor.tftest.hcl` — plan with non-empty `origin_lock_header`; asserts NSG rule and ACL entries are valid.
 
 ---
 
@@ -250,7 +250,7 @@ terraform/
   live/prod/managed-redis/
 ```
 
-**Module interface (seam already in `modules/cache`):**
+**Module interface (the module `modules/managed-redis` is built for this component; in Base Edition the seam is the `edition` label on the cluster secret, which selects the Redis settings in the Helm values, see [Deployment Workflow](08-deployment-workflow.md)):**
 
 | Input | Base Edition value | Enterprise Edition value |
 | --- | --- | --- |
@@ -264,7 +264,7 @@ terraform/
 
 **Cost (West Europe, pay-as-you-go):** Azure Managed Redis Enterprise E10 ~€2.00/hour running. See [Cost Estimate](14-cost-estimate.md).
 
-**Seam tests:** `terraform/modules/cache/tests/seam_managed_redis.tftest.hcl` — plan with non-null `redis_host`; asserts private endpoint and Key Vault secret are valid.
+**Seam tests:** `terraform/modules/managed-redis/tests/seam_managed_redis.tftest.hcl` — plan with non-null `redis_host`; asserts private endpoint and Key Vault secret are valid.
 
 ---
 
@@ -464,7 +464,7 @@ settings = {
 Move the management cluster stack from session-scoped to persistent:
 ```
 terraform/
-  _global/mgmt-cluster/   # moved from hub/03-mgmt-cluster
+  _global/mgmt-cluster/   # moved from hub/mgmt-cluster
 ```
 
 **Plug-in effects:**

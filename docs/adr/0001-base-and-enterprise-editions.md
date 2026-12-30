@@ -8,6 +8,7 @@ Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
 Revised 2026-12-09: wording; decision unchanged.
 Revised 2026-12-22: shortened to Decision and Consequences. The `env.hcl` example is in [`06-deployment-control.md`](../architecture/06-deployment-control.md), the PostgreSQL spike is [SA-02](../review/spikes/SA-02.md), and the budget deny list is in [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md); decision unchanged.
+Revised 2026-12-31: module `edge` renamed `ingress`; wording only, decision unchanged.
 
 ## Decision
 
@@ -38,7 +39,7 @@ The platform uses a **two-Edition** model. In every doc, heading, table and diag
 **Repository**
 
 - No Enterprise Edition modules, stacks, stack folders or test fixtures appear in `terraform/`, and `19-delivery-plan.md` lists no Enterprise Edition module work.
-- Every seam an Enterprise Edition component needs lives in a Base Edition module and is tested with `terraform test` (plan only, mock provider): subnet reservations, route tables and `outbound_type` and `firewall_private_ip`, origin-lock inputs on the edge module, `ddos_protection_plan_id`, and the per-environment `subscription_id`, `state_account` and `state_container` variables.
+- Every seam an Enterprise Edition component needs lives in a Base Edition module and is tested with `terraform test` (plan only, mock provider): subnet reservations, route tables and `outbound_type` and `firewall_private_ip`, origin-lock inputs on the ingress module, `ddos_protection_plan_id`, and the per-environment `subscription_id`, `state_account` and `state_container` variables.
 - Each Base Edition module is also tested with Enterprise Edition values (`zones = [1,2,3]`, `account_replication_type = "ZRS"`, an HA-capable PostgreSQL SKU), so the upgrade path is proven at plan time.
 - Each Enterprise Edition component's documentation in `enterprise-components.md` has a module interface spec, its place in the tree, plug-in effects, `env.hcl` lines, policies, cost and a test plan, so writing the module later is mechanical.
 - CI guards shrink to stack list, edition tag match and budget guard.
@@ -52,4 +53,4 @@ The platform uses a **two-Edition** model. In every doc, heading, table and diag
 **Open spikes:**
 
 - PostgreSQL tier and HA upgrade path (in place or restore to a new server): [SA-02](../review/spikes/SA-02.md). It must run before the PostgreSQL module is written, and register rows 10 and 11 stay `unclear` until then.
-- Optional: Front Door Premium to Application Gateway for Containers with the `X-Azure-FDID` origin lock, to confirm the access-control-list shape before the `edge` module's `origin_lock` inputs are written (about €3 for one hour). The engineer decides whether to run it.
+- Optional: Front Door Premium to Application Gateway for Containers with the `X-Azure-FDID` origin lock, to confirm the access-control-list shape before the `ingress` module's `origin_lock` inputs are written (about €3 for one hour). The engineer decides whether to run it.

@@ -1,5 +1,5 @@
 ---
-glob: ["gitops/addons/observability/**", "terraform/modules/monitoring/**", "terraform/modules/alerts/**", "terraform/live/hub/04-observability/**"]
+glob: ["gitops/addons/observability/**", "terraform/modules/monitoring/**", "terraform/modules/alerts/**", "terraform/live/hub/alerts/**"]
 ---
 
 # Observability rules

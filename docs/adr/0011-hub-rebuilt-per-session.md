@@ -6,6 +6,7 @@
 
 Revised 2026-12-07.
 Revised 2026-12-08: wording shortened; decision unchanged.
+Revised 2026-12-31: hub unit `03-mgmt-cluster` renamed `mgmt-cluster`; wording only, decision unchanged.
 
 ## Decision
 
@@ -23,4 +24,4 @@ The two rejected alternatives — a persistent hub (burns ~€290/month on meter
 
 - **Code impact (phase 3 onwards):** `up.sh all` and `down.sh all` already build and tear down every non-`_global` stack. No new code; this ADR records the decision that constrains later phases from drifting toward "leave the mgmt cluster running overnight". `scripts/check-units.sh` already fails an `env.hcl` stack list that names an `_global/*` stack for destroy (per [ADR 0003](0003-persistent-key-vault.md)'s `prevent_destroy`).
 - **Budget:** net €0. The current cost estimate already assumes this pattern; this ADR locks it in.
-- **Reversible:** switching the mgmt cluster to persistent later is a Terragrunt move from `hub/03-mgmt-cluster` to `_global/mgmt-cluster` plus `prevent_destroy`. Not recommended inside this budget.
+- **Reversible:** switching the mgmt cluster to persistent later is a Terragrunt move from `hub/mgmt-cluster` to `_global/mgmt-cluster` plus `prevent_destroy`. Not recommended inside this budget.

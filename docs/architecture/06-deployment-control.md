@@ -111,7 +111,7 @@ For a single run, `--filter` narrows the scope further without touching any file
 ### Rules that keep the list safe
 
 - **Destroy before you remove.** Removing a stack from the list stops plan and apply — it does not delete what is already running. To retire a stack: `terragrunt destroy` in its folder first (through the prod workflow for prod stacks), confirm state is empty, then remove from the list in the same PR.
-- **Dependencies must be listed too.** If `prod/aks` is listed, everything it depends on (`prod/network`, `hub/02-shared`) must be listed as well. Mock outputs are never allowed for apply, so an enabled stack depending on an excluded one fails at apply time.
+- **Dependencies must be listed too.** If `prod/aks` is listed, everything it depends on (`prod/network`, `hub/shared-services`) must be listed as well. Mock outputs are never allowed for apply, so an enabled stack depending on an excluded one fails at apply time.
 - **Teardown must actually finish.** Resources bill until deleted. Common blockers: delete locks on prod data resources and Backup vault soft delete. The prod destroy workflow removes locks first; the Backup vault carries a per-build suffix and runs with soft delete off; Key Vault is in the persistent layer and `terragrunt destroy` never reaches it ([ADR 0003](../adr/0003-persistent-key-vault.md)). `down.sh` lists remaining resources and fails if any are left. Hourly costs in [Cost Estimate](14-cost-estimate.md).
 - **Destroy is never excluded.** The `exclude` block blocks only `plan` and `apply`, so `run --all destroy` reaches every stack. A stack never applied has empty state; its destroy is a no-op. The `_global` stacks are the exception: `prevent_destroy` stops them.
 
@@ -145,7 +145,7 @@ Four independent guards enforce what can and cannot be deployed. Each works on i
 | Environment | Who applies | Scope of an apply | `run --all apply` |
 | --- | --- | --- | --- |
 | global | The engineer locally, with their own rights | One stack at a time | Never; `prevent_destroy` also blocks destroy |
-| hub | The `up` workflow; `01-network` and `02-shared` on a GitHub-hosted runner, the rest on the hub runner | The whole hub, in dependency order | Only through the `up` and `down` workflows |
+| hub | The `up` workflow; `network` and `shared-services` on a GitHub-hosted runner, the rest on the hub runner | The whole hub, in dependency order | Only through the `up` and `down` workflows |
 | dev | The `up` workflow, or the `apply` workflow for one stack | One stack, or the whole environment | Allowed |
 | prod | The `apply` workflow only, through the `prod` GitHub environment (prod required reviewers: none in Base Edition (one engineer); enabled when a second engineer joins — see [ADR 0002](../adr/0002-prod-approval-gate.md)) | One stack per job; several changed stacks run as separate jobs in dependency order | Never |
 

@@ -19,7 +19,7 @@ Terragrunt touches the Kubernetes API in exactly two places, because ArgoCD cann
 
 | Exception | Stack | What it creates |
 | --- | --- | --- |
-| Bootstrap | `hub/03-mgmt-cluster` | ArgoCD (Helm release), the root Application and the management cluster's own cluster secret (`env: mgmt`), once. Later changes to the release are ignored by Terraform; ArgoCD upgrades itself from `gitops/root/argocd.yaml` |
+| Bootstrap | `hub/mgmt-cluster` | ArgoCD (Helm release), the root Application and the management cluster's own cluster secret (`env: mgmt`), once. Later changes to the release are ignored by Terraform; ArgoCD upgrades itself from `gitops/root/argocd.yaml` |
 | Cluster registration | `<env>/argocd-registration` | The ArgoCD cluster secret for that spoke, carrying Azure values as annotations and add-on switches as labels, plus ArgoCD's role assignment on the spoke cluster |
 
 ```mermaid
@@ -112,12 +112,12 @@ The exact exec-provider stanza — including every `AZURE_*` env var, the ArgoCD
 
 ## Private API names across VNets
 
-ArgoCD and the hub runner reach every spoke's private API server from the hub VNet, so they must resolve its private name. By default AKS links its private DNS zone only to the cluster's own VNet. Instead, `hub/01-network` creates the `privatelink.<region>.azmk8s.io` zone, linked to every VNet (hub and all spokes), and each cluster is created with that zone's ID.
+ArgoCD and the hub runner reach every spoke's private API server from the hub VNet, so they must resolve its private name. By default AKS links its private DNS zone only to the cluster's own VNet. Instead, `hub/network` creates the `privatelink.<region>.azmk8s.io` zone, linked to every VNet (hub and all spokes), and each cluster is created with that zone's ID.
 
 **Ordering (single source of truth).** All of the following must be true **before** `az aks create` for any cluster, and Terragrunt dependency blocks enforce it:
 
-1. The zone `privatelink.<region>.azmk8s.io` exists in `hub/01-network`.
-2. The zone is linked to the VNet that will hold the new cluster (the hub's own link is created in the same stack; each spoke's link is created by its `network` stack, which depends on `hub/01-network`).
+1. The zone `privatelink.<region>.azmk8s.io` exists in `hub/network`.
+2. The zone is linked to the VNet that will hold the new cluster (the hub's own link is created in the same stack; each spoke's link is created by its `network` stack, which depends on `hub/network`).
 3. The cluster's user-assigned identity holds **Private DNS Zone Contributor** on the zone (so it can register the API server's `A` record) and **Network Contributor** on its node subnet.
 
 Both role assignments are part of the `aks` module and its tests. A missing one fails cluster creation with a cryptic "`private dns zone` not accessible" error at the 10-minute mark; the tests catch it in the `plan` output before an apply ever starts.
@@ -204,7 +204,7 @@ The edition label reaches Kubernetes the same way: the cluster secret carries `e
 
 ### Images from ACR only
 
-The Azure Policy add-on allows images from ACR only, from the moment a cluster exists, but ArgoCD and every add-on are published on quay.io, ghcr.io and Docker Hub. `gitops/images.lock` lists every third-party image by digest. ACR itself stays session-scoped; the canonical signed-and-attested copy lives in `ghcr.io/<owner>/<repo>` (free for a public repository) and the `after_hook` on `hub/02-shared` copies from ghcr.io into the session ACR with `oras cp -r` and `cosign copy` — no Docker Hub pull per session, no re-signing, signatures travel with the image. The full rationale, the flow and why ACR is not moved to the persistent layer are in [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md). System namespaces are excluded from the policy, because AKS's own components come from mcr.microsoft.com. Mirroring by digest also brings roadmap item 4, air-gapped delivery, most of the way.
+The Azure Policy add-on allows images from ACR only, from the moment a cluster exists, but ArgoCD and every add-on are published on quay.io, ghcr.io and Docker Hub. `gitops/images.lock` lists every third-party image by digest. ACR itself stays session-scoped; the canonical signed-and-attested copy lives in `ghcr.io/<owner>/<repo>` (free for a public repository) and the `after_hook` on `hub/shared-services` copies from ghcr.io into the session ACR with `oras cp -r` and `cosign copy` — no Docker Hub pull per session, no re-signing, signatures travel with the image. The full rationale, the flow and why ACR is not moved to the persistent layer are in [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md). System namespaces are excluded from the policy, because AKS's own components come from mcr.microsoft.com. Mirroring by digest also brings roadmap item 4, air-gapped delivery, most of the way.
 
 ### Kyverno enforcement scope: workloads versus platform
 
@@ -249,7 +249,7 @@ flowchart TB
     class S3,S6 cd
 ```
 
-Dev spoke stacks (`dev/network`, `dev/aks`, `dev/ingress`, `dev/postgres`, `dev/storage`) create the spoke; `dev/argocd-registration` writes the cluster secret. Terragrunt dependency blocks enforce steps 1, 2, 4 and 5; steps 3 and 6 happen automatically once ArgoCD sees the change. The hub Key Vault's private endpoint and DNS-zone link are created in step 1 (the vault itself is persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)); the `02-shared` after-hook mirrors the images.
+Dev spoke stacks (`dev/network`, `dev/aks`, `dev/ingress`, `dev/postgres`, `dev/storage`) create the spoke; `dev/argocd-registration` writes the cluster secret. Terragrunt dependency blocks enforce steps 1, 2, 4 and 5; steps 3 and 6 happen automatically once ArgoCD sees the change. The hub Key Vault's private endpoint and DNS-zone link are created in step 1 (the vault itself is persistent — see [ADR 0003](../adr/0003-persistent-key-vault.md)); the `shared-services` after-hook mirrors the images.
 
 ## How GitHub ties it together
 
@@ -296,13 +296,13 @@ All AKS API servers, Key Vaults and PostgreSQL servers are private, so GitHub-ho
 | Runs on | Stacks and jobs |
 | --- | --- |
 | The engineer's machine | `_global/*` and `terraform/bootstrap` |
-| GitHub-hosted runner | `hub/01-network`, `hub/02-shared` (they create the runner and its network); PR checks that need no Azure data plane |
+| GitHub-hosted runner | `hub/network`, `hub/shared-services` (they create the runner and its network); PR checks that need no Azure data plane |
 | Hub runner | Every other apply and destroy; PR plans for stacks that touch a data plane or the Kubernetes API; smoke tests |
 
 When no session is running, the hub runner does not exist. PR plans for stacks that need it are then marked "skipped: environment not running", and the apply workflow plans again before it applies.
 
-- The runner is an Azure Container Apps job in the hub VNet, created by `hub/02-shared`, scaled from zero by the GitHub runner scaler, so it costs only while a job runs.
-- **Runner image source — breaks the first-session chicken-and-egg.** Container Apps pulls `ghcr.io/actions/actions-runner:<digest>` directly (not subject to the AKS-scoped "images from ACR only" policy), so the runner can be created in the same apply as ACR. The `after_hook` on `02-shared` additionally mirrors the runner digest into ACR for air-gapped parity; no resource depends on that mirror in Base Edition.
+- The runner is an Azure Container Apps job in the hub VNet, created by `hub/shared-services`, scaled from zero by the GitHub runner scaler, so it costs only while a job runs.
+- **Runner image source — breaks the first-session chicken-and-egg.** Container Apps pulls `ghcr.io/actions/actions-runner:<digest>` directly (not subject to the AKS-scoped "images from ACR only" policy), so the runner can be created in the same apply as ACR. The `after_hook` on `shared-services` additionally mirrors the runner digest into ACR for air-gapped parity; no resource depends on that mirror in Base Edition.
 - Jobs select it with `runs-on: [self-hosted, hub]`.
 - The repository is public, so the runner never runs workflows from forks: it serves only `main`, `workflow_dispatch` from `main`, and pull requests from branches of the repository itself, and workflows from outside contributors require approval.
 - The runner's managed identity holds nothing except AcrPull. Each job signs in with the OIDC identity of the environment it works on, exactly as on a GitHub-hosted runner. Each environment identity holds Azure Kubernetes Service RBAC Writer on the management cluster's `argocd` namespace, so it can write its own cluster secret.
@@ -324,5 +324,5 @@ The wait lives in the stack, so `down.sh` still holds no ordering.
 - CI never runs `kubectl apply`, `helm install` or `argocd app sync` against a workload cluster.
 - Every Application uses automated sync with prune and self-heal, retries with backoff, and tolerates missing CRDs.
 - Every image a cluster runs comes from ACR, pinned by digest.
-- Only `hub/01-network` and `hub/02-shared` apply on GitHub-hosted runners; everything else in a session runs on the hub runner.
+- Only `hub/network` and `hub/shared-services` apply on GitHub-hosted runners; everything else in a session runs on the hub runner.
 - Destroying an environment removes its registration first and waits for ArgoCD to finish cleaning up before the cluster goes.

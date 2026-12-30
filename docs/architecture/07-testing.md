@@ -182,7 +182,7 @@ run "three_zone_values_accepted" {
 - **seam tests** — each Base Edition module ships tests for every seam an Enterprise Edition component needs:
   - subnet reservations (`AzureFirewallSubnet`, `AzureFirewallManagementSubnet`, `GatewaySubnet`, `snet-resolver-inbound`, `snet-resolver-outbound`)
   - `outbound_type` and `firewall_private_ip` inputs (Base Edition and Enterprise Edition values)
-  - `origin_lock` inputs on the edge module (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default
+  - `origin_lock` inputs on the ingress module (`X-Azure-FDID` ACL, `AzureFrontDoor.Backend` NSG rule), empty by default
   - `ddos_protection_plan_id` input
   - `flow_log` input (null and non-null)
   - `cmk_key_id` / `disk_encryption_set_id` inputs (null and non-null) on PostgreSQL, Storage and AKS modules

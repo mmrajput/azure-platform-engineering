@@ -99,7 +99,7 @@ Two engines, each alerting on what it sees best, both sending to the same receiv
 | Engine | Alerts on | Defined in |
 | --- | --- | --- |
 | Alertmanager | Pods, nodes, workload errors and latency, SLO burn rates, clusters that stop reporting | PrometheusRule objects in `gitops/`; SLO burn-rate rules are generated from `docs/slo/<service>.yaml` by Sloth at CI time ([ADR 0009](../adr/0009-slo-tool-sloth-and-saleor-instrumentation.md)) |
-| Azure Monitor alerts | PostgreSQL and gateway metrics; Service Health; Resource Health; failed or missing backups; **management cluster node and pod readiness** | `hub/04-observability` (Terraform) |
+| Azure Monitor alerts | PostgreSQL and gateway metrics; Service Health; Resource Health; failed or missing backups; **management cluster node and pod readiness** | `hub/alerts` (Terraform) |
 | Azure Monitor alerts, persistent | Log Analytics daily cap reached; security alerts (role assignments outside CI, break-glass sign-in, Conditional Access changes) | `_global/monitoring` (Terraform) |
 
 Grafana itself defines no alert rules, so moving Grafana later moves no alerts. The readiness alert watches the watcher: AKS platform metrics for node and pod readiness are evaluated by Azure, outside the cluster, so they still fire when the cluster cannot.
@@ -205,7 +205,7 @@ Managed Grafana gets exactly one alert rule — its data sources stopped answeri
 
 ### Steps
 
-1. **Add Managed Grafana** to `hub/04-observability`: the workspace (Standard tier), its managed identity with Monitoring Reader on the subscription and Log Analytics Reader on the workspace, and the Entra group role assignments.
+1. **Add Managed Grafana** to `hub/alerts`: the workspace (Standard tier), its managed identity with Monitoring Reader on the subscription and Log Analytics Reader on the workspace, and the Entra group role assignments.
 2. **Expose the stores privately.** ArgoCD deploys internal LoadBalancer Services for Prometheus, Loki and Tempo with the AKS Private Link Service annotation.
 3. **Connect.** Terraform creates the managed private endpoint from Managed Grafana to the Private Link Service, and the connection is approved, which takes two approvals.
 4. **Provision dashboards and data sources** with the Grafana Terraform provider from the same JSON in Git. Grafana's API is private, so this job runs on the hub runner.
