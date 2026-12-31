@@ -275,7 +275,7 @@ Honest caveats, written down so the results file does not overstate:
 - **`pg_dump` is "once per restore test session", not weekly.** Base Edition does not have a prod that lives through a week. The dump runs during the restore test session only, and `docs/dr/results.md` records the date — a reviewer seeing the gap between runs understands why. In an Enterprise Edition prod the dump is a real weekly cron (`CronJob` in the `prod/backup` namespace).
 - **The hub runner does all of it.** The session runs from the hub runner's workflow; no interactive steps, so the whole playbook can be re-run by replaying the workflow.
 
-Cost per restore test session is about one normal session at €1.27/hour for roughly 2 hours (the extra 20–30 min for the Backup-for-AKS cycle is the slowest part), so about €2.50–3.00 per run, well inside the Base Edition budget.
+Cost per restore test session is about €1.78 per hour for roughly 2 to 2.5 hours: the normal session rate of €1.60 plus about €0.18 for the second PostgreSQL server that the point-in-time restore creates (the extra 20–30 min for the Backup-for-AKS cycle is the slowest part). That is about €3.50–4.50 per run, well inside the Base Edition budget.
 
 ## Monitoring backups
 

@@ -99,12 +99,12 @@ locals {
 
 The cost delta is small and is the full "fallback" path — no second node pool, no extra module logic:
 
-| User pool mode | Price per hour per node (D2as v5, West Europe) | Delta on the €1.27/hour Base Edition total (two user nodes) |
+| User pool mode | Price per hour per node (D2as v5, West Europe) | Delta on the €1.60/hour Base Edition total (two user nodes) |
 | --- | --- | --- |
 | Spot (`use_spot = true`) | €0.019 (Retail Prices API, 26 November 2026; can change) | baseline |
 | On-demand (`use_spot = false`) | €0.0848 (Azure Pricing Calculator, 26 November 2026) | +€0.13/hour, about +€1.30 per 10-hour session |
 
-A session that normally runs at €1.27/hour becomes €1.40/hour on the on-demand fallback. The 10-session worst case moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Base Edition breakdown.
+A session that normally runs at €1.60/hour becomes €1.73/hour on the on-demand fallback; a hub and dev session without prod goes from €0.79 to €0.92/hour. The 10-session worst case moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Base Edition breakdown.
 
 Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are assigned at prod resource group scope. The PostgreSQL rules have effect **Deny**, because Base Edition prod PostgreSQL is General Purpose with zone-redundant HA ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)); dev stays Burstable and single-zone. The other `require-*` rules keep effect **Audit**, and a rule switches to **Deny** when a setting is adopted (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
 

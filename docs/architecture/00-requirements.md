@@ -95,7 +95,7 @@ reference workload is Saleor e-commerce (API + workers + PostgreSQL + Redis) plu
 | NFR-07 | Data retention | Audit logs: 13 months (when requirement adopted, 13-storage-backup-dr.md); PostgreSQL dev: 7 days; prod: 35 days when setting adopted (13-storage-backup-dr.md) | Same; vaulted long-term PostgreSQL backups: 12 months | 13-storage-backup-dr.md | 13-storage-backup-dr.md, Azure Policy | Phase 2: Conftest backup rules; Azure Policy audit at prod scope |
 | NFR-08 | Deployment frequency and change lead time | On-demand; ArgoCD sync to dev ≤3 min after merge (21-developer-experience.md) | Multiple times per day; prod gated by change record; change lead time < 1 working day, including the change-approval step | 21-developer-experience.md (3 min sync); engineer decision, 2026-12-08 (A-09, A-10) | 08-deployment-workflow.md, 06-deployment-control.md | Phase 4: ArgoCD sync measured; phase 5: prod promotion |
 | NFR-09 | MTTR | 4 hr | 1 hr | Engineer decision, 2026-12-08 (A-07, A-08) | gap; partially docs/runbooks/ (phase 6) | Phase 6 game-day |
-| NFR-10 | Cost per environment per month | ~€13/session on demand; persistent layer €3–8/month (14-cost-estimate.md) | Enterprise Edition prod: €3,000–8,000/month | 14-cost-estimate.md (Base Edition); engineer decision, 2026-12-08 (A-11) | 14-cost-estimate.md | Actual cost in docs/cost/sessions.md |
+| NFR-10 | Cost per environment per month | ~€16/session on demand with prod, ~€8 with hub and dev only; persistent layer €3–8/month (14-cost-estimate.md) | Enterprise Edition prod: €3,000–8,000/month | 14-cost-estimate.md (Base Edition); engineer decision, 2026-12-08 (A-11) | 14-cost-estimate.md | Actual cost in docs/cost/sessions.md |
 
 ---
 
