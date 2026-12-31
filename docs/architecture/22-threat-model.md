@@ -37,7 +37,7 @@ This document is the platform team's risk treatment record for ISO 27001 (CR-02 
 - No production deployment exists yet; ratings reflect the target production state.
 - PIM and Conditional Access are licensed (Entra ID P2). Where the fallback (no PIM) changes a rating, that is noted.
 - The engineer is the sole platform owner in Base Edition (ADR 0002); threat ratings for insider risk reflect a small Enterprise team.
-- Region: West Europe (Netherlands) primary + North Europe (Ireland) DR per ADR 0013. Both regions are EU/EEA; satisfies DSGVO Art. 44–49.
+- Region: West Europe (Netherlands) primary + North Europe (Ireland) DR per ADR 0013; the sandbox runs in Sweden Central (ADR 0016). All three regions are EU/EEA; satisfies DSGVO Art. 44–49.
 - The repository is public. Architecture disclosure is accepted by design; no confidential design data is committed.
 
 ---

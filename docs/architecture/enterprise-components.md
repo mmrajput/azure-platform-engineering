@@ -312,14 +312,15 @@ terraform/
 **`env.hcl` for hub-dr:**
 ```hcl
 locals {
+  env             = "hub-dr"
   edition         = "enterprise"
+  location        = "northeurope"
+  prevent_destroy = false
   state_account   = get_env("ARM_STATE_ACCOUNT_HUBDR")
   state_container = "tfstate-hub-dr"
   subscription_id = get_env("ARM_SUBSCRIPTION_ID_HUB")  # or separate DR subscription
   stacks          = ["resource-groups", "network", "acr", "monitoring"]
-  settings = {
-    region = "northeurope"
-  }
+  settings        = {}
 }
 ```
 
@@ -348,7 +349,10 @@ terraform/
 **`env.hcl` for QA:**
 ```hcl
 locals {
+  env             = "qa"
   edition         = "enterprise"
+  location        = "westeurope"
+  prevent_destroy = false
   state_account   = get_env("ARM_STATE_ACCOUNT_QA")
   state_container = "tfstate-qa"
   subscription_id = get_env("ARM_SUBSCRIPTION_ID_QA")
@@ -385,7 +389,7 @@ terraform/
   live/prod/search/
 ```
 
-**Module interface (seam already in `modules/postgres` or `modules/workload`):**
+**Module interface (`modules/search` is built for this component; in Base Edition the seam is in the Saleor Helm values, not in a Terraform module):**
 
 | Input | Base Edition value | Enterprise Edition value |
 | --- | --- | --- |
@@ -406,7 +410,7 @@ settings = {
 
 **Cost (Meilisearch on AKS, West Europe, pay-as-you-go):** one additional spot node or a Deployment on existing headroom. A D2ds_v5 node (~€0.08/hour spot) is sufficient at NFR-04. PVC storage at Premium SSD P10 rates (~€4.60/month per 32 GiB). Azure AI Search Standard S1: ~€210/month. See [Cost Estimate](14-cost-estimate.md).
 
-**Seam tests:** `terraform/modules/workload/tests/seam_search.tftest.hcl` — plan with a non-null `search_endpoint`; asserts the secret reference and ConfigMap are valid.
+**Seam tests:** `terraform/modules/search/tests/seam_search.tftest.hcl` — plan with a non-null `search_endpoint`; asserts the secret reference and ConfigMap are valid.
 
 ---
 
@@ -606,11 +610,11 @@ When the first Enterprise Edition component is built, the state layout may need 
 
 All environments share one subscription and one state account (`sttfstatep6k1gb`), with per-environment containers:
 
-| Environment | Container | Pipeline identity |
+| Environment | Container | Pipeline identities |
 | --- | --- | --- |
-| hub | `tfstate-hub` | `id-oidc-hub` |
-| dev | `tfstate-dev` | `id-oidc-dev` |
-| prod | `tfstate-prod` | `id-oidc-prod` |
+| hub | `tfstate-hub` | `mi-ci-hub` (apply, destroy), `mi-ci-hub-plan` (plan) |
+| dev | `tfstate-dev` | `mi-ci-dev` (apply, destroy), `mi-ci-dev-plan` (plan) |
+| prod | `tfstate-prod` | `mi-ci-prod` (apply, destroy), `mi-ci-prod-plan` (plan) |
 
 ### Per-subscription extension (Enterprise Edition)
 
@@ -626,15 +630,17 @@ When a component requires a separate subscription (QA, DR region, data spoke):
 6. **Grant cross-subscription RBAC role assignments** (see table below) — these cannot be created by the new environment's pipeline identity itself because it has no rights in the hub subscription yet. Apply them from the hub identity or the engineer's break-glass account.
 7. Continue with the component's normal stack applies.
 
-The root `root.hcl` already reads `local.env.state_account` and `local.env.state_container`, so no changes to `root.hcl` are needed. The move is entirely in `env.hcl` values and GitHub Actions secrets.
+The root `root.hcl` already reads `local.env.state_account` and `local.env.state_container`, so no changes to `root.hcl` are needed. For an environment unit, the move is `env.hcl` values and GitHub Actions secrets, because the `azurerm.hub` provider is already in place (see [Infrastructure as Code](05-iac-terragrunt.md#second-provider-for-hub-resources)). Two things are more than values: `_global/foundation` must be split (see the note below), and an environment that is already running must be rebuilt in the new subscription, or its resources moved. Changing the value does not move them.
+
+**`_global/foundation` in several subscriptions.** `foundation` creates the resource groups and Key Vaults for every environment, and one provider reaches one subscription. The preferred path is one unit per subscription (`foundation-hub`, `foundation-dev`, `foundation-prod`), each with its own state. One unit with several provider aliases is rejected, because all environments would then share one state, and whoever can write it could change every environment's access. This is documentation only; the Base Edition layout does not change.
 
 #### Cross-subscription RBAC role assignments (step 6)
 
-Each new environment's pipeline identity (`id-oidc-<env>`) needs the following roles in the hub subscription before its first stack apply can succeed. These assignments live in `_global/foundation` as `azurerm_role_assignment` resources scoped to the hub subscription resources.
+Each new environment's pipeline identity (`mi-ci-<env>`) needs the following roles in the hub subscription before its first stack apply can succeed. These assignments live in `_global/foundation` as `azurerm_role_assignment` resources scoped to the hub subscription resources.
 
 | Role | Scope (hub subscription) | Why needed | Applied by |
 | --- | --- | --- | --- |
-| **Private DNS Zone Contributor** | Each `privatelink.*` zone in `rg-hub-network` | AKS cluster creation registers its private API endpoint in the hub-owned DNS zone; the cluster identity needs write access to that zone before the cluster is created | Hub pipeline identity (`id-oidc-hub`) or engineer break-glass |
+| **Private DNS Zone Contributor** | Each `privatelink.*` zone in `rg-hub-network` | AKS cluster creation registers its private API endpoint in the hub-owned DNS zone; the cluster identity needs write access to that zone before the cluster is created | Hub pipeline identity (`mi-ci-hub`) or engineer break-glass |
 | **Network Contributor** | Hub VNet (`vnet-hub`) | Spoke peering and VNet links for private DNS zones are created by the spoke pipeline identity but target hub resources | Hub pipeline identity or engineer break-glass |
 | **Storage Blob Data Contributor** | Terraform state account (`sttfstatep6k1gb`) in `rg-hub-state` | In a single-state-account layout the new environment reads and writes its state container in the hub account | Hub pipeline identity or engineer break-glass |
 | **AcrPull** | ACR in `rg-hub-acr` | The new environment's AKS cluster pulls images from the hub ACR; the cluster's kubelet identity needs pull rights | Hub pipeline identity or engineer break-glass |
@@ -678,7 +684,7 @@ Every architectural choice that is fixed at resource creation time, or whose cha
 
 | Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| Subscription layout | Single subscription; per-env resource groups; per-env `ARM_SUBSCRIPTION_ID_HUB`/`_DEV`/`_PROD` variables (same value today) | One subscription per environment under management groups | migration (values change + state copy per environment) | ✅ | verified: 2026-12-07 — moving to per-env subscriptions requires creating new subscriptions, copying Terraform state files, and updating `env.hcl` variable values; no Azure service constraint prevents this. | |
+| Subscription layout | Single subscription; per-env resource groups; per-env `ARM_SUBSCRIPTION_ID_HUB`/`_DEV`/`_PROD` variables (same value today) | One subscription per environment under management groups | migration (new values and a state copy per environment; `_global/foundation` is split per subscription; a running environment is rebuilt or its resources moved) | ✅ | verified: 2026-12-07 — moving to per-env subscriptions requires creating new subscriptions, copying Terraform state files, and updating `env.hcl` variable values; no Azure service constraint prevents this. | |
 | Terraform state layout | One state account, one container per env (`tfstate-hub`, `tfstate-dev`, `tfstate-prod`); each container ACL scoped to that env's pipeline identity | One state account per env subscription | migration (container copy to new account + `env.hcl` values change) | ✅ | verified: 2026-12-07 — Terraform state is flat files in blob containers; migration is a copy operation and config change with no Azure service rebuild required. | |
 | State account hardening | Versioning on, 30-day soft delete, Entra-only auth, delete lock. The public endpoint stays on under a policy exemption with an expiry, because GitHub-hosted runners and the engineer's machine need it ([`bootstrap.md`](bootstrap.md) B8; accepted risk in [`11-security.md`](11-security.md)) | Same, replicated per subscription at bootstrap, plus a private endpoint with public network access disabled; plans and applies run from self-hosted runners (Container Apps jobs in the hub network, registered to the customer's private GitHub repository), and engineers reach state over VPN or a jump host. The Enterprise Edition hub is persistent, so the private endpoint does not conflict with the Base Edition rebuild-per-session model ([ADR 0011](../adr/0011-hub-rebuilt-per-session.md)) | in place (per-sub bootstrap under `terraform/bootstrap/<env>/`) | ✅ | verified: 2026-12-07 — versioning, soft delete, Entra-only auth, private access, and delete locks can all be set or updated on existing storage accounts without recreation. | |
 | Prod media blob redundancy | `LRS` (Base Edition default), `RA-GZRS` (Base Edition upgraded) | `RA-GZRS` + Regional DR origin | in place (multi-step migration via intermediate redundancy levels; LRS → GRS → RA-GZRS; no account recreation) | ✅ (variable present) | corrected: 2026-12-07 — docs confirm redundancy changes are in-place migrations; LRS → RA-GZRS requires a two-step path but no data loss or account rebuild. | https://learn.microsoft.com/en-us/azure/storage/common/redundancy-migration |

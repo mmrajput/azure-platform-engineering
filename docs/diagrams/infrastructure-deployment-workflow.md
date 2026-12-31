@@ -74,9 +74,9 @@ flowchart LR
     K8S["Kubernetes objects in gitops/<br/>owned by ArgoCD"]
 
     ENG -->|"plan and apply"| G
-    GHA -->|"mi-ci-hub"| HUB
-    GHA -->|"mi-ci-dev"| DEV
-    GHA -->|"mi-ci-prod, gated"| PRD
+    GHA -->|"mi-ci-hub, mi-ci-hub-plan"| HUB
+    GHA -->|"mi-ci-dev, mi-ci-dev-plan"| DEV
+    GHA -->|"mi-ci-prod gated, mi-ci-prod-plan"| PRD
     CLAUDE -.->|"local plan, read only"| HUB
     CLAUDE -.->|"local plan, read only"| DEV
     HUB -->|"cluster secret annotations<br/>GitOps Bridge"| K8S
@@ -121,5 +121,5 @@ sequenceDiagram
 ## Notes
 
 - **Not built yet.** Phase 1a built the state account, the base workflows and the Claude Code setup. Everything else in these diagrams is design.
-- **Open design points.** Whether the apply path through the hub runner works reliably is untested; a spike at the start of phase 3 is suggested. The plan identity for CI plans is also undecided: today one identity per environment holds both plan and apply rights.
+- **Open design points.** Whether the apply path through the hub runner works reliably is untested; a spike at the start of phase 3 is suggested. Plan jobs use the separate `mi-ci-<env>-plan` identities with Reader rights, decided in ADR 0020.
 - **Phase 1b** builds the `_global` foundation and monitoring stacks, the GitHub stack, the network module and the Conftest test data. No session runs yet.

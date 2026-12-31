@@ -57,7 +57,7 @@ Steps `B1` to `B10` are the first-time order on a fresh tenant. They are defined
 | Persistent layer | The `_global` stacks (`foundation`, `governance`, `monitoring`), the Key Vaults and the state account. They survive teardown. See [05-iac-terragrunt.md](05-iac-terragrunt.md) |
 | Session | One period of running the platform. The hub and spokes are built at the start and destroyed at the end. See [06-deployment-control.md](06-deployment-control.md) |
 | Hub and spoke | The network layout: a shared hub network peered with one spoke network per environment. See [03-networking.md](03-networking.md) |
-| Stack | One Terragrunt unit of deployment, such as `network`. Whether it deploys is decided in `env.hcl` |
+| Stack | One folder with a `terragrunt.hcl`, such as `network`. Whether it deploys is decided in `env.hcl`. Terragrunt calls this a "unit" and uses "stack" for a set of units; these docs say "stack" for the single folder, and the design does not use `terragrunt.stack.hcl` files |
 | GitOps Bridge | The pattern that passes Azure values to Kubernetes as annotations on the ArgoCD cluster secret. See [08-deployment-workflow.md](08-deployment-workflow.md) |
 
 ## Acronyms

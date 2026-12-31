@@ -56,6 +56,12 @@ Kubernetes objects need Azure values that only exist after an apply: the Key Vau
 # The kubernetes provider points at the mgmt cluster, so this stack runs on
 # the hub runner.
 
+# The gateway does not exist before phase 4 (ingress), so the ID is optional.
+variable "alb_id" {
+  type    = string
+  default = null
+}
+
 resource "kubernetes_secret_v1" "cluster" {
   metadata {
     name      = "cluster-${var.env}"
@@ -75,8 +81,9 @@ resource "kubernetes_secret_v1" "cluster" {
         keyvault_name    = var.keyvault_name
         tenant_id        = var.tenant_id
         acr_login_server = var.acr_login_server
-        alb_id           = var.alb_id
       },
+      # Written only when ingress exists.
+      var.alb_id == null ? {} : { alb_id = var.alb_id },
       # One client ID per workload identity, e.g. wi_saleor = "...".
       # The workload list comes from env.hcl; the module knows no application.
       { for name, id in var.workload_identity_client_ids : "wi_${name}" => id }
@@ -105,6 +112,8 @@ resource "azurerm_role_assignment" "argocd_on_spoke" {
   principal_id         = var.argocd_principal_id
 }
 ```
+
+**`alb_id` is optional because registration is built in phase 3 and ingress in phase 4.** Without `alb_id` the secret has no `alb_id` annotation, and the `addon-alb-controller` label stays off until ingress exists, because the ApplicationSets use `missingkey=error` and would fail on a missing annotation. The `argocd-registration` unit gets its `dependency` on the `ingress` unit in phase 4, not before: a dependency on a unit that is not built would fail the apply. Phase 4 then passes `alb_id` from that dependency and turns the label on. The module tests cover both cases, with and without `alb_id` (see [Testing](07-testing.md)).
 
 The workload identity itself (managed identity plus federated credential) is created by Terragrunt. The ServiceAccount that uses it is created by ArgoCD. The namespace and ServiceAccount name are the contract between the two, and they are declared once, in `env.hcl`.
 

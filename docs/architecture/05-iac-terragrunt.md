@@ -54,7 +54,7 @@ Everything else is created at the start of a working session and destroyed at th
 | `github` | The GitHub environments with their deployment branch rules, branch protection on `main`, repository security settings — see [ADR 0020](../adr/0020-github-settings-as-code.md) | Every federated credential trusts an environment by name, so the environments must exist, and be restricted to `main` where needed, before any CI job runs |
 
 - The engineer plans and applies these stacks locally with their own rights, one at a time. CI runs only the static checks and module tests on them, and never plans or applies them, because their rights reach the whole subscription ([ADR 0019](../adr/0019-global-state-and-plan-access.md)). Their state lives in `tfstate-global`.
-- Each `_global` stack sets Terragrunt's `prevent_destroy = true`, so a `run --all destroy` from `terraform/live` stops at them.
+- Each `_global` stack gets Terragrunt's `prevent_destroy = true` from the `prevent_destroy` flag in its `env.hcl` (see [Decisions the root configuration implements](#decisions-the-root-configuration-implements)), so a `run --all destroy` from `terraform/live` stops at them.
 - Every other stack looks up its resource group with a data source instead of creating it. Empty resource groups cost nothing.
 - Running cost between sessions is a few euros a month (see [Cost Estimate](14-cost-estimate.md)).
 
@@ -70,8 +70,9 @@ terraform/
 ├── bootstrap/                      # state storage account and per-env containers, applied once with plain Terraform
 └── live/
     ├── root.hcl                    # backend, provider, common tags; reads env.hcl per-env variables
+    ├── hub-provider.hcl            # second azurerm provider (alias "hub"); included only by units that create resources in the hub
     ├── _global/                    # persistent layer, prevent_destroy
-    │   ├── env.hcl
+    │   ├── env.hcl                 # prevent_destroy = true, state_container = "tfstate-global"
     │   ├── foundation/  governance/  monitoring/  github/
     ├── hub/
     │   ├── env.hcl                 # env = "hub", edition = "base", location; subscription_id, state_account, state_container from ARM_* vars
@@ -124,12 +125,6 @@ Every stack in one place. Contents, phases and appliers come from the sections o
 locals {
   env = read_terragrunt_config(find_in_parent_folders("env.hcl")).locals
 
-  # Two per-session overrides, so a session never needs an env.hcl edit:
-  # PLATFORM_SPOT=false forces on-demand nodes (live sessions),
-  # PLATFORM_BASTION=true adds Bastion for a session that needs a UI.
-  use_spot = get_env("PLATFORM_SPOT", tostring(lookup(local.env.settings.aks, "use_spot", true))) == "true"
-  bastion  = get_env("PLATFORM_BASTION", "false") == "true"
-
   # In an included file, get_terragrunt_dir() is the including stack's folder,
   # so "unit" is e.g. "aks" for terraform/live/dev/aks.
   unit = basename(get_terragrunt_dir())
@@ -156,6 +151,8 @@ remote_state {
   }
 }
 
+# No required_providers block is generated here. The provider pin lives in each
+# module's versions.tf, and Terraform rejects a second declaration.
 generate "provider" {
   path      = "provider.tf"
   if_exists = "overwrite_terragrunt"
@@ -188,9 +185,12 @@ inputs = {
 locals {
   env             = "hub"
   edition         = "base"
-  location        = "westeurope"   # set by the region ADR, see 13-storage-backup-dr.md
+  location        = "swedencentral"   # everything this repository deploys runs here, see ADR 0016; customer deployments default to West Europe, see ADR 0013
+  prevent_destroy = false   # every env.hcl sets this explicitly; a missing flag is an error
   # Per-environment variables: in Base Edition all ARM_SUBSCRIPTION_ID_* hold the same ID.
-  # Moving an environment to its own subscription changes values only, never code.
+  # A missing variable fails at once: there are no defaults.
+  # Moving an environment to its own subscription changes these values; resources that
+  # already exist stay where they are (see 02-subscription-model.md).
   subscription_id = get_env("ARM_SUBSCRIPTION_ID_HUB")
   state_account   = get_env("ARM_STATE_ACCOUNT_HUB")
   state_container = "tfstate-hub"
@@ -210,6 +210,69 @@ locals {
   }
 }
 ```
+
+```hcl
+# terraform/live/_global/env.hcl
+locals {
+  env             = "_global"
+  edition         = "base"
+  location        = "swedencentral"
+  prevent_destroy = true   # the persistent layer is never destroyed by a run --all destroy
+  subscription_id = get_env("ARM_SUBSCRIPTION_ID_GLOBAL")
+  state_account   = get_env("ARM_STATE_ACCOUNT_GLOBAL")
+  state_container = "tfstate-global"   # fixed value, see ADR 0019
+
+  stacks = []   # starts empty; each stack story adds its own entry
+
+  settings = {}
+}
+```
+
+## Second provider for hub resources
+
+`root.hcl` generates one `azurerm` provider per unit, for the unit's own subscription. A spoke `network` unit also creates resources in the hub: the hub side of the peering and the private DNS zone links. With one subscription per environment those resources sit in another subscription, so one provider is not enough, and a role assignment alone does not fix that.
+
+A separate file holds the second provider. A unit that can change hub resources shows it in its own `terragrunt.hcl`, and no other unit receives it.
+
+```hcl
+# terraform/live/hub-provider.hcl
+# Hub-side resources created by spoke units (peering, DNS zone links).
+# Same subscription in Base Edition, a different one in Enterprise Edition.
+generate "provider_hub" {
+  path      = "provider_hub.tf"
+  if_exists = "overwrite_terragrunt"
+  contents  = <<-EOF
+    provider "azurerm" {
+      alias               = "hub"
+      features {}
+      subscription_id     = "${get_env("ARM_SUBSCRIPTION_ID_HUB")}"
+      storage_use_azuread = true
+    }
+  EOF
+}
+```
+
+Only `hub/network`, `dev/network` and `prod/network` include it, next to the `root` include:
+
+```hcl
+include "hub_provider" {
+  path = find_in_parent_folders("hub-provider.hcl")
+}
+```
+
+The `network` module uses `provider = azurerm.hub` for hub-side resources only, and declares `configuration_aliases = [azurerm.hub]` in its `versions.tf`, which makes the need for a hub provider explicit. A root module that declares `configuration_aliases` works together with the generated provider block; this was tested with OpenTofu 1.10.6 and the built-in provider, and is still to be confirmed with Terraform 1.17.3 and `azurerm` when the module is written. The seam test `seam_hub_provider.tftest.hcl` mocks both the default `azurerm` provider and the `hub` alias, and proves that the plan is valid with a hub provider that is separate from the default one (see [Testing](07-testing.md)).
+
+Only jobs that run a `network` unit need `ARM_SUBSCRIPTION_ID_HUB` in addition to their own variables. No `env.hcl` carries a hub subscription value.
+
+## Decisions the root configuration implements
+
+These are decided here and built in AB#85, the story that writes the real `root.hcl` and `env.hcl` files.
+
+- **No defaults for `ARM_*` variables.** A missing variable fails at once with a clear error. CI sets dummy values for `terragrunt hcl validate`. An engineer needs these locally: `ARM_SUBSCRIPTION_ID_<ENV>` and `ARM_STATE_ACCOUNT_<ENV>` for each environment they run (`GLOBAL`, `HUB`, `DEV`, `PROD`), plus `ARM_SUBSCRIPTION_ID_HUB` when they run a `network` unit. `state_container` is a fixed value in each `env.hcl`, not a variable.
+- **`env.hcl.stacks` lists only stacks whose folder exists.** The lists start empty, and each stack story adds its own entry. The full lists in [Deployment Control](06-deployment-control.md) are the end state.
+- **`prevent_destroy` is set once.** `root.hcl` reads it from the `prevent_destroy` flag in `env.hcl`: `true` for `_global`, `false` for hub, dev and prod. Every `env.hcl` sets the flag explicitly, and a missing flag is an error. To be proven in AB#85 on Terragrunt 1.2.4. Fallback: set `prevent_destroy = true` in each `_global` stack.
+- **`root.hcl` generates no `required_providers` block.** The pin stays in each module's `versions.tf`, because Terraform rejects a duplicate.
+- **The spot and Bastion locals are not in `root.hcl`.** The lookup on `settings.aks` fails in `_global`, where there is no `aks` setting. `PLATFORM_SPOT` and `PLATFORM_BASTION` come with the stacks that need them (`aks` and `shared-services`).
 
 ## A stack with dependencies
 
@@ -269,7 +332,7 @@ Modules start as local paths so they can change quickly while a phase is built. 
 
 - Commands follow the Terragrunt 1.x CLI (`run --all`, `hcl fmt`, `exclude`, `--filter`, `TG_` environment variables). Older releases used `run-all`, `hclfmt`, `skip`, `--queue-exclude-dir` and `TERRAGRUNT_` variables. Pin the Terragrunt version in CI and in the devcontainer. The platform's own variables use the `PLATFORM_` prefix so they never collide with Terragrunt's `TG_` variables.
 - Terragrunt 1.x no longer creates the backend storage implicitly, so the state storage account is created once in `terraform/bootstrap/` with plain Terraform.
-- Test these on the pinned version before relying on them: the `exclude` block with `no_run` (an unlisted stack must refuse `plan` and `apply`, both through `run --all` and directly in its folder, and must still accept `destroy`); `prevent_destroy` on the `_global` stacks.
+- Test these on the pinned version before relying on them: the `exclude` block with `no_run` (an unlisted stack must refuse `plan` and `apply`, both through `run --all` and directly in its folder, and must still accept `destroy`); `prevent_destroy` on the `_global` stacks, set once in `root.hcl` from the `env.hcl` flag (to be proven in AB#85 on Terragrunt 1.2.4).
 - Mock outputs make a plan possible, not meaningful. A plan that used mocks says nothing about the real upstream values, so CI marks it as such, and an apply never uses mocks.
 - Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, four global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
 
