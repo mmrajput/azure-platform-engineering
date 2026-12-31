@@ -50,6 +50,16 @@ Spot nodes count against the Total Regional Low-priority quota, not against the 
 
 **Quota request.** Request 24 Total Regional vCPUs and 24 for the D2as v5 family in Sweden Central (twice the on-demand peak of 12, so an autoscaler or a second upgrade does not fail an apply), and 8 Total Regional Low-priority vCPUs for the spot nodes. A free trial subscription cannot raise quota, so the request waits for the upgrade to pay-as-you-go (see [ADR 0018](../adr/0018-budget-control-after-free-trial.md)). Raise it from the portal under Subscriptions, Usage + quotas, before the phase 3 apply, and re-run `az vm list-usage -l swedencentral` after the upgrade, because the defaults may differ. Status: not yet raised.
 
+**PostgreSQL vCPU quota.** Source: the engineer's quota check in `swedencentral` on 2026-12-31 ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)).
+
+| Quota | Limit | In use |
+| --- | --- | --- |
+| `cores` | 24 | 0 |
+| `standardDDSv5Family` | 4 | 0 |
+| `standardBSFamily` | 8 | 0 |
+
+The prod primary and its standby use all 4 `standardDDSv5Family` vCPUs. A point-in-time restore creates a second server of the same size, so the restore test needs at least 6. Request 8 for `standardDDSv5Family` before phase 5. Dev Burstable fits the `standardBSFamily` limit of 8. Status: not yet raised.
+
 ## Cost per hour and per session (Base Edition)
 
 Base Edition rates. Per hour and per session figures are for a session with hub, dev and prod all deployed, one month of 730 hours divided by the calculator's monthly price.
@@ -60,18 +70,19 @@ Base Edition rates. Per hour and per session figures are for a session with hub,
 | Bastion Standard, only in sessions started with `PLATFORM_BASTION=true` | €0 (€0.26 when on) |
 | Edge: Application Gateway for Containers in dev and prod | €0.36 |
 | Kubernetes: three system nodes, two spot nodes, five P10 OS disks | €0.45 |
-| PostgreSQL: two Burstable B1ms servers, 64 GiB | €0.05 |
+| PostgreSQL, dev: Burstable B1ms, 32 GB | €0.02 |
+| PostgreSQL, prod: General Purpose D2ds v5 with zone-redundant HA, 32 GB each for primary and standby ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)) | €0.35 |
 | Redis | in-cluster, €0 |
 | Private endpoints (8), private DNS zones (12) | €0.08 |
 | Log Analytics at 1 GB a day | €0.09 |
 | Azure Backup for AKS, prod, 3 namespaces | €0.04 |
 | Defender for Containers, only in phase 6 sessions that demonstrate it | €0 (€0.08 when on) |
 | ACR Premium, Blob storage, Key Vault | €0.07 |
-| **Per hour** | **€1.27** (€1.62 with Bastion and Defender on) |
-| **Per session (10 hours)** | **€13** (€16 with both on) |
+| **Per hour** | **€1.60** (€1.94 with Bastion and Defender on) |
+| **Per session (10 hours)** | **€16** (€19 with both on) |
 | Session with hub and dev only, no prod (phases 3–4) | €0.79 per hour, about €8 |
-| One day left running (24 hours) | €31 (€39 with both on) |
-| One month left running by mistake | €930 (€1,180 with both on) |
+| One day left running (24 hours) | €38 (€47 with both on) |
+| One month left running by mistake | €1,170 (€1,420 with both on) |
 
 Log Analytics is billed per GB, not per hour, and the first 5 GB a month are free, so the hourly figure is conservative for on-demand use. ACR is billed per day. Backup for AKS only exists once prod does.
 
@@ -94,7 +105,8 @@ Each line was entered in the Azure Pricing Calculator, except where noted.
 | AKS: 2 on-demand nodes, D2as v5 (fallback when `PLATFORM_SPOT=false`) | €123.80 | €0.0848 per hour each, from the Azure Pricing Calculator; delta over spot is +€95.84/month or +€0.13/hour, see [Deployment Control](06-deployment-control.md) — Spot capacity |
 | NAT Gateway ×3 | €92.51 | €29.49 each, plus 100 GB processed (€4.04); the calculator caps one row at 744 hours, so one gateway was priced and multiplied |
 | Application Gateway for Containers ×2 | €263.97 | 2 gateways, 2 frontends, 2 associations (€204.46 of the total) and 2 capacity units |
-| PostgreSQL Flexible Server ×2 | €33.95 | Burstable B1ms, 64 GiB Premium SSD in total |
+| PostgreSQL, dev | €17.21 | Burstable B1ms, €0.0181 per hour, 32 GB at €0.1248 per GB per month (Retail Prices API, 2026-12-31) |
+| PostgreSQL, prod | €256.92 | General Purpose D2ds v5 with zone-redundant HA: 4 vCores at €0.0852, 32 GB each for primary and standby (the standby storage price is an assumption), geo-redundant backup free under 16 GB local backups, see [ADR 0021](../adr/0021-prod-postgresql-general-purpose.md) |
 | ACR Premium | €44.88 | One registry; geo-replication is on by default in the calculator and was switched off |
 | Private endpoints ×8 | €54.22 | Includes the default 100 GB in and out |
 | Log Analytics | €67.10 | 1 GB a day of analytics logs |
@@ -102,10 +114,10 @@ Each line was entered in the Azure Pricing Calculator, except where noted.
 | Private DNS | €5.75 | 12 zones, 1 million queries |
 | Blob storage, LRS | €2.77 | 100 GB |
 | Key Vault, Container Apps runner | about €0 | Calculator defaults; the runner stays inside the free grant |
-| **Subtotal** | **€926.98** | €1.27 per hour |
+| **Subtotal** | **€1,167.16** | €1.60 per hour |
 | Defender for Containers | €61.67 | 10 vCores at €0.0084 per vCore-hour |
 | Bastion Standard | €190.04 | €0.26 per hour |
-| **Total, both always on** | **€1,178.69** | €1.62 per hour |
+| **Total, both always on** | **€1,418.87** | €1.94 per hour |
 
 The largest lines are the two Application Gateway for Containers instances (the association alone is €0.14 an hour each), Bastion and the OS disks. Switching OS disks to Standard SSD would lower the disk line; it was not priced. Outbound internet traffic and Key Vault operations are not included; both are small for a live session.
 
@@ -151,7 +163,9 @@ These items are not in the hourly figure because they do not meter on the clock:
 | Docker Hub rate limits | [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md) moved the per-session image pull to `ghcr.io`, which has no anonymous-pull limit | If a workload bypasses `gitops/images.lock` and pulls directly from Docker Hub, a NAT Gateway's shared egress IP can rate-limit the next session's imports. Kyverno's "images from ACR only" policy already rejects such pods; this is the belt to that braces |
 | NAT Gateway data processing | The hourly €0.13 line covers three gateways' fixed hourly charge plus 100 GB/month processed; the first 100 GB is included, so Base Edition pays only the fixed | A session that uploads many GB (seed data refresh, cluster image rebuilds via Docker Hub, prolonged egress) can exceed the 100 GB allowance on one gateway; €0.045 per additional GB. Verify the monthly total after any session that pushes data egress above ordinary |
 
-None of these is priced into the €1.27/hour figure. They sit here so a reviewer sees the shape of the bill, not only the hourly line.
+The scenario ranges in the table above were computed at €1.27 to €1.62 per hour, before [ADR 0021](../adr/0021-prod-postgresql-general-purpose.md) raised the prod database to €0.35 per hour. The hourly figures and the 24/7 table are updated; the scenario ranges are not yet recomputed. A session with prod up costs about €3.3 more per 10 hours than the ranges assume.
+
+None of these is priced into the €1.60/hour figure. They sit here so a reviewer sees the shape of the bill, not only the hourly line.
 
 ## FinOps practice
 

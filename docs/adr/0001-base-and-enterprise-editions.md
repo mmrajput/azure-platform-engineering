@@ -10,6 +10,7 @@ Revised 2026-12-09: wording; decision unchanged.
 Revised 2026-12-22: shortened to Decision and Consequences. The `env.hcl` example is in [`06-deployment-control.md`](../architecture/06-deployment-control.md), the PostgreSQL spike is [SA-02](../review/spikes/SA-02.md), and the budget deny list is in [`04-governance-enterprise-layer.md`](../architecture/04-governance-enterprise-layer.md); decision unchanged.
 Revised 2026-12-31: module `edge` renamed `ingress`; wording only, decision unchanged.
 Revised 2026-12-31 (point 9): the earlier claim that the later subscription split "changes values and never code or workflows" was too broad. It holds for environment units only, once the `azurerm.hub` provider exists, because spoke network units create hub resources and one provider reaches one subscription. `_global/foundation` creates resource groups and Key Vaults for every environment, so it must be split into one unit per subscription, and an environment that is already running must be rebuilt or its resources moved. The decision (one subscription in Base Edition) does not change.
+Revised 2026-12-31 (point 8): [ADR 0021](0021-prod-postgresql-general-purpose.md) changes Base Edition prod PostgreSQL to General Purpose with zone-redundant HA. The prod PostgreSQL `require-*` policies are therefore **Deny**, not Audit, and "Base Edition prod is deliberately single-zone and Burstable" no longer holds for PostgreSQL. The budget guard has one permanent scope exclusion for that resource group, in addition to the time-boxed exemption.
 
 ## Decision
 

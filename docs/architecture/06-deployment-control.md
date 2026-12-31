@@ -106,7 +106,7 @@ The cost delta is small and is the full "fallback" path — no second node pool,
 
 A session that normally runs at €1.27/hour becomes €1.40/hour on the on-demand fallback. The 10-session worst case moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Base Edition breakdown.
 
-Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are assigned at prod resource group scope with effect **Audit** in Base Edition — Base Edition prod is deliberately Burstable and single-zone in dev, and upgraded to GP + HA in prod by settings. When a setting is adopted, the policy assignment for that resource group switches to effect **Deny** (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
+Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are assigned at prod resource group scope. The PostgreSQL rules have effect **Deny**, because Base Edition prod PostgreSQL is General Purpose with zone-redundant HA ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)); dev stays Burstable and single-zone. The other `require-*` rules keep effect **Audit**, and a rule switches to **Deny** when a setting is adopted (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
 
 For a single run, `--filter` narrows the scope further without touching any file, for example `--filter '!./storage'`. Use it for one-off runs only; anything that should hold next time belongs in the deployment list.
 
@@ -138,7 +138,7 @@ Four independent guards enforce what can and cannot be deployed. Each works on i
 | 1 | Stack list | `env.hcl.stacks` + `scripts/check-units.sh` + a Conftest rule on the plan | A stack not listed for an environment cannot be planned or applied. |
 | 2 | CI mismatch | `scripts/check-units.sh` | A listed stack that does not exist on disk fails the PR. |
 | 3 | Edition tag match | `policy/edition.rego`, run on every stack's plan JSON | Every resource must carry an `edition` tag that matches its stack's `edition`. In this repository that collapses to `edition = base` for every resource, because only Base Edition stacks exist in the tree. (See [Testing](07-testing.md)) |
-| 4 | Budget guard | Azure Policy, Deny effect, at subscription scope + €500 budget alert | Denies a named list of expensive SKUs and services (Azure Firewall, Front Door Premium, VPN Gateway above Basic, DNS Private Resolver, DDoS, Managed Grafana, Sentinel, Fabric capacity, PostgreSQL GP with ZoneRedundant HA, RA-GZRS storage outside the state account, Managed Redis) and alerts on the hard €-cap. A time-boxed exemption is available for spikes. |
+| 4 | Budget guard | Azure Policy, Deny effect, at subscription scope + €500 budget alert | Denies a named list of expensive SKUs and services (Azure Firewall, Front Door Premium, VPN Gateway above Basic, DNS Private Resolver, DDoS, Managed Grafana, Sentinel, Fabric capacity, PostgreSQL GP with ZoneRedundant HA, RA-GZRS storage outside the state account, Managed Redis) and alerts on the hard €-cap. The PostgreSQL rule has its own assignment that excludes `rg-prod-postgres` ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)). A time-boxed exemption is available for spikes. |
 
 ## Apply rules per environment
 
