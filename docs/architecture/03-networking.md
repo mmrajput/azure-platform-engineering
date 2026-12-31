@@ -27,17 +27,17 @@ Related: [Overview](01-overview.md), [Security](11-security.md), [Storage, Backu
 
 ## Address space allocation
 
-The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0.0/14` for the DR region. Each VNet takes a `/20` block (4,094 usable addresses). `/20` is large enough for three-zone AKS clusters with Azure CNI Overlay (nodes consume VNet IPs; pods use an overlay CIDR that does not consume VNet space).
+The entire platform fits inside `10.0.0.0/16` for the primary region and `10.1.0.0/16` for the DR region. The primary region is Sweden Central for the sandbox ([ADR 0016](../adr/0016-sandbox-region-sweden-central.md)) and West Europe for customer deployments ([ADR 0013](../adr/0013-primary-region.md)); the DR region is North Europe. Each VNet takes a `/20` block (4,094 usable addresses). `/20` is large enough for three-zone AKS clusters with Azure CNI Overlay (nodes consume VNet IPs; pods use an overlay CIDR that does not consume VNet space).
 
 | VNet | CIDR | Region | Edition |
 | --- | --- | --- | --- |
-| `vnet-hub` | `10.0.0.0/20` | West Europe | `base` |
-| `vnet-dev` | `10.0.16.0/20` | West Europe | `base` |
-| `vnet-prod` | `10.0.32.0/20` | West Europe | `base` |
-| `vnet-qa` | `10.0.48.0/20` | West Europe | `enterprise` |
-| `vnet-data` | `10.0.64.0/20` | West Europe | `enterprise` |
-| `vnet-hub-dr` | `10.1.0.0/20` | North Europe | `enterprise` |
-| `vnet-prod-dr` | `10.1.48.0/20` | North Europe | `enterprise` |
+| `vnet-hub` | `10.0.0.0/20` | Primary | `base` |
+| `vnet-dev` | `10.0.16.0/20` | Primary | `base` |
+| `vnet-prod` | `10.0.32.0/20` | Primary | `base` |
+| `vnet-qa` | `10.0.48.0/20` | Primary | `enterprise` |
+| `vnet-data` | `10.0.64.0/20` | Primary | `enterprise` |
+| `vnet-hub-dr` | `10.1.0.0/20` | DR | `enterprise` |
+| `vnet-prod-dr` | `10.1.48.0/20` | DR | `enterprise` |
 
 **Azure CNI Overlay:** AKS uses Azure CNI powered by Cilium in overlay mode. Only AKS nodes consume VNet IPs; pods use an overlay CIDR set explicitly to `172.20.0.0/16` (see [ADR 0014](../adr/0014-aks-pod-cidr.md) — `192.168.0.0/16` and `10.x` avoided due to on-premises conflicts). A `/24` node subnet supports 251 nodes; overlay pods do not consume VNet space.
 
@@ -57,7 +57,7 @@ The entire platform fits inside `10.0.0.0/14` for the primary region and `10.1.0
 | `AzureFirewallSubnet` | `10.0.3.0/26` | 64 | Azure Firewall — required name, minimum /26 | — | `base` (reserved) | Reserved in Base Edition; Azure Firewall is an Enterprise Edition component |
 | `AzureFirewallManagementSubnet` | `10.0.3.64/26` | 64 | Azure Firewall forced-tunnelling management interface — required name, minimum /26 | — | `base` (reserved) | Reserved in Base Edition; required when forced tunnelling is used |
 | `snet-mgmt-nodes` | `10.0.1.0/24` | 256 | AKS management cluster nodes (Cilium overlay, nodes only) | — | `base` | |
-| `snet-shared` | `10.0.2.0/24` | 256 | Private endpoints: ACR, hub Key Vault, Blob (state, monitoring) | — | `base` | |
+| `snet-shared` | `10.0.2.0/24` | 256 | Private endpoints: ACR, hub Key Vault, Blob (state, monitoring) | — | `base` | The `hub/shared-services` unit owns the ACR private endpoint |
 
 Remaining hub space (`10.0.3.128/25` and `10.0.4.0/22`) is reserved for future services added by ADR.
 
@@ -249,6 +249,8 @@ variable "bastion_enabled"     {}  # false in spokes unless needed
 variable "firewall_private_ip" {}  # null in Base Edition; required when outbound_type = userDefinedRouting
 variable "flow_log"            {}  # null in Base Edition; set to { workspace_id, storage_account_id, enabled = true } when VNet flow logs Enterprise Edition component is added
 ```
+
+**Hub provider.** Spoke `network` units also create resources in the hub: the hub side of the peering and the private DNS zone links. The module declares a second provider, `azurerm.hub`, through `configuration_aliases`, and uses it for those resources only; everything else uses the default provider. The `network` unit includes `hub-provider.hcl` to generate it (see [Infrastructure as Code](05-iac-terragrunt.md#second-provider-for-hub-resources)). In Base Edition both providers point to the same subscription. The `configuration_aliases` form was tested with OpenTofu 1.10.6 and is still to be confirmed with Terraform 1.17.3 and `azurerm` when the module is written.
 
 Environment-specific values come from `env.hcl.settings`; topology values (which subnets exist, whether Firewall is active) come from each environment's `env.hcl.stacks` list.
 

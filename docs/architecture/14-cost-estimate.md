@@ -43,9 +43,12 @@ The on-demand West Europe figure above (€0.0948) differs from the €0.0848 us
 | Total Regional Low-priority vCPUs | 3 | 0 |
 | `standardDASv5Family` (D2as v5) | 4 | 0 |
 
-Needed at peak: 3 system nodes and 2 spot nodes at 2 vCPUs each is 10 vCPUs, plus 2 for the extra node during an AKS upgrade, so 12. The quota is too low.
+Spot nodes count against the Total Regional Low-priority quota, not against the Total Regional or the family quota. Two quotas matter:
 
-**Quota request.** Request 24 Total Regional vCPUs and 24 for the D2as v5 family in Sweden Central (twice the peak, so an autoscaler or a second upgrade does not fail an apply). A free trial subscription cannot raise quota, so the request waits for the upgrade to pay-as-you-go (see [ADR 0018](../adr/0018-budget-control-after-free-trial.md)). Raise it from the portal under Subscriptions, Usage + quotas, before the phase 3 apply, and re-run `az vm list-usage -l swedencentral` after the upgrade, because the defaults may differ. Status: not yet raised.
+- **Low-priority (spot), default sessions:** two spot nodes need 4 vCPUs, one upgrade node adds 2, and 2 stay spare, so 8. The current limit is 3, which is too low.
+- **Total Regional and D2as v5 family:** the peak matters for sessions with `PLATFORM_SPOT=false`, when all five nodes are on demand: 5 nodes at 2 vCPUs is 10, plus 2 for the extra node during an AKS upgrade, so 12. The current limit is 4, which is too low. In a default spot session only the 3 system nodes are on demand (6 vCPUs, 8 during an upgrade).
+
+**Quota request.** Request 24 Total Regional vCPUs and 24 for the D2as v5 family in Sweden Central (twice the on-demand peak of 12, so an autoscaler or a second upgrade does not fail an apply), and 8 Total Regional Low-priority vCPUs for the spot nodes. A free trial subscription cannot raise quota, so the request waits for the upgrade to pay-as-you-go (see [ADR 0018](../adr/0018-budget-control-after-free-trial.md)). Raise it from the portal under Subscriptions, Usage + quotas, before the phase 3 apply, and re-run `az vm list-usage -l swedencentral` after the upgrade, because the defaults may differ. Status: not yet raised.
 
 ## Cost per hour and per session (Base Edition)
 

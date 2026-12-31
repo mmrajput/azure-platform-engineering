@@ -39,7 +39,7 @@ mock_provider "azurerm" {}
 
 variables {
   env                 = "dev"
-  location            = "westeurope"
+  location            = "swedencentral"
   resource_group_name = "rg-dev-network"
   address_space       = "10.0.16.0/20"
   subnets = {
@@ -188,6 +188,9 @@ run "three_zone_values_accepted" {
   - `cmk_key_id` / `disk_encryption_set_id` inputs (null and non-null) on PostgreSQL, Storage and AKS modules
   - `georeplications = []` input on ACR module
   - per-environment `subscription_id`, `state_account` and `state_container` variables
+  - `seam_hub_provider.tftest.hcl` on the network module: mocks the default `azurerm` provider and the `hub` alias, and proves the plan is valid with a hub provider that is separate from the default one (hub-side peering and DNS zone links use `azurerm.hub`)
+    - Because the module declares `configuration_aliases = [azurerm.hub]`, `terraform validate` run directly in the module folder fails: no hub provider is configured there. `terraform test` with a mocked hub provider passes. The CI and `pre-pr` checks must allow for this when the network module is added, for example by validating the module through its test or through the Terragrunt unit that generates the provider.
+  - `alb_id` on the `argocd-registration` module (planned, phase 3): a plan with `alb_id = null` has no `alb_id` annotation, and a plan with a value has it
 - **Edition-tag rule for seam tests (SA-37):** when a seam test passes Enterprise Edition variable values (e.g. `outbound_type = "userDefinedRouting"`, `zones = [1,2,3]`, `cmk_key_id = "<id>"`), it must still assert that every resource the module creates carries `edition = "base"`. The module IS a Base Edition module regardless of which settings are passed; the Conftest `edition.rego` rule (Guard 3 of ADR 0001) must pass under both configurations. Add this assertion to every seam test run that uses Enterprise Edition values:
   ```hcl
   assert {
