@@ -95,7 +95,7 @@ This document is the platform team's risk treatment record for ISO 27001 (CR-02 
 | TB-11 | Management cluster ↔ Workload clusters **(bidirectional)** | ArgoCD (mgmt cluster) → spoke clusters; spoke cluster telemetry → mgmt cluster | Spoke AKS API; Loki / Prometheus on mgmt cluster | ArgoCD uses its own workload identity (not TB-09); RBAC Cluster Admin scoped to spoke cluster resource only; AppProject destination restrictions; Kyverno admission on every pod creation. Telemetry flow carries metrics, logs, and traces that **may contain personal data** (request paths, labels). |
 | TB-12 | On-premises → Hub **(EE only)** | Customer datacenter | Hub VNet | VPN Gateway + IPsec/IKEv2; DNS Private Resolver; no path exists in Base Edition (CON-06) |
 | TB-13 | Cluster egress → Internet | AKS pods (all in namespace) | Internet | NAT Gateway (Base, all outbound permitted from pods allowed by NetworkPolicy); Azure Firewall + FQDN allow-list (EE) |
-| TB-14 | Backup and recovery data | PostgreSQL, Blob, AKS workloads | Backup vault, PITR snapshots, Blob versions; on-prem pull copy (EE) | Soft delete + purge protection; delete lock on prod data; RA-GZRS replication; on-prem copy is a **pull** from the customer datacenter over VPN — push from Azure is rejected; restore integrity verified by timed restore session |
+| TB-14 | Backup and recovery data | PostgreSQL, Blob, AKS workloads | Backup vault, PITR snapshots, Blob versions; on-prem pull copy (EE) | Soft delete + purge protection; delete lock on prod data; ZRS replication for prod media (RA-GZRS in Enterprise Edition); on-prem copy is a **pull** from the customer datacenter over VPN — push from Azure is rejected; restore integrity verified by timed restore session |
 | TB-15 | Engineering tooling → Platform | Claude Code (`sp-claude-reader`), MCP servers, Azure DevOps | Azure control plane (read), GitHub repo (branch + PR), Azure DevOps Boards (write) | `sp-claude-reader`: Reader on RGs only; `block-prod.sh` blocks prod writes; Claude Code GitHub token creates branches and opens PRs — CODEOWNERS and PR review are the gate; Azure DevOps MCP writes work items; prompt injection via repo content is a modeled threat |
 
 ---
@@ -201,7 +201,7 @@ flowchart LR
     end
 
     subgraph TB14["TB-14 · Backup and recovery data"]
-        BKUP["Backup vault · PITR · Blob versions\nRA-GZRS replication"]
+        BKUP["Backup vault · PITR · Blob versions\nZRS replication (RA-GZRS in EE)"]
     end
 
     subgraph TB15["TB-15 · Engineering tooling → Platform"]
@@ -359,7 +359,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | TM-42 | — | — | *Merged into TM-13.* Duplicate threat and identical controls; TM-13 is the canonical entry. ID retained for traceability. | — | — | — | — | — |
 | TM-43 | Backup storage | I | Backup data accessed by an unauthorised identity. | 1 | 3 | Mitigated | Entra-only authentication on storage accounts; on-prem pull jobs use read-only named identities scoped to specific containers; no anonymous access; Key Vault and storage diagnostic logs in persistent workspace ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
-| TM-44 | Restore integrity | D | Restore fails because backup data is corrupted or incomplete. | 1 | 3 | Mitigated by design; evidence: restore test session (phase 6, not yet run) | Multiple restore paths (PITR, Blob versioning, Azure Backup) provide redundancy; RA-GZRS replication provides a geo-redundant copy; restore tests are a phase 6 acceptance criterion and have not yet been run ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
+| TM-44 | Restore integrity | D | Restore fails because backup data is corrupted or incomplete. | 1 | 3 | Mitigated by design; evidence: restore test session (phase 6, not yet run) | Multiple restore paths (PITR, Blob versioning, Azure Backup) provide redundancy; ZRS replication keeps three zone copies of prod media, and RA-GZRS adds the geo-redundant copy in Enterprise Edition; restore tests are a phase 6 acceptance criterion and have not yet been run ([13-storage-backup-dr.md](13-storage-backup-dr.md)). | Base |
 
 ### TB-15 · Engineering tooling → Platform
 

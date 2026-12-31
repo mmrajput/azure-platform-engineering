@@ -11,7 +11,7 @@ How data is stored, protected, restored, and recovered after the loss of a zone 
 | Storage design and data protection inside a region: point-in-time restore, versioning, soft delete, immutability, Azure Backup for AKS, an LRS state account (RA-GZRS in Enterprise Edition) | `base` | | Planned in phases 1–6 |
 | Restore tests inside a region (state version, PostgreSQL point-in-time restore, blob recovery, namespace restore) | `base` | | Planned (timed when run) |
 | Zone redundancy: zone-redundant PostgreSQL HA, three-zone AKS, `Premium_ZRS` disks | `base` (settings) | `aks.zones`, `postgres.ha_mode` | Available via `env.hcl.settings` |
-| Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media, vaulted long-term backups | `base` (settings) | `postgres.geo_backup`, `blob.prod_media_redundancy` | Available via `env.hcl.settings` |
+| Regional protection: geo-redundant PostgreSQL backup, RA-GZRS prod media (a setting value that the budget guard denies in this subscription), vaulted long-term backups | `base` (settings) | `postgres.geo_backup`, `blob.prod_media_redundancy` | Available via `env.hcl.settings` |
 | Regional disaster recovery: second hub, second prod, ACR geo-replication, the second Front Door origin, the region failover runbook and drill | `enterprise` | | Enterprise Edition component; see [Enterprise Components](enterprise-components.md). No `hub-dr/` or `prod-dr/` folders in this project. |
 | On-premises copy: pull-based backup to a customer data center over the VPN | `enterprise` | | Enterprise Edition component; requires VPN Gateway + DNS Private Resolver |
 
@@ -61,7 +61,7 @@ RPO is how much data may be lost, RTO is how long recovery may take. The full ta
 | Bad deployment or bad migration | Restore an earlier state version | RPO under 5 minutes, RTO under 1 hour (point-in-time restore to a new server) | Restore earlier blob versions | `git revert`, ArgoCD rolls back | — |
 | Accidental deletion of a resource | Versioning and soft delete | Restore from backup; delete lock prevents it in prod | Soft delete, versioning | Recreate from Git | — |
 | Malicious deletion or ransomware | Versions protected by a separate identity | Immutable vaulted backups | Immutable versions and soft delete | Recreate from Git | — |
-| Region outage | RPO about 15 minutes, RTO 1 hour (state readable in the secondary region, writable after account failover) | RPO under 1 hour (geo-restore), RTO 4 hours | RPO about 15 minutes, RTO 4 hours | RTO 4 hours (hub-dr and prod-dr built from code) | Not recovered |
+| Region outage | RPO about 15 minutes, RTO 1 hour (state readable in the secondary region, writable after account failover) | RPO under 1 hour (geo-restore), RTO 4 hours | RPO about 15 minutes, RTO 4 hours (RA-GZRS, Enterprise Edition; Base Edition ZRS has no second-region copy) | RTO 4 hours (hub-dr and prod-dr built from code) | Not recovered |
 
 The 4-hour regional RTO is a design target, not measured in this project, because regional DR is documented but not drilled. It comes from the rebuild: the hub stacks and the prod spoke each stay under the 30-minute apply limit, the firewall and management clusters are the slowest, and geo-restore runs in parallel. Every session measures the real rebuild time of the platform (see Proving recovery).
 
@@ -89,11 +89,11 @@ Every storage account comes from one module with secure defaults (see [Security]
 | Account | Redundancy | Protection | Lifecycle |
 | --- | --- | --- | --- |
 | Terraform state | LRS in Base Edition; RA-GZRS in Enterprise Edition | Versioning, blob soft delete 30 days, container soft delete 30 days, delete lock | Keep old versions 90 days |
-| Prod media | `blob.prod_media_redundancy` setting: `LRS` (Base Edition default) or `RA-GZRS` (Base Edition upgraded) | Versioning, blob soft delete 14 days, change feed, point-in-time restore for block blobs (14 days) | Old versions to Cool after 30 days |
+| Prod media | `blob.prod_media_redundancy` setting: `ZRS` in Base Edition prod ([ADR 0022](../adr/0022-prod-media-zone-redundant-storage.md)), `RA-GZRS` in Enterprise Edition | Versioning, blob soft delete 14 days, change feed, point-in-time restore for block blobs (14 days) | Old versions to Cool after 30 days |
 | Dev media | LRS | Soft delete 7 days | — |
 | Monitoring data (Loki, Tempo, Prometheus long-term) | ZRS | None beyond redundancy; tier 3 | Delete after the retention period, 30 days in Base Edition, 13 months when the retention requirement is adopted |
 | Audit logs | ZRS | Time-based immutability policy (write once, read many) for the retention period, not locked in Base Edition | Cool after 30 days, Archive after 180 days |
-| `pg_dump` exports | LRS (Base Edition); RA-GZRS when `blob.prod_media_redundancy = "RA-GZRS"` | Versioning, soft delete | Delete after 90 days |
+| `pg_dump` exports | Follows `blob.prod_media_redundancy`: ZRS in Base Edition prod, RA-GZRS in Enterprise Edition | Versioning, soft delete | Delete after 90 days |
 
 The data platform has no storage account of its own: its tables live in Fabric's OneLake and are recovered by re-initializing the mirror from PostgreSQL and re-running the transformations from Git (see [Data Platform](15-data-platform.md)).
 
@@ -275,7 +275,7 @@ Honest caveats, written down so the results file does not overstate:
 - **`pg_dump` is "once per restore test session", not weekly.** Base Edition does not have a prod that lives through a week. The dump runs during the restore test session only, and `docs/dr/results.md` records the date — a reviewer seeing the gap between runs understands why. In an Enterprise Edition prod the dump is a real weekly cron (`CronJob` in the `prod/backup` namespace).
 - **The hub runner does all of it.** The session runs from the hub runner's workflow; no interactive steps, so the whole playbook can be re-run by replaying the workflow.
 
-Cost per restore test session is about one normal session at €1.27/hour for roughly 2 hours (the extra 20–30 min for the Backup-for-AKS cycle is the slowest part), so about €2.50–3.00 per run, well inside the Base Edition budget.
+Cost per restore test session is about €1.78 per hour for roughly 2 to 2.5 hours: the normal session rate of €1.60 plus about €0.18 for the second PostgreSQL server that the point-in-time restore creates (the extra 20–30 min for the Backup-for-AKS cycle is the slowest part). That is about €3.50–4.50 per run, well inside the Base Edition budget.
 
 ## Monitoring backups
 

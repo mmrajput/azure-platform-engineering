@@ -21,7 +21,7 @@ RTO, RPO, latency and load figures in the design docs are targets; none have bee
 | Runtime | Private AKS with Cilium; ArgoCD GitOps; West Europe primary + North Europe DR for customer deployments; the sandbox runs in Sweden Central | [ADR 0013](docs/adr/0013-primary-region.md), [Overview](docs/architecture/01-overview.md) |
 | IaC and GitOps | Terraform + Terragrunt own the Azure API; ArgoCD owns the Kubernetes API; one owner per object, never both | [IaC](docs/architecture/05-iac-terragrunt.md), [Workflow](docs/architecture/08-deployment-workflow.md) |
 | Security and compliance | DORA, NIS2, BSI C5, IT-Grundschutz, DSGVO mapped; 15 trust boundaries; 3 open gaps, all phase 4 | [Security](docs/architecture/11-security.md), [Threat model](docs/architecture/22-threat-model.md) |
-| Cost | ~€1.27/hr, ~€13/session; €500 hard project budget; persistent layer €3–8/month | [Cost estimate](docs/architecture/14-cost-estimate.md) |
+| Cost | ~€1.60/hr, ~€16/session; €500 hard project budget; persistent layer €3–8/month | [Cost estimate](docs/architecture/14-cost-estimate.md) |
 
 ## Architecture overview
 

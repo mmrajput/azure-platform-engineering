@@ -2,7 +2,7 @@
 
 *Owner: Mahmood Rajput · Status: planned · ADRs: [0003](../adr/0003-persistent-key-vault.md), [0006](../adr/0006-acr-session-scoped-ghcr-upstream.md), [0010](../adr/0010-delivery-scope.md) · Requirements: CON-03, CON-05, FR-09, NFR-10*
 
-Only Base Edition components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Base Edition (hub, dev and prod) costs about **€1.27 per hour**, or €1.62 with Bastion and Defender for Containers switched on. Building the platform, recording it, running the monthly restore test session, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€240–475 in Azure charges**, inside the €500 hard limit with margin at the bottom of the band and little at the top. The Base Edition left running by mistake would cost about €930–1,180 per month. Each Enterprise Edition component has its own add-on cost documented below; the full set running 24/7 would cost a customer about **€5,260–7,500 per month at [NFR-04](00-requirements.md) load targets** (500 req/s catalog / 50 req/s cart and checkout normal, 5–10× peak). Platforms outside this load envelope require a different architecture; see [Capacity and design ceiling](01-overview.md#capacity-and-design-ceiling) in Overview.
+Only Base Edition components are deployed (see the catalog in [Overview](01-overview.md)), and they are destroyed after each session, so nothing runs 24/7. The full Base Edition (hub, dev and prod) costs about **€1.60 per hour**, or €1.94 with Bastion and Defender for Containers switched on. Building the platform to phase 4, recording it, running the restore test sessions, recording the one promotion walkthrough and running 10 to 20 live sessions costs roughly **€192–412 in Azure charges**, inside the €500 hard limit with €88 of margin at the top of the band. The Base Edition left running by mistake would cost about €1,170–1,420 per month. Each Enterprise Edition component has its own add-on cost documented below; the full set running 24/7 would cost a customer about **€5,260–7,500 per month at [NFR-04](00-requirements.md) load targets** (500 req/s catalog / 50 req/s cart and checkout normal, 5–10× peak). Platforms outside this load envelope require a different architecture; see [Capacity and design ceiling](01-overview.md#capacity-and-design-ceiling) in Overview.
 
 ## Assumptions
 
@@ -130,24 +130,27 @@ The largest lines are the two Application Gateway for Containers instances (the 
 | Scenario | Approx. cost |
 | --- | --- |
 | Build, phases 1–2 (Foundation, Governance): only the persistent layer | €0–10 |
-| Build, phases 3–4: about 8 sessions with hub and dev, 7–10 hours each | €45–80 |
-| Build, phases 5–6: about 6 sessions with prod added, two with Defender on | €75–100 |
-| Recording: one session with Bastion on | €13–16 |
+| Build, phases 3–4: about 8 sessions with hub and dev, 7–10 hours each, at €0.79 per hour | €44–63 |
+| Recording: one session with Bastion on | €19 |
 | Persistent layer for about 3 months | €10–25 |
-| **Build and recording total** | **€145–230** |
-| Live sessions: 10 to 20 live sessions, each 3–4 hours of platform walkthrough plus about 2 hours to apply and destroy (5–6 billed hours at €1.27–1.62) | €65–195 |
-| Restore test sessions: one every month during the build, two during live sessions (€2.50–3.00 per 2-hour run, see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session) | €10–20 |
-| Recorded walkthrough: one recorded 10-hour session that stands up prod, runs one dev→prod digest promotion, tears down (see [ADR 0010](../adr/0010-delivery-scope.md), Option A) | €13–16 |
+| **Build and recording total** | **€73–117** |
+| Live sessions: 10 to 20 live sessions, each 3–4 hours of platform walkthrough plus about 2 hours to apply and destroy (5–6 billed hours at €1.60–1.94) | €80–233 |
+| Restore test sessions: 4 to 6 runs, one every month during the build and two during live sessions (about €3.50–4.50 per run, see [Storage, Backup and DR](13-storage-backup-dr.md) — The restore test session) | €14–27 |
+| Recorded walkthrough: one recorded 10-hour session that stands up prod, runs one dev→prod digest promotion, tears down (see [ADR 0010](../adr/0010-delivery-scope.md), Option A) | €19 |
 | Persistent layer for about 2 more months | €6–16 |
-| **Total** | **€240–475** |
+| **Total** | **€192–412** |
 
-The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the range (20 live sessions, Bastion and Defender on every time) the total is close to the hard limit of €500, so the plan keeps Bastion and Defender off unless a live session needs them, demonstrates dev only when prod is not the point (about €4–5 per live session instead of €6–10), and destroys straight after. No Enterprise Edition component is ever created (the budget guard policy denies them), so no single 10-hour session costs more than about €16.
+There is no build row for phases 5 and 6: [ADR 0010](../adr/0010-delivery-scope.md) ends the live build after phase 4, and the promotion walkthrough and the restore tests have their own rows above.
+
+Assumptions: each build session in phases 3–4 bills 7 to 10 hours; there are 4 to 6 restore test runs, each 2 to 2.5 billed hours at €1.78 per hour (€1.60 plus about €0.18 for the second PostgreSQL server); the top of the live-session range has Bastion and Defender on every time, and the bottom has them off.
+
+The subscription budget alerts at 50%, 80% and 100% of €450. At the top of the range the total is €412, which leaves €88 under the hard limit of €500. That margin covers one rehearsal of the promotion walkthrough, about €19, before it is recorded. The plan keeps Bastion and Defender off unless a live session needs them, demonstrates dev only when prod is not the point (about €4–5 per live session for hub and dev, instead of about €8–12 with prod), and destroys straight after. No Enterprise Edition component is ever created (the budget guard policy denies them), so no single 10-hour session costs more than about €19.
 
 | Over about 3 months | Approx. cost |
 | --- | --- |
 | All Enterprise Edition components, 24/7 (add-on costs below) | €15,780–22,500 |
-| Base Edition build, 24/7 | €2,780–3,540 |
-| **Base Edition build on demand, as above** | **€240–475** |
+| Base Edition build, 24/7 | €3,500–4,260 |
+| **Base Edition build on demand, as above** | **€192–412** |
 
 **Pay-As-You-Go from the start** (see [ADR 0016](../adr/0016-sandbox-region-sweden-central.md) for the sandbox region). Pay-As-You-Go has no spending limit, so the €500 cap (CON-03) rests on the budget alert at €450 and the policy guard on named expensive SKUs, not on Azure stopping spend (see [Security](11-security.md)).
 
@@ -162,8 +165,6 @@ These items are not in the hourly figure because they do not meter on the clock:
 | Partial-hour billing on a failed destroy | `down.sh` fails loudly if any resource is left; the hourly figure assumes clean teardown | A destroy that stops at a delete lock keeps the per-hour meter running on NAT, AGC, OS disks and Backup vault until the next session resolves it. The Azure-side leftover alert (below) covers the case where the engineer does not notice |
 | Docker Hub rate limits | [ADR 0006](../adr/0006-acr-session-scoped-ghcr-upstream.md) moved the per-session image pull to `ghcr.io`, which has no anonymous-pull limit | If a workload bypasses `gitops/images.lock` and pulls directly from Docker Hub, a NAT Gateway's shared egress IP can rate-limit the next session's imports. Kyverno's "images from ACR only" policy already rejects such pods; this is the belt to that braces |
 | NAT Gateway data processing | The hourly €0.13 line covers three gateways' fixed hourly charge plus 100 GB/month processed; the first 100 GB is included, so Base Edition pays only the fixed | A session that uploads many GB (seed data refresh, cluster image rebuilds via Docker Hub, prolonged egress) can exceed the 100 GB allowance on one gateway; €0.045 per additional GB. Verify the monthly total after any session that pushes data egress above ordinary |
-
-The scenario ranges in the table above were computed at €1.27 to €1.62 per hour, before [ADR 0021](../adr/0021-prod-postgresql-general-purpose.md) raised the prod database to €0.35 per hour. The hourly figures and the 24/7 table are updated; the scenario ranges are not yet recomputed. A session with prod up costs about €3.3 more per 10 hours than the ranges assume.
 
 None of these is priced into the €1.60/hour figure. They sit here so a reviewer sees the shape of the bill, not only the hourly line.
 
