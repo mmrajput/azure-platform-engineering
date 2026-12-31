@@ -80,7 +80,7 @@ locals {
       retention_days = 35
     }
     blob = {
-      prod_media_redundancy = "RA-GZRS"
+      prod_media_redundancy = "ZRS"
     }
     network = {
       firewall_private_ip     = null
@@ -106,7 +106,7 @@ The cost delta is small and is the full "fallback" path — no second node pool,
 
 A session that normally runs at €1.60/hour becomes €1.73/hour on the on-demand fallback; a hub and dev session without prod goes from €0.79 to €0.92/hour. The 10-session worst case moves by about €13 at most. See [Cost Estimate](14-cost-estimate.md) for the full Base Edition breakdown.
 
-Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are assigned at prod resource group scope. The PostgreSQL rules have effect **Deny**, because Base Edition prod PostgreSQL is General Purpose with zone-redundant HA ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)); dev stays Burstable and single-zone. The other `require-*` rules keep effect **Audit**, and a rule switches to **Deny** when a setting is adopted (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
+Prod-grade policy rules (zone-redundant PostgreSQL, geo-redundant backup, 35-day retention) are assigned at prod resource group scope. The PostgreSQL rules have effect **Deny**, because Base Edition prod PostgreSQL is General Purpose with zone-redundant HA ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)); dev stays Burstable and single-zone. The zone-redundant rule for prod storage has effect **Deny** as well, because prod media is ZRS ([ADR 0022](../adr/0022-prod-media-zone-redundant-storage.md)). The other `require-*` rules keep effect **Audit**, and a rule switches to **Deny** when a setting is adopted (see [Governance](04-governance-enterprise-layer.md) and [Testing](07-testing.md)).
 
 For a single run, `--filter` narrows the scope further without touching any file, for example `--filter '!./storage'`. Use it for one-off runs only; anything that should hold next time belongs in the deployment list.
 

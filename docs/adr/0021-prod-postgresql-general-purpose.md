@@ -6,6 +6,8 @@
 - **Requirement IDs:** FR-05 (PostgreSQL for workloads), FR-08 (protection against accidental deletion, bad migrations and failures, with timed restore targets), NFR-02 (RTO per data tier), NFR-03 (RPO per data tier), NFR-07 (data retention), CON-03 (€500 hard budget).
 - **Relates to:** [ADR 0001](0001-base-and-enterprise-editions.md) point 8 (budget guard; this ADR amends it, see below), [ADR 0016](0016-sandbox-region-sweden-central.md), [06-deployment-control.md](../architecture/06-deployment-control.md), [13-storage-backup-dr.md](../architecture/13-storage-backup-dr.md), [14-cost-estimate.md](../architecture/14-cost-estimate.md), spike [SA-02](../review/spikes/SA-02.md).
 
+Revised 2026-12-31: the media bullet in Consequences points to [ADR 0022](0022-prod-media-zone-redundant-storage.md); decision unchanged.
+
 ## Decision
 
 Base Edition prod PostgreSQL uses **General Purpose `GP_Standard_D2ds_v5`, zone-redundant HA, geo-redundant backup and 35-day retention**. Dev stays on Burstable `B_Standard_B1ms`, single zone, 7-day retention. The design contradicted itself before: the prod `env.hcl` in `06` and the sizing table in `01` said General Purpose, while `04`, `13`, `14`, the register and one sentence in `06` said Burstable, and the budget guard denies exactly the General Purpose configuration.
@@ -32,5 +34,5 @@ Base Edition prod PostgreSQL uses **General Purpose `GP_Standard_D2ds_v5`, zone-
 - Prod is destroyed after each session and its backups normally go with it, so 35-day retention is configured but not exercised. A geo-restore test needs at least one hour after server creation. The failover test runs only after the server reports HA as healthy, and is planned in `13`.
 - If an apply fails on the SKU, HA, quota or a guard denial, check the state and the resource group before retrying. If the guard exclusion is removed or widened to `rg-prod-*`, or the SKU policy is missing, the Conftest guard tests fail in the PR.
 - Spike SA-02 stays in phase 1, but Base Edition prod no longer depends on its answer. It still matters for a customer who starts on Burstable and for the register rows on tier and HA. The spike file is not edited.
-- Prod media storage is not covered here: the prod `env.hcl` also sets `RA-GZRS`, which the guard denies outside the state resource group. That needs a separate decision.
+- Prod media storage is not covered here: the prod `env.hcl` set `RA-GZRS`, which the guard denies outside the state resource group. [ADR 0022](0022-prod-media-zone-redundant-storage.md) decides it: ZRS in Base Edition prod.
 - Step B (AB#111) aligns `01`, `04`, `06`, `07`, `13`, `14`, `19` and the register in `enterprise-components.md` with this decision, and adds one Revised line to ADR 0001 that points here.
