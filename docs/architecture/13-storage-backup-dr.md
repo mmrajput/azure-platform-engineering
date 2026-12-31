@@ -71,11 +71,11 @@ The 4-hour regional RTO is a design target, not measured in this project, becaus
 
 | Setting | Base Edition dev | Base Edition prod | Enterprise Edition prod |
 | --- | --- | --- | --- |
-| Availability | Single zone, Burstable | GP + zone-redundant HA when `postgres.ha_mode = "ZoneRedundant"` | Zone-redundant HA (required from day one) |
+| Availability | Single zone, Burstable | GP + zone-redundant HA (`postgres.ha_mode = "ZoneRedundant"`) | Zone-redundant HA (required from day one) |
 | `postgres.sku` setting | `B_Standard_B1ms` | `GP_Standard_D2ds_v5` | `GP_Standard_D2ds_v5` or higher |
 | `postgres.ha_mode` setting | `null` | `"ZoneRedundant"` | `"ZoneRedundant"` |
-| Backup retention (point-in-time restore) | 7 days (`postgres.retention_days = 7`) | 35 days when `postgres.retention_days = 35` | 35 days (the maximum) |
-| Geo-redundant backup | Off (`postgres.geo_backup = false`) | On when `postgres.geo_backup = true` (**set at creation**) | On (**set at creation**) |
+| Backup retention (point-in-time restore) | 7 days (`postgres.retention_days = 7`) | 35 days (`postgres.retention_days = 35`) | 35 days (the maximum) |
+| Geo-redundant backup | Off (`postgres.geo_backup = false`) | On (`postgres.geo_backup = true`, **set at creation**) | On (**set at creation**) |
 | Long-term retention | — | — | Vaulted backups in a Backup vault (immutable, monthly for 12 months) |
 | Delete lock | No | Yes | Yes |
 | Logical export | — | Weekly `pg_dump` of prod to Blob, from phase 6 | Same |
@@ -234,7 +234,7 @@ A backup counts only once a restore from it has been timed. Because the platform
 | --- | --- | --- |
 | `up` workflow duration, logged every session | The real platform RTO for tier 2 | Every session, automatically |
 | Point-in-time restore of dev PostgreSQL to a new server, then switch the connection | The bad-migration runbook | Phase 4, then in every **restore test session** (below) |
-| Forced HA failover of prod PostgreSQL | Zone RTO, application reconnect behavior | Requires `postgres.ha_mode = "ZoneRedundant"` setting; not run until that setting is adopted, recorded as "not tested" |
+| Forced HA failover of prod PostgreSQL | Zone RTO, application reconnect behavior | Planned: prod PostgreSQL is zone-redundant ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)). The test runs only after the server reports HA as healthy |
 | Restart of the Base Edition PostgreSQL server under load | Application reconnect behavior | Phase 6 game-day |
 | Delete and restore media blobs through versioning and soft delete | Accidental deletion recovery | Phase 5; re-run in every **restore test session** |
 | Restore a namespace from Azure Backup for AKS into a fresh cluster | Workload backup works at all | Phase 6; only in a **restore test session** |
@@ -288,7 +288,7 @@ Cost per restore test session is about one normal session at €1.27/hour for ro
 - Base Edition data is synthetic and recreated each session, so most sessions need protection against mistakes **within a session**, not across sessions. Built-in backups are deleted with their resources at teardown, which is acceptable.
 - Cross-session proofs — PITR, Azure Backup for AKS, weekly `pg_dump` — run in a dedicated **restore test session** (see Proving recovery) that is scheduled monthly and lasts about 2 hours. The Backup vault and the `prod/backup` stack are excluded from the deployment list on normal sessions and included only in a restore test session.
 - **Vault soft delete is off in Base Edition and immutability is never locked.** Soft-deleted backup data cannot be purged before its retention ends, and a locked immutable vault cannot be deleted until its retention runs out; either would keep billing and make `down.sh` fail. The vault name carries a per-build suffix. Soft delete "On" or "AlwaysOn" and locked immutability are Enterprise Edition prod settings, documented in the runbook.
-- Geo-redundant backup is set by `postgres.geo_backup` in `env.hcl.settings`; it is off in Base Edition dev and enabled in prod when that setting is adopted.
+- Geo-redundant backup is set by `postgres.geo_backup` in `env.hcl.settings`; it is off in Base Edition dev and on in prod, where it is set at creation.
 - `pg_dump` runs during the restore test session only, not on a weekly `CronJob` — Base Edition has no prod that lives through a week. An Enterprise Edition prod runs it on a real weekly `CronJob` in the `prod/backup` namespace.
 
 ## Phases
@@ -296,17 +296,17 @@ Cost per restore test session is about one normal session at €1.27/hour for ro
 | Phase | What gets built | Proves |
 | --- | --- | --- |
 | 1 | Region ADR, including the provisioning checks and a fallback region; data inventory and recovery targets as an ADR; state account (LRS in Base Edition) with versioning, soft delete, container soft delete and delete lock; storage module defaults defined | State restore from an earlier version |
-| 2 | Azure Policy audits for backup settings (geo-backup on prod PostgreSQL when `postgres.geo_backup = true`, Key Vault purge protection, storage soft delete); Conftest backup rules | Non-compliant changes fail the PR |
+| 2 | Azure Policy audits for backup settings (geo-backup on prod PostgreSQL, Key Vault purge protection, storage soft delete); Conftest backup rules | Non-compliant changes fail the PR |
 | 3 | Key Vault soft delete and purge protection; ACR Premium; monitoring storage ZRS with lifecycle rules; audit storage with an immutability policy; the `up` workflow logs its duration | First measured platform RTO |
 | 4 | Dev PostgreSQL with 7-day point-in-time restore; dev media soft delete; `Premium_ZRS` storage class for stateful volumes | First restore: dev PostgreSQL to a new server |
-| 5 | Prod PostgreSQL (Burstable, 7-day point-in-time restore); delete locks; prod media with versioning, soft delete and point-in-time restore; Backup vault (immutability not locked, soft delete off) | Media deletion recovery |
+| 5 | Prod PostgreSQL (General Purpose, zone-redundant HA, geo-redundant backup, 35-day point-in-time restore; destroyed with the session, so retention is configured but not exercised; the quota request for the restore test is in [14](14-cost-estimate.md)); delete locks; prod media with versioning, soft delete and point-in-time restore; Backup vault (immutability not locked, soft delete off) | Media deletion recovery |
 | 6 | Azure Backup for AKS for stateful namespaces (vault created and destroyed in the restore test session); `pg_dump` script and the restore test session playbook; backup alerts; one full restore test session end to end with postmortem. Documented only (Enterprise Edition component): the region failover runbook, the `hub-dr` and `prod-dr` design | Namespace restore into a fresh cluster; all in-region targets measured in one restore test session |
 
 ## Rules
 
 - Rebuild what is code, back up only what is data. Nothing in Git gets a backup job.
 - Every data store states its tier, RPO and RTO in its module's README; a store without them is not done.
-- PostgreSQL with zone-redundant HA and geo-redundant backup: neither can be changed after the server is created, so a customer build that needs them sets `postgres.ha_mode = "ZoneRedundant"` and `postgres.geo_backup = true` from day one.
+- PostgreSQL geo-redundant backup is fixed when the server is created, so a customer build that needs it sets `postgres.geo_backup = true` from day one. Zone-redundant HA can be enabled later on an existing General Purpose server, but Base Edition prod and a customer build that needs HA set `postgres.ha_mode = "ZoneRedundant"` from the start ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)).
 - One Key Vault per region and environment; DR never depends on Microsoft-initiated Key Vault failover.
 - Azure Backup for AKS is the only Kubernetes backup tool, and only for stateful namespaces.
 - Persistent volumes in Enterprise Edition prod use zone-redundant disks (`Premium_ZRS`).

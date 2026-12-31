@@ -220,18 +220,16 @@ conftest test plan.json --policy "$(git rev-parse --show-toplevel)/policy"
 # policy/postgres.rego
 package main
 
-# Prod-grade rules: Base Edition prod with GP + zone-redundant HA settings
-# must actually be zone-redundant. The rule fires when the env.hcl.settings
-# have adopted zone-redundant HA (i.e. the policy assignment has been switched
-# to Deny for that resource group). In Base Edition dev, ha_mode = null and
-# this rule never matches.
+# Prod rule (ADR 0021): Base Edition prod PostgreSQL is General Purpose with
+# zone-redundant HA, so a prod server that is not zone-redundant, for example
+# a Burstable one, is a violation. Dev (env = "dev") never matches.
 deny contains msg if {
   rc := input.resource_changes[_]
   rc.type == "azurerm_postgresql_flexible_server"
   rc.change.after.tags.env == "prod"
   rc.change.after.tags.edition == "base"
   not zone_redundant(rc.change.after)
-  msg := sprintf("%s: prod PostgreSQL with zone-redundant HA settings must be zone-redundant", [rc.address])
+  msg := sprintf("%s: prod PostgreSQL must be zone-redundant (ADR 0021)", [rc.address])
 }
 
 # A missing high_availability block counts as not zone-redundant.
@@ -239,6 +237,32 @@ zone_redundant(after) if {
   ha := object.get(after, "high_availability", [])
   count(ha) > 0
   ha[0].mode == "ZoneRedundant"
+}
+```
+
+```rego
+# policy/budget_guard.rego
+# Mirrors the two Azure Policy assignments from ADR 0021, because Azure Policy
+# excluded scopes do not show in the compliance view. The budget guard denies
+# General Purpose with zone-redundant HA everywhere except rg-prod-postgres,
+# and rg-prod-postgres allows only GP_Standard_D2ds_v5.
+package main
+
+deny contains msg if {
+  rc := input.resource_changes[_]
+  rc.type == "azurerm_postgresql_flexible_server"
+  rc.change.after.resource_group_name != "rg-prod-postgres"
+  startswith(rc.change.after.sku_name, "GP_")
+  zone_redundant(rc.change.after)
+  msg := sprintf("%s: General Purpose with zone-redundant HA is allowed only in rg-prod-postgres (budget guard, ADR 0021)", [rc.address])
+}
+
+deny contains msg if {
+  rc := input.resource_changes[_]
+  rc.type == "azurerm_postgresql_flexible_server"
+  rc.change.after.resource_group_name == "rg-prod-postgres"
+  rc.change.after.sku_name != "GP_Standard_D2ds_v5"
+  msg := sprintf("%s: rg-prod-postgres allows only GP_Standard_D2ds_v5 (ADR 0021)", [rc.address])
 }
 ```
 
@@ -279,11 +303,11 @@ deny contains msg if {
 
 | Fixture file | Configuration | Expected Conftest result |
 | --- | --- | --- |
-| `policy/testdata/base_plan.json` | Base Edition values (`ha_mode = null`, `zones = [1]`, `sku = "B_Standard_B1ms"`) | **No violation** — `require-*` rules are in Audit effect; Conftest produces no `deny` message |
-| `policy/testdata/enterprise_valued_plan.json` | Enterprise Edition variable values in a Base Edition module (`ha_mode = "ZoneRedundant"`, `zones = [1,2,3]`, `sku = "GP_Standard_D2ds_v5"`) | **No violation from `edition.rego`** — all resources still carry `edition = base`; the `require-*` rules pass because the requirements ARE met; Conftest produces no `deny` message |
-| `policy/testdata/noncompliant_plan.json` | Enterprise Edition values but missing a required setting (e.g. `ha_mode = "ZoneRedundant"` demanded by policy but server configured with `ha_mode = null`) | **Violation expected** — `conftest verify` asserts this fixture produces a `deny` from `policy/postgres.rego` |
+| `policy/testdata/base_plan.json` | Base Edition dev values (`env = "dev"`, `ha_mode = null`, `zones = [1]`, `sku = "B_Standard_B1ms"`) | **No violation** — the prod PostgreSQL rule applies only to `env = "prod"`; Conftest produces no `deny` message |
+| `policy/testdata/enterprise_valued_plan.json` | Base Edition prod values and Enterprise Edition variable values in a Base Edition module (`env = "prod"`, `ha_mode = "ZoneRedundant"`, `zones = [1,2,3]`, `sku = "GP_Standard_D2ds_v5"`, `resource_group_name = "rg-prod-postgres"`) | **No violation** — all resources still carry `edition = base`; the PostgreSQL rules pass because the requirements ARE met; Conftest produces no `deny` message |
+| `policy/testdata/noncompliant_plan.json` | Four servers: a prod Burstable server, a prod server with `ha_mode = null`, a General Purpose server with zone-redundant HA in `rg-dev-postgres`, and a `GP_Standard_D4ds_v5` server in `rg-prod-postgres` | **Violations expected** — `conftest verify` asserts a `deny` from `policy/postgres.rego` for the first two (a Burstable prod server is now a violation) and from `policy/budget_guard.rego` for the last two |
 
-The `noncompliant_plan.json` fixture proves the rule fires when the requirement is not met; the `enterprise_valued_plan.json` fixture proves it does not false-positive when the requirement IS met; the `base_plan.json` fixture proves the Audit-mode Base Edition path produces no noise. `conftest verify` runs for all three fixtures live in `policy/tests/`.
+The `noncompliant_plan.json` fixture proves the rules fire when the requirement is not met; the `enterprise_valued_plan.json` fixture proves they do not false-positive when it IS met; the `base_plan.json` fixture proves the dev path produces no noise. `conftest verify` runs for all three fixtures live in `policy/tests/`.
 
 The same rule is checked at three points, each earlier and cheaper than the next:
 

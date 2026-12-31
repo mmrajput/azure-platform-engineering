@@ -306,7 +306,7 @@ terraform/
 
 - A second hub VNet is deployed in the paired region (North Europe). Its layout mirrors the primary hub.
 - Prod spoke is peered to the DR hub.
-- PostgreSQL geo-redundant backup (already an `env.hcl.settings` value in Base Edition prod) is a prerequisite — it must be enabled before this component is built.
+- PostgreSQL geo-redundant backup is already on in Base Edition prod ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)), so this prerequisite is met; it is fixed at creation, so it cannot be added to a server that was built without it.
 - Traffic Manager or Front Door (if already deployed) routes failover traffic.
 
 **`env.hcl` for hub-dr:**
@@ -431,12 +431,12 @@ terraform/
 
 | Input | Base Edition value | Enterprise Edition value |
 | --- | --- | --- |
-| `postgres_tier` | `"Burstable"` | `"GeneralPurpose"` (Fabric mirroring requires GP or Memory Optimized) |
+| `postgres_tier` | `"Burstable"` in dev, `"GeneralPurpose"` in prod | `"GeneralPurpose"` (Fabric mirroring requires GP or Memory Optimized) |
 | `postgres_version` | `"16"` | `"17"` (required for automatic HA failover with mirroring) |
 
 **Plug-in effects:**
 
-- PostgreSQL tier must be changed to GP before mirroring is enabled. This requires a server rebuild (tier is creation-time-fixed for HA mode). Plan accordingly.
+- Base Edition prod is already General Purpose ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)), so mirroring can use it. Dev stays Burstable. Whether Burstable can be changed in place to General Purpose is open until spike SA-02 runs; if it cannot, plan a restore to a new server.
 - A `data/` spoke (`10.0.64.0/20`) is peered to the hub. A VNet data gateway runs in a delegated subnet.
 - Fabric capacity F2 is provisioned in West Europe. Mirroring is configured via the Fabric REST API.
 
@@ -653,7 +653,7 @@ These assignments are idempotent: they can be applied before the new environment
 
 Every architectural choice that is fixed at resource creation time, or whose change later is expensive. Base Edition picks the Enterprise Edition-compatible option wherever that option costs nothing. Rows marked 🚩 are conscious departures with a Fix note.
 
-**Open items:** PostgreSQL tier upgrade semantics (Burstable → General Purpose) remain `unclear` pending spike 2 from ADR 0001. Rows 10 and 11 are marked `unclear`; do not act on their "Change later" column before the spike runs.
+**Open items:** the in-place change from Burstable to General Purpose remains `unclear` pending spike SA-02 (spike 2 from ADR 0001). Row 10 is marked `unclear`; do not act on its "Change later" column before the spike runs. Zone-redundant HA on an existing General Purpose server is documented by Microsoft as possible, and Base Edition prod starts on General Purpose with HA ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)).
 
 ### Networking and identity
 
@@ -675,10 +675,10 @@ Every architectural choice that is fixed at resource creation time, or whose cha
 | Decision | Base Edition choice | Enterprise Edition need | Change later | Compatible? | Verified | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | PostgreSQL Flexible Server networking mode | Private access (VNet integration, delegated subnet) | Same | rebuild (private vs public cannot be flipped) | ✅ yes | verified: 2026-12-07 — connectivity method is set at creation and cannot be changed; moving in or out of a VNet is not supported in-place. | https://learn.microsoft.com/en-us/answers/questions/5756339/how-to-change-connectivity-method-for-azure-postgr |
-| PostgreSQL SKU tier | `Burstable B1ms` dev and prod (Base Edition cost choice) | `General Purpose` with ZoneRedundant HA in prod | rebuild (tier change to GP is a new server; restore via `create_mode = "PointInTimeRestore"`) | 🚩 no — conscious Base Edition cost choice. **Fix:** document migration as PITR to new GP server with scheduled downtime. Confirm by spike 2 in ADR 0001. | unclear — in-place tier change (Burstable → General Purpose) is not definitively confirmed. Register "rebuild" may be correct but awaits spike 2. | https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute |
-| PostgreSQL zone-redundant HA | off | on | rebuild (HA is set at creation on supported SKUs only) | 🚩 no. **Fix:** same migration as above. | unclear — Burstable tier does not support HA; enabling zone-redundant HA on an existing non-HA GP server may require a restore operation. Awaits spike 2. | https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-configure-high-availability |
-| PostgreSQL retention | 7 days dev, 7 days prod (Base Edition) | 35 days in prod | in place (parameter change) | ✅ | verified: 2026-12-07 — backup retention period can be adjusted on an existing server without recreation. | https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute |
-| PostgreSQL geo-redundant backup | off | on | rebuild (set at creation) | 🚩 no — costs money in Base Edition. **Fix:** document as rebuild; add a Base Edition module test that proves `geo_backup = true` plans successfully. | verified: 2026-12-07 — geo-redundant backup is set at creation only; a new server with geo-redundancy and a restore are required. | https://learn.microsoft.com/en-us/answers/questions/5970455/how-to-set-up-a-zrs-grs-bcp-for-azure-postgresql-a |
+| PostgreSQL SKU tier | `Burstable B1ms` in dev; `General Purpose` (`GP_Standard_D2ds_v5`) in prod ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)) | `General Purpose` with ZoneRedundant HA in prod | Burstable → General Purpose: unclear (in place with a restart per the scaling documentation, not supported per a Microsoft Q&A answer of January 2026); a restore to a new server (`create_mode = "PointInTimeRestore"`) is the fallback | ✅ for prod, which starts on General Purpose; for dev and a customer who starts on Burstable it awaits spike SA-02. | unclear — in-place tier change (Burstable → General Purpose) is not definitively confirmed; open until SA-02 runs. | https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute |
+| PostgreSQL zone-redundant HA | off in dev; on in prod | on | in place on an existing General Purpose server; not available on Burstable | ✅ | verified: 2026-12-31 — zone-redundant HA can be enabled on an existing General Purpose server (Microsoft Learn, high availability concepts). Base Edition prod starts with HA on ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)). | https://learn.microsoft.com/en-us/azure/postgresql/high-availability/concepts-high-availability |
+| PostgreSQL retention | 7 days dev, 35 days prod (Base Edition) | 35 days in prod | in place (parameter change) | ✅ | verified: 2026-12-07 — backup retention period can be adjusted on an existing server without recreation. | https://learn.microsoft.com/en-us/azure/postgresql/compute-storage/concepts-compute |
+| PostgreSQL geo-redundant backup | off in dev; on in prod | on | rebuild (set at creation) | ✅ for prod, which starts with it on. For dev, a rebuild; a Base Edition module test proves `geo_backup = true` plans successfully. | verified: 2026-12-07 — geo-redundant backup is set at creation only; a new server with geo-redundancy and a restore are required. | https://learn.microsoft.com/en-us/answers/questions/5970455/how-to-set-up-a-zrs-grs-bcp-for-azure-postgresql-a |
 
 ### Storage, state, subscription layout
 
@@ -696,7 +696,7 @@ Every architectural choice that is fixed at resource creation time, or whose cha
 | --- | --- | --- | --- | --- | --- | --- |
 | Tag model | `edition = base` on every resource; `env`, `owner`, `cost-center` | `edition = enterprise` on Enterprise Edition stacks only | in place (tag set at stack add) | ✅ | verified: 2026-12-07 — Azure resource tags can be added, updated, or removed on existing resources without recreation. | |
 | Budget guard (Azure Policy Deny on named expensive SKUs + €500 alert) | Assigned at Base Edition subscription scope | Removed; replaced by prod-grade `require-*` policies per subscription | in place (policy un-assign + reassign) | ✅ | verified: 2026-12-07 — Azure Policy assignments are independent resources; they can be deleted and recreated at any scope without affecting governed resources. | |
-| Prod-grade `require-*` policies | Assigned at prod resource group scope with effect **Audit**; switched to **Deny** when that environment's `env.hcl.settings` adopt the requirement | Assigned at prod subscription scope | management operation (delete existing assignment, create at broader scope; no governed-resource impact) | ✅ | settled (reasoning): in Base Edition the effect is Audit because prod is intentionally single-zone and Burstable; `env.hcl` drives the switch to Deny. | |
+| Prod-grade `require-*` policies | Assigned at prod resource group scope. The PostgreSQL rules have effect **Deny**, because prod PostgreSQL adopts the settings ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)); the other rules have effect **Audit** and switch to **Deny** when that environment's `env.hcl.settings` adopt the requirement | Assigned at prod subscription scope | management operation (delete existing assignment, create at broader scope; no governed-resource impact) | ✅ | settled (reasoning): the effect follows the adopted setting; `env.hcl` drives the switch to Deny. | |
 
 ### Module seam variables (proven by Base Edition module tests)
 

@@ -106,8 +106,8 @@ This table is the single list of what is in scope. Other files refer to it rathe
 | Environments | A QA environment between dev and prod | `enterprise` | | Separate test teams and release sign-off need a stable environment that is neither dev nor prod |
 | GitOps | ArgoCD on a management cluster, app of apps, ApplicationSets, cluster-secret bridge | `base` | | |
 | Supply chain | ACR Premium with mirrored images by digest; Trivy, SBOM, keyless Cosign signing and provenance; Kyverno verification | `base` | | |
-| Data | PostgreSQL Flexible Server, Burstable, single zone, point-in-time restore, Entra ID authentication | `base` | `postgres.sku`, `postgres.ha_mode` | |
-| Data | Zone-redundant HA, 35-day retention, geo-redundant backup, vaulted long-term backups, read replica | `base` (settings) | `postgres.ha_mode`, `postgres.retention_days`, `postgres.geo_backup` | Losing a zone or a region must not lose orders; set when the environment's SLA demands it |
+| Data | PostgreSQL Flexible Server: Burstable and single zone in dev; General Purpose (`GP_Standard_D2ds_v5`) with zone-redundant HA, geo-redundant backup and 35-day retention in prod ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)); point-in-time restore, Entra ID authentication | `base` | `postgres.sku`, `postgres.ha_mode`, `postgres.retention_days`, `postgres.geo_backup` | |
+| Data | Larger General Purpose sizes, vaulted long-term backups, read replica | `base` (settings) | `postgres.sku` | Losing a zone or a region must not lose orders; set when the environment's SLA demands it |
 | Data | Redis in-cluster, deployed by ArgoCD | `base` | | |
 | Data | Azure Managed Redis with private endpoint and Entra ID authentication | `enterprise` | | A cache and task queue shared by many replicas needs managed availability, scaling and patching |
 | Data | Blob Storage (LRS) with versioning and soft delete; Terraform state LRS (RA-GZRS in Enterprise Edition) | `base` | `blob.prod_media_redundancy` | |
@@ -147,7 +147,7 @@ The prod `env.hcl` in ADR 0001 defaults to `GP_Standard_D2ds_v5` (Base Edition p
 | GP_Standard_D4ds_v5 | 4 | ~250 | NFR-04 normal |
 | GP_Standard_D8ds_v5 + PgBouncer | 8 | 550 direct + pool | NFR-04 peak |
 
-Tier upgrade within General Purpose is in-place (parameter change). Moving from Burstable to General Purpose requires a PITR restore to a new server (creation-time-fixed; see the creation-time register in [Enterprise Components](enterprise-components.md)).
+Tier upgrade within General Purpose is in-place (parameter change). Zone-redundant HA can be enabled on an existing General Purpose server; geo-redundant backup is fixed at creation. Whether Burstable can be changed in place to General Purpose is open until spike SA-02 runs (see the register in [Enterprise Components](enterprise-components.md)); Base Edition prod starts on General Purpose, so it does not depend on the answer ([ADR 0021](../adr/0021-prod-postgresql-general-purpose.md)).
 
 ### Read-replica limitation
 
