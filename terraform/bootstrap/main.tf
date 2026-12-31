@@ -97,26 +97,26 @@ resource "azurerm_storage_container" "tfstate" {
 # so that the initial _global/* applies can store their state.
 
 resource "azurerm_role_assignment" "engineer_hub" {
-  scope                = azurerm_storage_container.tfstate["tfstate-hub"].resource_manager_id
+  scope                = azurerm_storage_container.tfstate["tfstate-hub"].id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = var.engineer_object_id
 }
 
 resource "azurerm_role_assignment" "engineer_dev" {
-  scope                = azurerm_storage_container.tfstate["tfstate-dev"].resource_manager_id
+  scope                = azurerm_storage_container.tfstate["tfstate-dev"].id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = var.engineer_object_id
 }
 
 resource "azurerm_role_assignment" "engineer_prod" {
-  scope                = azurerm_storage_container.tfstate["tfstate-prod"].resource_manager_id
+  scope                = azurerm_storage_container.tfstate["tfstate-prod"].id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = var.engineer_object_id
 }
 
 # Engineer only. CI identities get no role on this container, ever (ADR 0019).
 resource "azurerm_role_assignment" "engineer_global" {
-  scope                = azurerm_storage_container.tfstate["tfstate-global"].resource_manager_id
+  scope                = azurerm_storage_container.tfstate["tfstate-global"].id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = var.engineer_object_id
 }
