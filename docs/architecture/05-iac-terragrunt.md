@@ -134,6 +134,9 @@ locals {
   enabled = contains(local.env.stacks, local.unit)
 }
 
+# Set once here from the flag in env.hcl: true for _global, false for the rest.
+prevent_destroy = local.env.prevent_destroy
+
 remote_state {
   backend = "azurerm"
   generate = {
@@ -167,10 +170,11 @@ generate "provider" {
 
 # Every stack receives these; its own inputs are merged on top.
 inputs = {
-  env      = local.env.env
-  edition  = local.env.edition
-  location = local.env.location
-  settings = local.env.settings
+  env             = local.env.env
+  edition         = local.env.edition
+  location        = local.env.location
+  subscription_id = local.env.subscription_id   # every module declares this variable
+  settings        = local.env.settings
   tags = {
     env         = local.env.env
     edition     = local.env.edition   # Conftest and Azure Policy read this tag (see 06-deployment-control.md)
@@ -270,7 +274,7 @@ These are decided here and built in AB#85, the story that writes the real `root.
 
 - **No defaults for `ARM_*` variables.** A missing variable fails at once with a clear error. CI sets dummy values for `terragrunt hcl validate`. An engineer needs these locally: `ARM_SUBSCRIPTION_ID_<ENV>` and `ARM_STATE_ACCOUNT_<ENV>` for each environment they run (`GLOBAL`, `HUB`, `DEV`, `PROD`), plus `ARM_SUBSCRIPTION_ID_HUB` when they run a `network` unit. `state_container` is a fixed value in each `env.hcl`, not a variable.
 - **`env.hcl.stacks` lists only stacks whose folder exists.** The lists start empty, and each stack story adds its own entry. The full lists in [Deployment Control](06-deployment-control.md) are the end state.
-- **`prevent_destroy` is set once.** `root.hcl` reads it from the `prevent_destroy` flag in `env.hcl`: `true` for `_global`, `false` for hub, dev and prod. Every `env.hcl` sets the flag explicitly, and a missing flag is an error. To be proven in AB#85 on Terragrunt 1.2.4. Fallback: set `prevent_destroy = true` in each `_global` stack.
+- **`prevent_destroy` is set once.** `root.hcl` reads it from the `prevent_destroy` flag in `env.hcl`: `true` for `_global`, `false` for hub, dev and prod. Every `env.hcl` sets the flag explicitly, and a missing flag is an error. On Terragrunt 1.2.4, `terragrunt render` shows the value in every stack that includes `root.hcl` (`true` in `_global`, `false` elsewhere); `terragrunt run --all destroy` from `_global` excludes every unit there and runs none (tested by the engineer on a local-backend fixture, AB#85). Fallback: set `prevent_destroy = true` in each `_global` stack.
 - **`root.hcl` generates no `required_providers` block.** The pin stays in each module's `versions.tf`, because Terraform rejects a duplicate.
 - **The spot and Bastion locals are not in `root.hcl`.** The lookup on `settings.aks` fails in `_global`, where there is no `aks` setting. `PLATFORM_SPOT` and `PLATFORM_BASTION` come with the stacks that need them (`aks` and `shared-services`).
 
@@ -332,7 +336,7 @@ Modules start as local paths so they can change quickly while a phase is built. 
 
 - Commands follow the Terragrunt 1.x CLI (`run --all`, `hcl fmt`, `exclude`, `--filter`, `TG_` environment variables). Older releases used `run-all`, `hclfmt`, `skip`, `--queue-exclude-dir` and `TERRAGRUNT_` variables. Pin the Terragrunt version in CI and in the devcontainer. The platform's own variables use the `PLATFORM_` prefix so they never collide with Terragrunt's `TG_` variables.
 - Terragrunt 1.x no longer creates the backend storage implicitly, so the state storage account is created once in `terraform/bootstrap/` with plain Terraform.
-- Test these on the pinned version before relying on them: the `exclude` block with `no_run` (an unlisted stack must refuse `plan` and `apply`, both through `run --all` and directly in its folder, and must still accept `destroy`); `prevent_destroy` on the `_global` stacks, set once in `root.hcl` from the `env.hcl` flag (to be proven in AB#85 on Terragrunt 1.2.4).
+- Behavior of the `exclude` block with `no_run`, tested on Terragrunt 1.2.4 (AB#85): `plan` and `apply` in an unlisted stack do not run. Terragrunt logs "Early exit … due to exclude block with no_run = true" and **exits with code 0**, so a script must not read a zero exit code as a plan or apply that ran. `destroy` in an unlisted stack still runs (it found nothing to destroy on the fixture), so a stack removed from the list can still be destroyed. The engineer ran the `apply` and `destroy` checks on a fixture with a local backend (no Azure).
 - Mock outputs make a plan possible, not meaningful. A plan that used mocks says nothing about the real upstream values, so CI marks it as such, and an apply never uses mocks.
 - Terragrunt is an extra tool to install, pin and teach. For a single small stack it is not worth it; here it pays off because there are four hub stacks, four global stacks and two spoke environments, with Enterprise Edition components that would add more when a customer needs them.
 
