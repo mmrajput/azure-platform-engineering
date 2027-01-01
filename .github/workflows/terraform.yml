@@ -61,6 +61,17 @@ jobs:
           terragrunt hcl fmt --check --diff
 
       - name: HCL validate
+        # env.hcl files read these with get_env and have no defaults, so validate
+        # needs a value for each. They are dummies: validate never reaches Azure.
+        env:
+          ARM_SUBSCRIPTION_ID_GLOBAL: "00000000-0000-0000-0000-000000000000"
+          ARM_SUBSCRIPTION_ID_HUB: "00000000-0000-0000-0000-000000000000"
+          ARM_SUBSCRIPTION_ID_DEV: "00000000-0000-0000-0000-000000000000"
+          ARM_SUBSCRIPTION_ID_PROD: "00000000-0000-0000-0000-000000000000"
+          ARM_STATE_ACCOUNT_GLOBAL: "stdummy"
+          ARM_STATE_ACCOUNT_HUB: "stdummy"
+          ARM_STATE_ACCOUNT_DEV: "stdummy"
+          ARM_STATE_ACCOUNT_PROD: "stdummy"
         run: |
           count=$(find terraform -name "terragrunt.hcl" 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then
