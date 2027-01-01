@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.0-b](https://github.com/mmrajput/azure-platform-engineering/compare/v0.1.0-a...v0.1.0-b) (2027-01-01)
+
+
+### Features
+
+* **bootstrap:** add tfstate-global and move the bootstrap state ([#68](https://github.com/mmrajput/azure-platform-engineering/issues/68)) ([f1d9481](https://github.com/mmrajput/azure-platform-engineering/commit/f1d94813d8efc3dd8acdf86245e4c3ff90d32ac2))
+* **bootstrap:** enable container soft delete on the state account ([#62](https://github.com/mmrajput/azure-platform-engineering/issues/62)) ([172ae0d](https://github.com/mmrajput/azure-platform-engineering/commit/172ae0df08875bdd680e89836dfd08c6f5597ec3))
+* **live:** write root.hcl and the env.hcl files (AB[#85](https://github.com/mmrajput/azure-platform-engineering/issues/85)) ([#74](https://github.com/mmrajput/azure-platform-engineering/issues/74)) ([15689b7](https://github.com/mmrajput/azure-platform-engineering/commit/15689b7bbecce8ae932c47b5d8a4c859a504c67c))
+
+
+### Bug Fixes
+
+* **claude:** remove stray az config folder, use absolute AZURE_CONFIG_DIR ([#66](https://github.com/mmrajput/azure-platform-engineering/issues/66)) ([4034b06](https://github.com/mmrajput/azure-platform-engineering/commit/4034b0651786d83664af6788898fd262306e163a))
+
 ## 0.1.0-a (2026-12-23)
 
 
